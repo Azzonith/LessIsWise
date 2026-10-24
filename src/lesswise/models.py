@@ -216,6 +216,7 @@ class Plan:
     reserved_requests: int = 0
     reserved_input_tokens: int = 0
     reserved_output_tokens: int = 0
+    deferred_stages: tuple[str, ...] = ()
 
     def to_dict(self, *, include_state: bool = False) -> dict[str, Any]:
         result: dict[str, Any] = to_jsonable(self)

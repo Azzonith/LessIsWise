@@ -3,6 +3,7 @@
 import json
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
@@ -74,6 +75,8 @@ class WebApplication:
         mode: str = "sentences",
         remove_boilerplate: bool = False,
         remove_contact_details: bool = False,
+        passage_threshold: float = 0.7,
+        word_threshold: float = 0.9,
     ) -> dict[str, Any]:
         if not isinstance(text, str) or not text.strip():
             raise ValidationError("Paste some text to clean.")
@@ -85,28 +88,36 @@ class WebApplication:
             raise ValidationError("Boilerplate removal must be enabled or disabled.")
         if type(remove_contact_details) is not bool:
             raise ValidationError("Contact removal must be enabled or disabled.")
+        for label, value in (("Passage", passage_threshold), ("Word", word_threshold)):
+            if type(value) not in (int, float) or not 0.5 <= value <= 1:
+                raise ValidationError(f"{label} threshold must be a number from 0.5 to 1.")
         key, factory = self._select(model)
         if not self._running.acquire(blocking=False):
             raise ProviderError("ui_busy", billing_unknown=False)
         try:
             provider = factory()
+            policy_factory = (
+                PruningPolicy.word_pruning if mode == "words" else PruningPolicy.model_driven
+            )
+            policy = policy_factory(
+                on_provider_error="raise",
+                remove_boilerplate=remove_boilerplate,
+                remove_contact_details=remove_contact_details,
+                shared_scoring=provider.capabilities.supports_shared_scoring,
+                delete_threshold=passage_threshold,
+            )
+            policy = replace(
+                policy,
+                word_delete_threshold=word_threshold,
+                word_retain_threshold=1 - word_threshold,
+            )
+            if mode == "words" and not policy.uses_passage_roles:
+                policy = replace(
+                    policy, delete_threshold=word_threshold, retain_threshold=1 - word_threshold
+                )
             with Pruner(
                 provider,
-                policy=(
-                    PruningPolicy.word_pruning(
-                        on_provider_error="raise",
-                        remove_boilerplate=remove_boilerplate,
-                        remove_contact_details=remove_contact_details,
-                        shared_scoring=provider.capabilities.supports_shared_scoring,
-                    )
-                    if mode == "words"
-                    else PruningPolicy.model_driven(
-                        on_provider_error="raise",
-                        remove_boilerplate=remove_boilerplate,
-                        remove_contact_details=remove_contact_details,
-                        shared_scoring=provider.capabilities.supports_shared_scoring,
-                    )
-                ),
+                policy=policy,
                 limits=ExecutionLimits(
                     max_provider_requests=128, timeout_seconds=60, deadline_seconds=180
                 ),
@@ -130,6 +141,11 @@ class WebApplication:
                 "remove_boilerplate": remove_boilerplate,
                 "remove_contact_details": remove_contact_details,
                 "shared_scoring": provider.capabilities.supports_shared_scoring,
+                "thresholds": {
+                    "passage": passage_threshold,
+                    "word": word_threshold,
+                    "word_loss": 1 - word_threshold,
+                },
                 "word_pruning": word_audit,
                 "work": {
                     "questions": word_audit["scored_questions"]
@@ -160,6 +176,7 @@ class WebApplication:
                             "removable": dict(d.probabilities).get("filler"),
                             "information": dict(d.probabilities).get("information"),
                             "context_required": dict(d.probabilities).get("context_required"),
+                            "author_request": dict(d.probabilities).get("author_intent"),
                         },
                     }
                     for d in result.decisions
@@ -292,6 +309,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                     data.get("mode", "sentences"),
                     data.get("remove_boilerplate", False),
                     data.get("remove_contact_details", False),
+                    data.get("passage_threshold", 0.7),
+                    data.get("word_threshold", 0.9),
                 ),
             )
         except ConfigurationError:

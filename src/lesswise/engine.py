@@ -25,6 +25,7 @@ from .models import (
     Status,
     text_hash,
 )
+from .passage_spans import SPAN_SEGMENTER
 from .planning import make_plan
 from .policy import PruningPolicy
 from .providers.base import AsyncDecisionProvider, DecisionProvider, ProviderInfo
@@ -67,7 +68,7 @@ class _Engine:
         self._closed = False
 
     def _estimated_cost(self, plan: Plan) -> Decimal | None:
-        if not plan.requests:
+        if not plan.requests and not plan.reserved_requests:
             return Decimal(0)
         prices = self._info.pricing
         if prices is None:
@@ -100,7 +101,10 @@ class _Engine:
             goal=goal,
             protected_ranges=protected_ranges,
         )
-        plan = replace(plan, estimated_cost_usd=self._estimated_cost(plan))
+        plan = replace(
+            plan,
+            estimated_cost_usd=None if plan.deferred_stages else self._estimated_cost(plan),
+        )
         if plan.skip_reason:
             return plan
         if len(plan.requests) + plan.reserved_requests > self.limits.max_provider_requests:
@@ -288,7 +292,7 @@ class _Engine:
                 run.provider_seconds,
                 tuple(run.usage),
             ),
-            CostReport(total, known, complete, net_saving, self._estimated_cost(run.plan)),
+            CostReport(total, known, complete, net_saving, run.plan.estimated_cost_usd),
             {
                 "source_sha256": text_hash(run.text),
                 "goal_sha256": text_hash(run.goal) if run.goal else None,
@@ -298,6 +302,7 @@ class _Engine:
                     "calibrated": False,
                     "delete_threshold": run.policy.delete_threshold,
                     "retain_threshold": run.policy.retain_threshold,
+                    "passage_information_threshold": run.policy.passage_information_threshold,
                     "preserve_tone": run.policy.preserve_tone,
                     "remove_boilerplate": run.policy.remove_boilerplate,
                     "remove_contact_details": run.policy.remove_contact_details,
@@ -308,6 +313,7 @@ class _Engine:
                             "max_validation_rounds": run.policy.max_validation_rounds,
                             "word_delete_threshold": run.policy.word_delete_threshold,
                             "word_retain_threshold": run.policy.word_retain_threshold,
+                            "word_review_loss_threshold": run.policy.word_review_loss_threshold,
                         }
                         if run.policy.profile == "word-v1"
                         else {}
@@ -320,7 +326,9 @@ class _Engine:
                 },
                 "prompt_version": run.policy.prompt_version,
                 "segmenter_version": (
-                    STAGED_SEGMENTER
+                    SPAN_SEGMENTER
+                    if run.policy.shared_scoring
+                    else STAGED_SEGMENTER
                     if run.policy.uses_passage_roles
                     else WORD_SEGMENTER
                     if run.policy.profile == "word-v1"
@@ -347,6 +355,37 @@ class _Engine:
         decisions = tuple(run.policy.decide(unit, run.answers) for unit in run.plan.units)
         return self._result(run, Status.PRUNED, "selected_spans", decisions)
 
+    def _check_fine_budget(self, run: _Run, plan: Plan) -> str | None:
+        """Recheck the actual retained-text stage before any fine inference."""
+        if (
+            run.attempts + len(plan.requests) + plan.reserved_requests
+            > self.limits.max_provider_requests
+        ):
+            return "request_budget"
+        future = self._estimated_cost(plan)
+        spent = [usage_cost(item, self._info.pricing) for item in run.usage]
+        known_spent = (
+            sum((value for value in spent if value is not None), Decimal(0))
+            if all(value is not None for value in spent)
+            else self._estimated_cost(run.plan)
+        )
+        estimate = known_spent + future if known_spent is not None and future is not None else None
+        if self.limits.max_estimated_cost_usd is not None:
+            if estimate is None:
+                return "pricing_required_for_cost_limit"
+            if estimate > self.limits.max_estimated_cost_usd:
+                return "estimated_cost_limit"
+        if self.target and estimate is not None:
+            maximum_saving = (
+                count_tokens(self.target.counter, run.text)
+                * self.target.input_per_million
+                / Decimal(1_000_000)
+            )
+            if estimate > 0 and maximum_saving <= estimate:
+                return "uneconomic_upper_bound"
+        run.plan = replace(run.plan, estimated_cost_usd=estimate, deferred_stages=())
+        return None
+
     def _requests(self, run: _Run) -> Iterator[DecisionRequest]:
         if run.policy.profile != "word-v1" and not run.policy.uses_passage_roles:
             yield from run.plan.requests
@@ -354,7 +393,14 @@ class _Engine:
         if run.policy.uses_passage_roles:
             from .staged_pruning import staged_program
 
-            program = staged_program(run.text, run.plan, self._info, run.policy, run.goal)
+            program = staged_program(
+                run.text,
+                run.plan,
+                self._info,
+                run.policy,
+                run.goal,
+                check_fine_budget=lambda plan: self._check_fine_budget(run, plan),
+            )
         else:
             program = word_program(run.text, run.plan, self._info, run.policy, run.goal)
         request = next(program)

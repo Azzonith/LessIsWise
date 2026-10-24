@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from lesswise import ExecutionLimits, Pruner, PruningPolicy, TargetProfile, TiktokenCounter
+from lesswise.passage_spans import SPAN_SEGMENTER
 from lesswise.providers import LlamaCppProvider
 from lesswise.providers.native import NativeSlotsProvider
 from lesswise.rendering import validate_mapping
@@ -13,6 +14,22 @@ from lesswise.staged_pruning import STAGED_SEGMENTER
 from lesswise.word_pruning import WORD_SEGMENTER, WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def remaining_target_words(text: str, phrase: str, source_map) -> int:
+    """Score source-word coverage, not whether one deletion broke a substring."""
+    if text.count(phrase) != 1:
+        raise ValueError("Removal target must identify one source occurrence")
+    start = text.index(phrase)
+    return sum(
+        any(
+            entry.source is not None
+            and start + word.start() < entry.source.end
+            and entry.source.start < start + word.end()
+            for entry in source_map
+        )
+        for word in WORDS.finditer(phrase)
+    )
 
 
 def main() -> None:
@@ -88,6 +105,11 @@ def main() -> None:
                     "reason": result.reason,
                     "filler_words": len(filler_words),
                     "removed_filler_words": removed_targets,
+                    "unremoved_required_targets": [
+                        phrase
+                        for phrase in case.get("must_remove", [])
+                        if remaining_target_words(text, phrase, result.source_map)
+                    ],
                     "missing_required_fragments": [
                         part for part in case["retain"] if part not in result.text
                     ],
@@ -108,6 +130,7 @@ def main() -> None:
                     f"{profile}: {case['id']}: {removed_targets}/{len(filler_words)} "
                     "filler words removed; "
                     f"{len(row['missing_required_fragments'])} required fragments missing; "
+                    f"{len(row['unremoved_required_targets'])} required removals missed; "
                     f"{result.stats.elapsed_seconds:.2f}s",
                     flush=True,
                 )
@@ -123,15 +146,20 @@ def main() -> None:
             remove_contact_details=args.remove_contact_details,
             shared_scoring=args.shared_scoring,
         ).prompt_version,
-        "word_segmenter_version": STAGED_SEGMENTER
-        if args.remove_boilerplate or args.remove_contact_details
-        else WORD_SEGMENTER,
+        "word_segmenter_version": SPAN_SEGMENTER
+        if args.shared_scoring
+        else (
+            STAGED_SEGMENTER
+            if args.remove_boilerplate or args.remove_contact_details
+            else WORD_SEGMENTER
+        ),
         "remove_boilerplate": args.remove_boilerplate,
         "remove_contact_details": args.remove_contact_details,
         "shared_scoring": args.shared_scoring,
         "word_cutoffs": {
             "preserved_above": args.word_delete_threshold,
             "loss_below": args.word_retain_threshold,
+            "review_dimension_loss_below": policy.word_review_loss_threshold,
         },
         "results": results,
     }

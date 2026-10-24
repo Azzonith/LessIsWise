@@ -28,7 +28,34 @@ class ScopedProvider(EditProvider):
         answers = {}
         for q in request.questions:
             entry = entries[q.unit_id]
+            if (
+                q.unit_id.startswith("r")
+                and not q.unit_id.startswith("review")
+                and (
+                    q.name.endswith((".keep", ".remove", ".author_intent"))
+                    or q.name.endswith(".redundant_contact")
+                    and len(q.options or ()) == 3
+                    or q.name.endswith(".information")
+                    and q.unit_id.startswith("r")
+                )
+            ):
+                selected = entry["selected"].strip()
+                removable = selected in self.boilerplate | self.contacts
+                if q.name.endswith(".author_intent"):
+                    answers[q.name] = 0.01
+                elif q.name.endswith(".information"):
+                    answers[q.name] = 0.01 if removable else 0.99
+                else:
+                    chosen = 2 if selected in self.contacts else 1 if removable else 0
+                    answers[q.name] = 0.98 if q.option_index == chosen else 0.01
+                continue
             if q.options:
+                if q.unit_id.startswith(("e", "review")):
+                    chosen = 0 if entry["after"] in self.allowed else 1
+                    answers[q.name] = (
+                        0.99 if q.option_index == chosen else 0.01 / (len(q.options) - 1)
+                    )
+                    continue
                 role = (
                     3
                     if self.meta_review or entry["selected"].strip() in self.review_passages

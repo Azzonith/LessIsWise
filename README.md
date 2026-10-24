@@ -6,13 +6,15 @@ The first implementation includes sync/async APIs, Jev, OpenAI Decisions, and lo
 
 ## Try the local web UI
 
-On this configured Windows checkout, double-click **[Open LessWise.cmd](Open%20LessWise.cmd)**. It starts the installed local workers and UI at **http://127.0.0.1:8088**. The default is **Decider 4B · shared scoring** with **Passages · fast**. The same pinned checkpoint now scores several questions from one shared native evaluation. Legacy 4B and 0.8B remain available for comparison.
+On this configured Windows checkout, double-click **[Open LessWise.cmd](Open%20LessWise.cmd)**. It starts the installed local workers and UI at **http://127.0.0.1:8088**. The default is **Decider 4B · shared scoring** with **Passages · fast**. The same pinned checkpoint shares a document prefix across isolated question sequences. Legacy 4B and 0.8B remain available for comparison.
 
-**Remove routine boilerplate** is enabled; **Remove redundant contact details** is a separate opt-in checkbox. Both are scored together with a stable four-role recipe. There is no separate PII inference phase or contact regex detector. A document review-intent question shares the first evaluation; detected wording-review tasks preserve the source. Changed nonempty output receives a separate final check, so a short-message fast run normally uses two evaluations overall. Inspect model decisions to see per-passage scores and actual usage.
+**Remove routine boilerplate** is enabled; **Remove redundant contact details** is a separate opt-in checkbox. Both map the same substantive/ancillary/contact classifications to actions on sentences and separable clauses. Span-local information and request checks preserve useful context and real secondary topics without protecting neighbouring padding. There is no separate PII inference phase or contact regex detector. Document-review protection and a final supplied-material check remain. Inspect model decisions to see span scores, native decode batches, and actual usage.
 
-**Passages → words · experimental** adds optional word/pair deletion scoring and combined checks. It is substantially more expensive and can still make semantic mistakes. Fine edits require preservation above 90% and every loss vote below 10%; passage removal requires a winning enabled role above 70%. These are experimental operating cutoffs, not calibrated safety probabilities. There is no semantic stop-word or pleasantry list in the active path.
+**Passages → words · experimental** adds word/pair decisions with exact local before/after excerpts. The model distinguishes dispensable wording from substantive content and review material. The web UI exposes separate passage (70%) and word (90%) removal thresholds; lower settings allow more edits. Word candidates need strong deletion evidence, followed by combined preservation and information-loss checks. These are experimental operating cutoffs, not calibrated safety probabilities. Word mode costs additional evaluations and can still make semantic mistakes. There is no semantic stop-word or pleasantry list in the active path. See [word decisions and threshold controls](docs/WORD_PRUNING.md).
 
 See **[current intent and implementation](docs/CURRENT_STATE.md)** and **[shared scoring, measurements, and limits](docs/SHARED_SCORING.md)** for the active design. [Legacy staged pruning](docs/STAGED_PRUNING.md), [contact-policy history](docs/CONTACT_DETAILS.md), and raw failed reports remain available as history. The Python/CLI policy defaults remain explicit; use `shared_scoring=True` with `NativeSlotsProvider` or CLI `--shared-scoring` and the shared profile. Contact cleanup assumes requester email/phone are already in ticket metadata; it preserves identifiers and recipients needed for the issue and does not promise exhaustive PII removal.
+
+Cleanup aims to preserve all substantive topics, including genuine secondary requests, while removing incidental conversational asides. Mixed sentences can now lose individual clauses, with original punctuation and source mapping retained. Longer originals defer the word candidate limit until after passage cleanup; if fine scoring still cannot fit, checked passage output is returned with an explicit skip notice. See [span decisions, fixes, and remaining quality limits](docs/SPAN_ACTIONS.md) and [conditional budgets](docs/INCIDENTAL_CONTENT.md).
 
 Pasted text stays in the browser and the loopback Python/llama.cpp processes. The UI server does not save or log it; the existing llama.cpp runtime has its own local diagnostic logs. See [local UI controls](local/README.md#web-ui) for startup and shutdown commands. A new checkout needs the Python environment and [local model installation](local/README.md) first.
 
@@ -59,7 +61,9 @@ from lesswise.providers import NativeSlotsProvider
 with Pruner(
     NativeSlotsProvider.from_profile("local/decider-4b-shared-profile.json"),
     policy=PruningPolicy.model_driven(
-        shared_scoring=True, remove_boilerplate=True, remove_contact_details=True,
+        shared_scoring=True,
+        remove_boilerplate=True,
+        remove_contact_details=True,
     ),
 ) as cleaner:
     result = cleaner.prune(text)

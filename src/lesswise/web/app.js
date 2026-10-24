@@ -9,6 +9,8 @@ const modelPicker = document.getElementById("model");
 const modePicker = document.getElementById("mode");
 const boilerplateSwitch = document.getElementById("remove-boilerplate");
 const contactSwitch = document.getElementById("remove-contact-details");
+const passageThreshold = document.getElementById("passage-threshold");
+const wordThreshold = document.getElementById("word-threshold");
 const wordMap = document.getElementById("word-map");
 const work = document.getElementById("work");
 const metrics = document.getElementById("metrics");
@@ -74,17 +76,34 @@ function renderDecisions(data, source) {
   document.getElementById("primary-score-label").textContent = words ? "Meaning preserved" : data.remove_contact_details ? "Removable under policy" : scoped ? "Boilerplate" : "Removable";
   document.getElementById("secondary-score-label").textContent = words ? "Literal information loss" : scoped ? "Case-specific content" : "Information";
   const audit = data.word_pruning;
+  const spanActions = audit?.removal_rule === "span_action_and_author_intent";
+  if (spanActions && !words) {
+    document.getElementById("primary-score-label").textContent = "Removal score";
+    document.getElementById("secondary-score-label").textContent = "Useful information";
+    document.getElementById("context-score-label").textContent = "Author request";
+  } else document.getElementById("context-score-label").textContent = "Text-review context";
+  if (words && audit?.candidate_readout === "word_function_roles-v1") {
+    document.getElementById("primary-score-label").textContent = "Dispensable wording";
+    document.getElementById("secondary-score-label").textContent = "Substantive content";
+  }
   let explanation = words ? "Scores judge each word's deletion in context. Kept words are shaded by the model's information-loss score; removed words are crossed out. Phrase selection and combined-edit checks determine the final result. " : scoped ? "Every passage is evaluated. Removal under the enabled policies needs removable above 50%, case-specific content below 50%, and text-review context below 50%. " : "Every passage is evaluated. Removal needs removable above 50% and information below 50%. ";
   if (audit) explanation += `${audit.candidate_count} word/span candidates scored; ${audit.checks.length} combined-edit checks. ${audit.validation_limit_reached ? "Review limit reached: unchecked edits were kept. " : ""}`;
   if (audit?.stages) explanation = `${audit.stages.passages.count} sentences/lines classified first. ${audit.stages.words.candidate_count} word/span candidates then scored on ${audit.stages.words.input_chars} retained characters; ${audit.checks.length} combined-edit checks. Review material and uncertainty involving review material are protected from word edits. Uncertainty among non-review roles still allows checked word edits. Words in removed passages have no individual word score. ${audit.validation_limit_reached ? "Review limit reached: unchecked edits were kept. " : ""}`;
-  if (audit?.stages && !words) explanation = `${audit.stages.passages.count} sentences/lines classified by role. Word compression is disabled. Changed nonempty output receives the supplied-material review check. `;
+  if (audit?.stages && !words) explanation = `${audit.stages.passages.count} sentence/clause spans assessed. Word compression is disabled. Changed nonempty output receives the supplied-material review check. `;
   if (audit?.removal_rule === "independent_policy_passes") explanation += `Boilerplate is judged first with its original four roles. Redundant contact details are judged separately on retained passages; removed boilerplate and protected review text are not reconsidered. Each policy requires its own winning removable role above ${(audit.role_threshold * 100).toFixed(0)}%. `;
-  else if (audit?.removal_rule === "joint_action") explanation += `All enabled cleanup policies are judged together. Redundant contacts share the ancillary category; there is no separate contact phase. Multiple passage answers are read from a shared native evaluation. `;
+  else if (audit?.removal_rule === "joint_action_probability") explanation += `All enabled cleanup policies are judged together. Probabilities of mutually exclusive roles that imply the same enabled removal action are added; they do not compete against each other at the removal threshold. Redundant contacts share the ancillary category; there is no separate contact phase. `;
+  else if (spanActions) explanation += `Each selected span is classified as substantive, ancillary, or redundant contact information. Probabilities of enabled removal categories share one action score. Concrete-information and actual-request checks apply to that span only; a useful neighbouring clause does not protect its filler. Model questions share the document prefix but are isolated from one another. `;
   if (audit?.review_task_check) explanation += `A document review-intent question shares that evaluation. ${audit.review_task_check.protected_document ? "The source was kept intact because supplied wording may be requested for review. " : "No document-wide review protection was applied. "}`;
-  else if (audit?.stages) explanation += `Passage removal needs an enabled role to win above ${(audit.role_threshold * 100).toFixed(0)}%. `;
-  if (audit?.word_thresholds && words) explanation += `Fine edits need preservation above ${(audit.word_thresholds.delete * 100).toFixed(0)}% and every loss score below ${(audit.word_thresholds.retain * 100).toFixed(0)}%. `;
-  if (data.remove_boilerplate) explanation += "Whole ancillary passages are judged by role. A word can carry literal meaning yet belong to a removable footer. ";
-  if (data.remove_contact_details) explanation += "Redundant requester contact details have an opt-in passage policy. Contact details needed for the issue, action, or text review are substantive. " + (words ? "Mixed passages stay for ordinary word scoring. " : "Mixed passages are kept whole. ");
+  if (audit?.stages) explanation += `Passage removal needs ${spanActions ? "the removal score" : audit.removal_rule === "joint_action_probability" ? "the combined probability of enabled removable roles" : "an enabled role to win"} above ${(audit.role_threshold * 100).toFixed(0)}%. `;
+  if (spanActions) explanation += `A useful-information score of at least ${(audit.passage_information_threshold * 100).toFixed(0)}% or an actual-request score of at least 50% retains that same span. `;
+  const componentCount = audit?.role_stages?.reduce((total, stage) => total + (stage.component_count || 0), 0) || 0;
+  if (componentCount) explanation += `${componentCount} clause-context checks can veto a whole-passage deletion. Every component must score incidental above the passage cutoff before its whole passage can be removed. They use enclosing sentences and the full message, and never authorize deletion themselves. `;
+  if (words && audit?.skip_reason) explanation += `The word stage was skipped (${audit.skip_reason.replaceAll("_", " ")}); passage cleanup was retained and no word edits were applied. `;
+  else if (!words) explanation = explanation.replaceAll("above 50%", `above ${(data.thresholds.passage * 100).toFixed(0)}%`);
+  if (audit?.word_thresholds && words) explanation += `Word proposals need a deletion score above ${(audit.word_thresholds.delete * 100).toFixed(0)}% and content/review scores below ${(audit.word_thresholds.retain * 100).toFixed(0)}%. Their combined review needs preservation above that deletion cutoff and overall loss below the loss cutoff. Additional subject, value, constraint, and relation checks must each score loss below ${(audit.word_thresholds.review_loss * 100).toFixed(0)}%. `;
+  if (words && audit?.candidate_readout === "word_function_roles-v1") explanation += "Word/pair proposals compete between dispensable wording, substantive content, and wording needed for review. Each proposal includes its exact local before/after excerpt. ";
+  if (data.remove_boilerplate) explanation += spanActions ? "Sentence and clause decisions can remove ancillary material before optional word scoring. " : "Whole ancillary passages are judged by role. A word can carry literal meaning yet belong to a removable footer. ";
+  if (data.remove_contact_details) explanation += "Redundant requester contact details have an opt-in passage policy. Contact details needed for the issue, action, or text review are substantive. " + (spanActions ? "Separately scored clauses can keep issue context while removing adjacent padding. " : words ? "Mixed passages stay for ordinary word scoring. " : "Mixed passages are kept whole. ");
   document.getElementById("decision-explanation").textContent = explanation + "Cutoffs are experimental; model judgments can be wrong.";
   const passageScores = document.getElementById("passage-scores");
   passageScores.replaceChildren();
@@ -99,6 +118,8 @@ function renderDecisions(data, source) {
       if (row.role_stage) scores.textContent += ` · Policy: ${row.role_stage}`;
       if (row.boilerplate_evaluation) scores.textContent += ` · Boilerplate decision retained this passage (${row.boilerplate_evaluation.role.replaceAll("_", " ")})`;
       if (row.removal_probability != null) scores.textContent += ` · Policy removal score: ${(row.removal_probability * 100).toFixed(1)}%`;
+      if (row.retention_reason === "substantive_component") scores.textContent += " · Kept: a clause may carry substantive content or useful context";
+      if (row.information_probability != null) scores.textContent += ` · Useful information: ${(row.information_probability * 100).toFixed(1)}% · Actual request: ${(row.author_intent_probability * 100).toFixed(1)}%`;
     } else {
       scores.textContent = `Boilerplate: ${(row.preserved * 100).toFixed(1)}% · Case-specific content: ${(row.information_loss * 100).toFixed(1)}%${row.context_required == null ? "" : " · Text-review context: " + (row.context_required * 100).toFixed(1) + "%"} · ${row.applied ? "Removed" : "Kept"}`;
     }
@@ -116,7 +137,8 @@ function renderDecisions(data, source) {
       const loss = row.scores.information;
       token.className = "word-token " + (!row.keep ? "word-removed" : loss >= .75 ? "word-high" : loss >= .5 ? "word-medium" : "");
       token.textContent = characters.slice(row.start, row.end).join("");
-      token.title = `${row.keep ? "Kept" : "Removed"} · information loss if deleted: ${loss == null ? "not scored" : (loss * 100).toFixed(1) + "%"}`;
+      const scoreLabel = audit?.candidate_readout === "word_function_roles-v1" ? "substantive-content score" : "information loss if deleted";
+      token.title = `${row.keep ? "Kept" : "Removed"} · ${scoreLabel}: ${loss == null ? "not scored" : (loss * 100).toFixed(1) + "%"}`;
       wordMap.append(token);
       position = row.end;
     });
@@ -128,7 +150,8 @@ function renderDecisions(data, source) {
     const values = [row.passage, row.keep ? "Keep" : "Remove",
       row.scores.removable == null ? "—" : `${(row.scores.removable * 100).toFixed(1)}%`,
       row.scores.information == null ? "—" : `${(row.scores.information * 100).toFixed(1)}%`];
-    if (!words && scoped) values.push(row.scores.context_required == null ? "—" : `${(row.scores.context_required * 100).toFixed(1)}%`);
+    const extraScore = spanActions ? row.scores.author_request : row.scores.context_required;
+    if (!words && scoped) values.push(extraScore == null ? "—" : `${(extraScore * 100).toFixed(1)}%`);
     values.forEach((value, index) => {
       const td = document.createElement("td");
       td.textContent = value;
@@ -156,10 +179,18 @@ function scopeChanged() {
 }
 boilerplateSwitch.addEventListener("change", scopeChanged);
 contactSwitch.addEventListener("change", scopeChanged);
+function showThresholds() {
+  document.getElementById("passage-threshold-value").textContent = `${passageThreshold.value}%`;
+  document.getElementById("word-threshold-value").textContent = `${wordThreshold.value}%`;
+  document.getElementById("word-threshold-note").textContent = Number(wordThreshold.value) === 100 ? "Keep all words. Passage cleanup still applies." : `Deletion above ${wordThreshold.value}%, content/review below ${100 - Number(wordThreshold.value)}%. Lower allows more edits.`;
+  document.getElementById("word-threshold-control").hidden = modePicker.value !== "words";
+}
+[passageThreshold, wordThreshold].forEach(control => control.addEventListener("input", () => { showThresholds(); clearResult(); }));
 modelPicker.addEventListener("change", () => { clearResult(); checkModel(); });
 modePicker.addEventListener("change", () => {
   document.getElementById("workspace").classList.toggle("word-mode", modePicker.value === "words");
   document.getElementById("word-note").hidden = modePicker.value !== "words";
+  showThresholds();
   clearResult();
 });
 cleanButton.addEventListener("click", async () => {
@@ -170,6 +201,8 @@ cleanButton.addEventListener("click", async () => {
   modePicker.disabled = true;
   boilerplateSwitch.disabled = true;
   contactSwitch.disabled = true;
+  passageThreshold.disabled = true;
+  wordThreshold.disabled = true;
   cleanButton.setAttribute("aria-busy", "true");
   buttonLabel.textContent = "Cleaning…";
   output.value = "";
@@ -181,7 +214,7 @@ cleanButton.addEventListener("click", async () => {
   try {
     const response = await fetch("/api/clean", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({text: input.value, model: modelPicker.value, mode: modePicker.value, remove_boilerplate: boilerplateSwitch.checked, remove_contact_details: contactSwitch.checked}), signal: AbortSignal.timeout(190000)
+      body: JSON.stringify({text: input.value, model: modelPicker.value, mode: modePicker.value, remove_boilerplate: boilerplateSwitch.checked, remove_contact_details: contactSwitch.checked, passage_threshold: Number(passageThreshold.value) / 100, word_threshold: Number(wordThreshold.value) / 100}), signal: AbortSignal.timeout(190000)
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Cleaning failed.");
@@ -195,6 +228,8 @@ cleanButton.addEventListener("click", async () => {
       output.placeholder = "All text was removed under the selected policy.";
     } else if (data.word_pruning?.final_material_check?.passed === false) {
       message("Proposed changes were rejected because material requested for review may be missing. The original was kept.");
+    } else if (data.mode === "words" && data.word_pruning?.skip_reason) {
+      message(`Passage cleanup completed. Word edits were skipped (${data.word_pruning.skip_reason.replaceAll("_", " ")}). Review the result.`);
     } else if (!removed) {
       message(`The model kept every ${data.mode === "words" ? "word" : "passage"}. Inspect the scores to see why.`);
     } else {
@@ -203,7 +238,7 @@ cleanButton.addEventListener("click", async () => {
     metrics.textContent = `${(data.stats.character_reduction * 100).toFixed(1)}% fewer characters · ${data.stats.elapsed_seconds.toFixed(2)}s`;
     if (data.status !== "skipped") renderDecisions(data, input.value);
     work.hidden = false;
-    const evaluations = data.work.model_evaluations == null ? (data.work.model_prompts == null ? "" : " · " + data.work.model_prompts + " model prompts") : " · " + data.work.model_evaluations + " shared evaluations · " + data.work.decision_slots + " answer slots";
+    const evaluations = data.work.model_evaluations == null ? (data.work.model_prompts == null ? "" : " · " + data.work.model_prompts + " model prompts") : " · " + data.work.model_evaluations + " native decode batches · " + data.work.decision_slots + " isolated questions";
     work.textContent = `${data.work.questions} decision scores${evaluations} · ${data.work.requests} requests${data.work.model_input_tokens == null ? "" : " · " + data.work.model_input_tokens.toLocaleString() + " model input tokens"}. Target-model tokens and monetary savings are not configured.`;
     checkModel();
   } catch (error) {
@@ -215,10 +250,13 @@ cleanButton.addEventListener("click", async () => {
     modePicker.disabled = false;
     boilerplateSwitch.disabled = false;
     contactSwitch.disabled = false;
+    passageThreshold.disabled = false;
+    wordThreshold.disabled = false;
     cleanButton.removeAttribute("aria-busy");
     buttonLabel.textContent = "Clean text";
     refreshCounts();
   }
 });
 refreshCounts();
+showThresholds();
 loadModels();

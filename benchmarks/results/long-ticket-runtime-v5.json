@@ -1,0 +1,31 @@
+{
+  "scope": "One API passage run and one observed browser word run. Private source and output omitted; not a repeated timing benchmark.",
+  "input_sha256": "3f786b9bd428da389a88b6dec746cdd7210169838f0881f72eb2739d5a6bbba0",
+  "input_chars": 2670,
+  "input_word_candidates": 737,
+  "passages": {
+    "output_chars": 1822,
+    "output_sha256": "08de33a2b3b0a7fde8714aa8a5d47dc4a7f2355d7d2a70032e42594d523a6da1",
+    "elapsed_seconds": 5.854861599975266,
+    "work": {
+      "questions": 232,
+      "requests": 4,
+      "model_evaluations": 4,
+      "decision_slots": 76,
+      "model_prompts": 0,
+      "model_input_tokens": 24951
+    }
+  },
+  "words": {
+    "scope": "One observed local UI run, not a timing benchmark. Private source and output omitted.",
+    "input_chars": 2670,
+    "output_chars": 1817,
+    "status": "Removed 126 of 397 words. Review the result.",
+    "metrics": "31.9% fewer characters \u00b7 46.43s",
+    "work": "1786 decision scores \u00b7 21 shared evaluations \u00b7 609 answer slots \u00b7 21 requests \u00b7 193\u00a0127 model input tokens. Target-model tokens and monetary savings are not configured.",
+    "required_fragments_present": 14,
+    "missing_required_fragments": [],
+    "chair_aside_removed": true,
+    "family_aside_removed": true
+  }
+}

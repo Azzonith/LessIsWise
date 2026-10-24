@@ -90,7 +90,7 @@ class SlotHandler(BaseHTTPRequestHandler):
                 200,
                 {
                     "model_alias": self.server.model,
-                    "backend": "native-slots-b11669",
+                    "backend": "native-slots-isolated-b11669",
                     "max_slots": self.server.engine.max_slots,
                     "default_generation_settings": {"n_ctx": self.server.engine.context_size},
                 },
@@ -121,7 +121,7 @@ class SlotHandler(BaseHTTPRequestHandler):
             if not acquired:
                 self.reply(503, {"error": "Native engine is busy."})
                 return
-            answers, tokens = self.server.engine.score(context, questions)
+            answers, tokens, evaluations = self.server.engine.score(context, questions)
             self.reply(
                 200,
                 {
@@ -130,7 +130,7 @@ class SlotHandler(BaseHTTPRequestHandler):
                     "usage": {
                         "input_tokens": tokens,
                         "output_tokens": 0,
-                        "model_evaluations": 1,
+                        "model_evaluations": evaluations,
                         "decision_slots": len(questions),
                     },
                 },

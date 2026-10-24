@@ -1,0 +1,24 @@
+{
+  "scope": "Single local browser observation of the reported long ticket; private source and output omitted.",
+  "recipe": "shared-span-actions-v2",
+  "backend": "native-slots-isolated-b11669",
+  "input_sha256": "3f786b9bd428da389a88b6dec746cdd7210169838f0881f72eb2739d5a6bbba0",
+  "output_sha256": "b1a33fc493428fbed1876c9d7ae8ddf990fb58b2e22993444d40f0a2f1866eba",
+  "input_chars": 2670,
+  "output_chars": 1235,
+  "elapsed_seconds_displayed": 6.18,
+  "requests": 3,
+  "native_decode_batches": 22,
+  "isolated_questions": 134,
+  "scalar_scores": 224,
+  "model_input_tokens": 21741,
+  "checks": {
+    "required_context_markers_retained": 15,
+    "required_context_markers_total": 15,
+    "unwanted_markers_remaining": 0,
+    "unwanted_markers_checked": 12,
+    "redundant_contact_fields_removed": true
+  },
+  "source_saved_in_report": false,
+  "output_saved_in_report": false
+}

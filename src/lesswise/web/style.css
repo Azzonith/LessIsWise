@@ -48,6 +48,13 @@ summary span { color:var(--muted); font-weight:400; margin-left:5px; }
 .scope-control { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 16px; font-size:13px; }
 .scope-control input { accent-color:var(--accent); }
 .scope-control span { color:var(--muted); font-size:12px; }
+.threshold-controls { display:flex; flex-wrap:wrap; gap:20px 36px; margin:4px 0 20px; }
+.threshold-control { width:310px; max-width:100%; }
+.threshold-control label { display:flex; justify-content:space-between; gap:16px; font-size:13px; }
+.threshold-control output { color:var(--accent); font-variant-numeric:tabular-nums; }
+.threshold-control input { width:100%; margin:12px 0 6px; accent-color:var(--accent); cursor:pointer; }
+.threshold-control input:focus-visible { outline:3px solid #80bca2; outline-offset:3px; }
+.threshold-control small { display:block; color:var(--muted); font-size:12px; line-height:1.5; }
 .passage-scores { padding:14px 18px; background:#fff; border:1px solid var(--line); border-radius:8px; margin:12px 0; }
 .passage-scores p { white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 4px; font-size:12px; line-height:1.6; }
 .passage-scores small { color:var(--muted); }

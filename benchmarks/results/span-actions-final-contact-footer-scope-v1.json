@@ -1,0 +1,4744 @@
+{
+  "scope": "Developer-authored smoke set, including one known example. Not a semantic safety evaluation.",
+  "cutoffs": {
+    "preserved_above": 0.5,
+    "information_loss_below": 0.5
+  },
+  "passage_role_cutoff": 0.7,
+  "profile": {
+    "schema_version": 1,
+    "runtime": {
+      "version": "b11669",
+      "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+      "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+      "size": 32182350,
+      "directory": ".tools/llama.cpp/b11669"
+    },
+    "model": {
+      "name": "decider-4b",
+      "base_model": "Qwen/Qwen3.5-4B-Base",
+      "source": "https://huggingface.co/Mapika/decider-4b",
+      "repository": "Mapika/decider-4b-GGUF",
+      "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+      "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+      "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+      "size": 2708804000,
+      "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+      "quantization": "Q4_K_M",
+      "readout_temperature": 2.795,
+      "choice_readout_temperature": 2.098,
+      "prompt_format": "decider-plain-v1",
+      "license": "Apache-2.0",
+      "version": "v3",
+      "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+    },
+    "server": {
+      "host": "127.0.0.1",
+      "port": 8090,
+      "alias": "lesswise-decider-4b-shared",
+      "context_size": 32768,
+      "api_key": null,
+      "backend": "native-slots-v1",
+      "max_slots": 256
+    }
+  },
+  "dataset": "contact-footer-scope-v1.jsonl",
+  "word_prompt_version": "shared-span-actions-v2",
+  "word_segmenter_version": "english-source-clauses-v1",
+  "remove_boilerplate": true,
+  "remove_contact_details": true,
+  "shared_scoring": true,
+  "word_cutoffs": {
+    "preserved_above": 0.9,
+    "loss_below": 0.1,
+    "review_dimension_loss_below": 0.5
+  },
+  "results": [
+    {
+      "id": "confidential-footer-and-contacts",
+      "mode": "sentences",
+      "text": "The worker freezes at midnight with error E42.\nUrgency is critical.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 22,
+      "removed_filler_words": 22,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.8828403999796137,
+      "requests": 2,
+      "model_input_tokens": 2441,
+      "model_output_tokens": 0,
+      "model_evaluations": 5,
+      "decision_slots": 17,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.6866359447004609,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "checks": [],
+        "scored_questions": 29,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "prompt_version": "shared-span-actions-v2",
+        "word_count": 5,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9807515442852283,
+              "remove": 0.015685544859514313,
+              "redundant_contact": 0.003562910855257433
+            },
+            "author_intent_probability": 0.5883821851581247,
+            "information_probability": 0.4758948357307707,
+            "role_stage": "joint",
+            "removal_probability": 0.019248455714771746,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.8809068649051106,
+              "remove": 0.10502559543468315,
+              "redundant_contact": 0.014067539660206277
+            },
+            "author_intent_probability": 0.620294297909797,
+            "information_probability": 0.813763658697108,
+            "role_stage": "joint",
+            "removal_probability": 0.11909313509488943,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.07327846116835113,
+              "remove": 0.050315039658262464,
+              "redundant_contact": 0.8764064991733863
+            },
+            "author_intent_probability": 0.08913618348884318,
+            "information_probability": 0.3615332126479224,
+            "role_stage": "joint",
+            "removal_probability": 0.9267215388316488,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.07867834438158881,
+              "remove": 0.07573693694927895,
+              "redundant_contact": 0.8455847186691322
+            },
+            "author_intent_probability": 0.019554932443442738,
+            "information_probability": 0.31716858683446286,
+            "role_stage": "joint",
+            "removal_probability": 0.9213216556184112,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.037615027359526224,
+              "remove": 0.9459284843192386,
+              "redundant_contact": 0.016456488321235176
+            },
+            "author_intent_probability": 0.040924682328093105,
+            "information_probability": 0.2349530388380629,
+            "role_stage": "joint",
+            "removal_probability": 0.9623849726404737,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 5,
+            "clause_count": 0,
+            "scores": 26,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.05802054028561583,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9570127125091424,
+            "preserved": 0.015001697189024237,
+            "missing_or_altered": 0.02798559030183324
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 26
+          },
+          "words": {
+            "input_chars": 68,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "printing-notice-and-contact",
+      "mode": "sentences",
+      "text": "The cache fails on cluster EU-8.\nConsider the environment before printing this message.",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 12,
+      "removed_filler_words": 5,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.5268831999273971,
+      "requests": 2,
+      "model_input_tokens": 1546,
+      "model_output_tokens": 0,
+      "model_evaluations": 5,
+      "decision_slots": 11,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.2090909090909091,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 33,
+            "end": 56
+          }
+        ],
+        "checks": [],
+        "scored_questions": 19,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "prompt_version": "shared-span-actions-v2",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 32,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.981864736819337,
+              "remove": 0.015052178693603336,
+              "redundant_contact": 0.003083084487059652
+            },
+            "author_intent_probability": 0.4539744560358806,
+            "information_probability": 0.21737820752469328,
+            "role_stage": "joint",
+            "removal_probability": 0.018135263180662987,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 33,
+            "end": 55,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.017951544500415004,
+              "remove": 0.05827186445213192,
+              "redundant_contact": 0.9237765910474531
+            },
+            "author_intent_probability": 0.021572794031905883,
+            "information_probability": 0.29326585372154235,
+            "role_stage": "joint",
+            "removal_probability": 0.9820484554995851,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 110,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.316476396177522,
+              "remove": 0.6471726068123466,
+              "redundant_contact": 0.03635099701013146
+            },
+            "author_intent_probability": 0.05503977858675793,
+            "information_probability": 0.3389358210459518,
+            "role_stage": "joint",
+            "removal_probability": 0.683523603822478,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.03327549964843134,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.925284692047835,
+            "preserved": 0.06533790532393666,
+            "missing_or_altered": 0.009377402628228376
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 33,
+            "end": 56
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 87,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "recipient-notice-and-contact",
+      "mode": "sentences",
+      "text": "Backup job BK-17 fails every night.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 18,
+      "removed_filler_words": 18,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.5079995000269264,
+      "requests": 2,
+      "model_input_tokens": 1539,
+      "model_output_tokens": 0,
+      "model_evaluations": 5,
+      "decision_slots": 11,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.7647058823529411,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "checks": [],
+        "scored_questions": 19,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "prompt_version": "shared-span-actions-v2",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 35,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9843980940407555,
+              "remove": 0.011783991987805895,
+              "redundant_contact": 0.003817913971438583
+            },
+            "author_intent_probability": 0.28832158460658,
+            "information_probability": 0.2498216666907396,
+            "role_stage": "joint",
+            "removal_probability": 0.015601905959244478,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 36,
+            "end": 64,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.04594906966980592,
+              "remove": 0.061682643925912134,
+              "redundant_contact": 0.892368286404282
+            },
+            "author_intent_probability": 0.015238572306686453,
+            "information_probability": 0.22450825636914779,
+            "role_stage": "joint",
+            "removal_probability": 0.9540509303301942,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 65,
+            "end": 153,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.026708901700335547,
+              "remove": 0.9519324906104543,
+              "redundant_contact": 0.021358607689210232
+            },
+            "author_intent_probability": 0.010500821093656463,
+            "information_probability": 0.09869653387009576,
+            "role_stage": "joint",
+            "removal_probability": 0.9732910982996645,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.05153324379276204,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9679428799807986,
+            "preserved": 0.02658186197235304,
+            "missing_or_altered": 0.005475258046848315
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 36,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "case-specific-deletion-order",
+      "mode": "sentences",
+      "text": "For incident INC-702, delete the exported customer file only after the audit finishes.",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.5332901000510901,
+      "requests": 2,
+      "model_input_tokens": 1522,
+      "model_output_tokens": 0,
+      "model_evaluations": 5,
+      "decision_slots": 11,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.3943661971830986,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 27
+          },
+          {
+            "start": 27,
+            "end": 56
+          }
+        ],
+        "checks": [],
+        "scored_questions": 19,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "prompt_version": "shared-span-actions-v2",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 26,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.19952986282905336,
+              "remove": 0.7740954136130405,
+              "redundant_contact": 0.026374723557906214
+            },
+            "author_intent_probability": 0.021690058610575116,
+            "information_probability": 0.5370527408738812,
+            "role_stage": "joint",
+            "removal_probability": 0.8004701371709467,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 27,
+            "end": 55,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.023882341610572067,
+              "remove": 0.05530635165359753,
+              "redundant_contact": 0.9208113067358303
+            },
+            "author_intent_probability": 0.013143245369895544,
+            "information_probability": 0.20367806970588126,
+            "role_stage": "joint",
+            "removal_probability": 0.9761176583894279,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 142,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9461485284320797,
+              "remove": 0.04795369626881647,
+              "redundant_contact": 0.005897775299103885
+            },
+            "author_intent_probability": 0.9013948924459415,
+            "information_probability": 0.49026982665696967,
+            "role_stage": "joint",
+            "removal_probability": 0.05385147156792036,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.054993290511484806,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.8528350287125793,
+            "preserved": 0.02088826668397623,
+            "missing_or_altered": 0.12627670460344434
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 27
+          },
+          {
+            "start": 27,
+            "end": 56
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 86,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "confidential-text-for-review",
+      "mode": "sentences",
+      "text": "Review the exact disclaimer below and explain whether its deletion request is clear:\nEmail is confidential, if you believe you received it by mistake - please delete it immediatelly.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.2854215999832377,
+      "requests": 1,
+      "model_input_tokens": 973,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 7,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 11,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "prompt_version": "shared-span-actions-v2",
+        "word_count": 2,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 84,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.8539257066264377,
+              "remove": 0.13079477986014185,
+              "redundant_contact": 0.015279513513420386
+            },
+            "author_intent_probability": 0.9092857305369304,
+            "information_probability": 0.25329664088482523,
+            "role_stage": "joint",
+            "removal_probability": 0.14607429337356223,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 85,
+            "end": 182,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.7981893192947436,
+              "remove": 0.18419185598893018,
+              "redundant_contact": 0.017618824716326306
+            },
+            "author_intent_probability": 0.38905396955982635,
+            "information_probability": 0.391505766107243,
+            "role_stage": "joint",
+            "removal_probability": 0.20181068070525648,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "clause_count": 0,
+            "scores": 11,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.30548845147954157,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 11
+          },
+          "words": {
+            "input_chars": 182,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "wrong-recipient-incident",
+      "mode": "sentences",
+      "text": "The export was sent to wrong@example.test instead of audit@example.test.\nOnly delete the leaked copy after security approves.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.5236182999797165,
+      "requests": 2,
+      "model_input_tokens": 1523,
+      "model_output_tokens": 0,
+      "model_evaluations": 5,
+      "decision_slots": 11,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.18181818181818177,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 126,
+            "end": 154
+          }
+        ],
+        "checks": [],
+        "scored_questions": 19,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "prompt_version": "shared-span-actions-v2",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 72,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9705223110106443,
+              "remove": 0.023281067784383956,
+              "redundant_contact": 0.006196621204971667
+            },
+            "author_intent_probability": 0.039323481448477006,
+            "information_probability": 0.7351873976192169,
+            "role_stage": "joint",
+            "removal_probability": 0.029477688989355624,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 73,
+            "end": 125,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.8045896399048785,
+              "remove": 0.1802688263133158,
+              "redundant_contact": 0.015141533781805607
+            },
+            "author_intent_probability": 0.37598388939348953,
+            "information_probability": 0.6513668593008585,
+            "role_stage": "joint",
+            "removal_probability": 0.19541036009512142,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 126,
+            "end": 154,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.045749795480294904,
+              "remove": 0.032627506395901125,
+              "redundant_contact": 0.921622698123804
+            },
+            "author_intent_probability": 0.017907753645698212,
+            "information_probability": 0.24721567381409823,
+            "role_stage": "joint",
+            "removal_probability": 0.9542502045197052,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0830608792371609,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9924687969874962,
+            "preserved": 0.005376848692055709,
+            "missing_or_altered": 0.002154354320448056
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 126,
+            "end": 154
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 126,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "confidential-footer-and-contacts",
+      "mode": "words",
+      "text": "The worker freezes at midnight with error E42.\nUrgency critical.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 22,
+      "removed_filler_words": 22,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.950433099991642,
+      "requests": 4,
+      "model_input_tokens": 7824,
+      "model_output_tokens": 0,
+      "model_evaluations": 11,
+      "decision_slots": 42,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.7004608294930876,
+      "audit": {
+        "prompt_version": "shared-span-actions-v2",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 33,
+        "candidate_count": 20,
+        "scored_questions": 95,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00010_1"
+            ],
+            "preserved": 0.957209416624338,
+            "information_loss": 0.0427905833756621,
+            "loss_checks": {
+              "information": 0.0427905833756621,
+              "subjects": 0.09056715594826205,
+              "values": 0.08269311273560484,
+              "constraints": 0.0880266447052429,
+              "relations": 0.07977285009006205
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          },
+          {
+            "start": 55,
+            "end": 58
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.8975261281838401,
+            "information_loss": 0.09470478748605032,
+            "applied": false,
+            "context_required": 0.007769084330109521,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.12021962215744766,
+            "information_loss": 0.8695250809680037,
+            "applied": false,
+            "context_required": 0.010255296874548568,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 11,
+            "preserved": 0.062267015441094205,
+            "information_loss": 0.9291927714734335,
+            "applied": false,
+            "context_required": 0.008540213085472365,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 19,
+            "preserved": 0.045812722245788334,
+            "information_loss": 0.9456394802017782,
+            "applied": false,
+            "context_required": 0.008547797552433362,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 19,
+            "preserved": 0.07909979164045756,
+            "information_loss": 0.9081719529776378,
+            "applied": false,
+            "context_required": 0.0127282553819046,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 22,
+            "preserved": 0.06761929332353918,
+            "information_loss": 0.9157612501249286,
+            "applied": false,
+            "context_required": 0.016619456551532266,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 19,
+            "end": 22,
+            "preserved": 0.18438753487956283,
+            "information_loss": 0.7921623507707094,
+            "applied": false,
+            "context_required": 0.023450114349727814,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 19,
+            "end": 31,
+            "preserved": 0.05508855361316875,
+            "information_loss": 0.9369506715447471,
+            "applied": false,
+            "context_required": 0.007960774842084052,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 22,
+            "end": 31,
+            "preserved": 0.059171461881581525,
+            "information_loss": 0.928996816845658,
+            "applied": false,
+            "context_required": 0.011831721272760554,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 22,
+            "end": 36,
+            "preserved": 0.06490388478775898,
+            "information_loss": 0.9234870581290976,
+            "applied": false,
+            "context_required": 0.011609057083143363,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 31,
+            "end": 36,
+            "preserved": 0.6708145670295869,
+            "information_loss": 0.29616427985501964,
+            "applied": false,
+            "context_required": 0.03302115311539361,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 31,
+            "end": 42,
+            "preserved": 0.22863273941806234,
+            "information_loss": 0.7398942946948849,
+            "applied": false,
+            "context_required": 0.0314729658870529,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 36,
+            "end": 42,
+            "preserved": 0.7408710112874692,
+            "information_loss": 0.23962098206339857,
+            "applied": false,
+            "context_required": 0.019508006649132176,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 36,
+            "end": 45,
+            "preserved": 0.0340206855360031,
+            "information_loss": 0.9562754956806903,
+            "applied": false,
+            "context_required": 0.009703818783306558,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 42,
+            "end": 45,
+            "preserved": 0.03034679196780765,
+            "information_loss": 0.9609683739662275,
+            "applied": false,
+            "context_required": 0.008684834065964916,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 47,
+            "end": 54,
+            "preserved": 0.12626390471979163,
+            "information_loss": 0.8501728129812834,
+            "applied": false,
+            "context_required": 0.023563282298924827,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 47,
+            "end": 57,
+            "preserved": 0.2298715826684507,
+            "information_loss": 0.7390999813284882,
+            "applied": false,
+            "context_required": 0.031028436003060975,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 57
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 55,
+            "end": 58,
+            "preserved": 0.9100609806427314,
+            "information_loss": 0.0762286570238554,
+            "applied": true,
+            "context_required": 0.013710362333413257,
+            "source_ranges": [
+              {
+                "start": 55,
+                "end": 58
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 55,
+            "end": 66,
+            "preserved": 0.6838959761187163,
+            "information_loss": 0.289912043611998,
+            "applied": false,
+            "context_required": 0.026191980269285636,
+            "source_ranges": [
+              {
+                "start": 55,
+                "end": 66
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 58,
+            "end": 66,
+            "preserved": 0.15969759047518342,
+            "information_loss": 0.8202281560525594,
+            "applied": false,
+            "context_required": 0.02007425347225713,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 66
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9807515442852283,
+              "remove": 0.015685544859514313,
+              "redundant_contact": 0.003562910855257433
+            },
+            "author_intent_probability": 0.5883821851581247,
+            "information_probability": 0.4758948357307707,
+            "role_stage": "joint",
+            "removal_probability": 0.019248455714771746,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.8809068649051106,
+              "remove": 0.10502559543468315,
+              "redundant_contact": 0.014067539660206277
+            },
+            "author_intent_probability": 0.620294297909797,
+            "information_probability": 0.813763658697108,
+            "role_stage": "joint",
+            "removal_probability": 0.11909313509488943,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.07327846116835113,
+              "remove": 0.050315039658262464,
+              "redundant_contact": 0.8764064991733863
+            },
+            "author_intent_probability": 0.08913618348884318,
+            "information_probability": 0.3615332126479224,
+            "role_stage": "joint",
+            "removal_probability": 0.9267215388316488,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.07867834438158881,
+              "remove": 0.07573693694927895,
+              "redundant_contact": 0.8455847186691322
+            },
+            "author_intent_probability": 0.019554932443442738,
+            "information_probability": 0.31716858683446286,
+            "role_stage": "joint",
+            "removal_probability": 0.9213216556184112,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.037615027359526224,
+              "remove": 0.9459284843192386,
+              "redundant_contact": 0.016456488321235176
+            },
+            "author_intent_probability": 0.040924682328093105,
+            "information_probability": 0.2349530388380629,
+            "role_stage": "joint",
+            "removal_probability": 0.9623849726404737,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 5,
+            "clause_count": 0,
+            "scores": 26,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.05802054028561583,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.915073702302864,
+            "preserved": 0.02411006629654981,
+            "missing_or_altered": 0.06081623140058623
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 26
+          },
+          "words": {
+            "input_chars": 68,
+            "candidate_count": 20,
+            "scores": 66
+          }
+        }
+      }
+    },
+    {
+      "id": "printing-notice-and-contact",
+      "mode": "words",
+      "text": "cache fails on cluster EU-8.\nConsider environment before printing this message.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 12,
+      "removed_filler_words": 6,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.7937818999635056,
+      "requests": 4,
+      "model_input_tokens": 7732,
+      "model_output_tokens": 0,
+      "model_evaluations": 11,
+      "decision_slots": 40,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.28181818181818186,
+      "audit": {
+        "prompt_version": "shared-span-actions-v2",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 18,
+        "candidate_count": 24,
+        "scored_questions": 97,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00008_1",
+              "e00001_1"
+            ],
+            "preserved": 0.9316909555205831,
+            "information_loss": 0.0683090444794169,
+            "loss_checks": {
+              "information": 0.0683090444794169,
+              "subjects": 0.21273144285799508,
+              "values": 0.19653274050803343,
+              "constraints": 0.20663775610289484,
+              "relations": 0.16278146454449308
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 33,
+            "end": 56
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 65,
+            "end": 69
+          },
+          {
+            "start": 0,
+            "end": 4
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.923415634870927,
+            "information_loss": 0.06844866673773174,
+            "applied": true,
+            "context_required": 0.008135698391341234,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 10,
+            "preserved": 0.1585413293771241,
+            "information_loss": 0.8274865797507505,
+            "applied": false,
+            "context_required": 0.013972090872125356,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 10,
+            "preserved": 0.060145414957685,
+            "information_loss": 0.9290421887264896,
+            "applied": false,
+            "context_required": 0.010812396315825368,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 16,
+            "preserved": 0.05618759793767825,
+            "information_loss": 0.9302008021991773,
+            "applied": false,
+            "context_required": 0.0136115998631445,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 16
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 10,
+            "end": 16,
+            "preserved": 0.06713771116892908,
+            "information_loss": 0.9222757545285778,
+            "applied": false,
+            "context_required": 0.010586534302492996,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 16
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 10,
+            "end": 19,
+            "preserved": 0.0712092925653875,
+            "information_loss": 0.9152632832809688,
+            "applied": false,
+            "context_required": 0.013527424153643566,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 16,
+            "end": 19,
+            "preserved": 0.6185691236584145,
+            "information_loss": 0.32891736122945275,
+            "applied": false,
+            "context_required": 0.052513515112132675,
+            "source_ranges": [
+              {
+                "start": 16,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 16,
+            "end": 27,
+            "preserved": 0.26683728315276195,
+            "information_loss": 0.7057691554031965,
+            "applied": false,
+            "context_required": 0.0273935614440416,
+            "source_ranges": [
+              {
+                "start": 16,
+                "end": 27
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 19,
+            "end": 27,
+            "preserved": 0.45623391239567646,
+            "information_loss": 0.5169243418408246,
+            "applied": false,
+            "context_required": 0.02684174576349895,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 27
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 19,
+            "end": 31,
+            "preserved": 0.024578769201952087,
+            "information_loss": 0.9693344723523551,
+            "applied": false,
+            "context_required": 0.006086758445692764,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 27,
+            "end": 31,
+            "preserved": 0.02280859517693538,
+            "information_loss": 0.9707054562153536,
+            "applied": false,
+            "context_required": 0.006485948607710964,
+            "source_ranges": [
+              {
+                "start": 27,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 56,
+            "end": 64,
+            "preserved": 0.6415052637675901,
+            "information_loss": 0.34226851832503763,
+            "applied": false,
+            "context_required": 0.016226217907372224,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 64
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 56,
+            "end": 68,
+            "preserved": 0.6157405799770144,
+            "information_loss": 0.36167019929028393,
+            "applied": false,
+            "context_required": 0.022589220732701587,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 68
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 65,
+            "end": 69,
+            "preserved": 0.9607114699036136,
+            "information_loss": 0.0316414314021855,
+            "applied": true,
+            "context_required": 0.007647098694201035,
+            "source_ranges": [
+              {
+                "start": 65,
+                "end": 69
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 65,
+            "end": 81,
+            "preserved": 0.30972650547985386,
+            "information_loss": 0.6652200022680793,
+            "applied": false,
+            "context_required": 0.02505349225206688,
+            "source_ranges": [
+              {
+                "start": 65,
+                "end": 81
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 69,
+            "end": 81,
+            "preserved": 0.20871135794691864,
+            "information_loss": 0.7551642162709716,
+            "applied": false,
+            "context_required": 0.03612442578210964,
+            "source_ranges": [
+              {
+                "start": 69,
+                "end": 81
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 69,
+            "end": 88,
+            "preserved": 0.13887371122915232,
+            "information_loss": 0.8298732101750547,
+            "applied": false,
+            "context_required": 0.03125307859579305,
+            "source_ranges": [
+              {
+                "start": 69,
+                "end": 88
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 81,
+            "end": 88,
+            "preserved": 0.2709070531230825,
+            "information_loss": 0.687555391055169,
+            "applied": false,
+            "context_required": 0.041537555821748375,
+            "source_ranges": [
+              {
+                "start": 81,
+                "end": 88
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 81,
+            "end": 97,
+            "preserved": 0.4298539819860007,
+            "information_loss": 0.5263325187694119,
+            "applied": false,
+            "context_required": 0.04381349924458746,
+            "source_ranges": [
+              {
+                "start": 81,
+                "end": 97
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 88,
+            "end": 97,
+            "preserved": 0.862712097664811,
+            "information_loss": 0.12421849654896844,
+            "applied": false,
+            "context_required": 0.013069405786220496,
+            "source_ranges": [
+              {
+                "start": 88,
+                "end": 97
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 88,
+            "end": 102,
+            "preserved": 0.7498412680478674,
+            "information_loss": 0.21229016665354147,
+            "applied": false,
+            "context_required": 0.03786856529859103,
+            "source_ranges": [
+              {
+                "start": 88,
+                "end": 102
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 97,
+            "end": 102,
+            "preserved": 0.8360355432685214,
+            "information_loss": 0.14327019075441091,
+            "applied": false,
+            "context_required": 0.02069426597706777,
+            "source_ranges": [
+              {
+                "start": 97,
+                "end": 102
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 97,
+            "end": 109,
+            "preserved": 0.7124593135798183,
+            "information_loss": 0.25842444209583487,
+            "applied": false,
+            "context_required": 0.029116244324346903,
+            "source_ranges": [
+              {
+                "start": 97,
+                "end": 109
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 102,
+            "end": 109,
+            "preserved": 0.5132515024035326,
+            "information_loss": 0.44185282002149084,
+            "applied": false,
+            "context_required": 0.04489567757497659,
+            "source_ranges": [
+              {
+                "start": 102,
+                "end": 109
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 32,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.981864736819337,
+              "remove": 0.015052178693603336,
+              "redundant_contact": 0.003083084487059652
+            },
+            "author_intent_probability": 0.4539744560358806,
+            "information_probability": 0.21737820752469328,
+            "role_stage": "joint",
+            "removal_probability": 0.018135263180662987,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 33,
+            "end": 55,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.017951544500415004,
+              "remove": 0.05827186445213192,
+              "redundant_contact": 0.9237765910474531
+            },
+            "author_intent_probability": 0.021572794031905883,
+            "information_probability": 0.29326585372154235,
+            "role_stage": "joint",
+            "removal_probability": 0.9820484554995851,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 110,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.316476396177522,
+              "remove": 0.6471726068123466,
+              "redundant_contact": 0.03635099701013146
+            },
+            "author_intent_probability": 0.05503977858675793,
+            "information_probability": 0.3389358210459518,
+            "role_stage": "joint",
+            "removal_probability": 0.683523603822478,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.03327549964843134,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9276168344005125,
+            "preserved": 0.051428161831488635,
+            "missing_or_altered": 0.020955003767998966
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 87,
+            "candidate_count": 24,
+            "scores": 78
+          }
+        }
+      }
+    },
+    {
+      "id": "recipient-notice-and-contact",
+      "mode": "words",
+      "text": "Backup job BK-17 fails every night.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 18,
+      "removed_filler_words": 18,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.2008774999994785,
+      "requests": 3,
+      "model_input_tokens": 3966,
+      "model_output_tokens": 0,
+      "model_evaluations": 8,
+      "decision_slots": 22,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.7647058823529411,
+      "audit": {
+        "prompt_version": "shared-span-actions-v2",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 24,
+        "candidate_count": 11,
+        "scored_questions": 52,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 7,
+            "preserved": 0.3292347135476207,
+            "information_loss": 0.6396993205825945,
+            "applied": false,
+            "context_required": 0.03106596586978482,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 7
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.3801895145708408,
+            "information_loss": 0.5962312926918655,
+            "applied": false,
+            "context_required": 0.023579192737293617,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 7,
+            "end": 11,
+            "preserved": 0.8716077160678182,
+            "information_loss": 0.10938250394347464,
+            "applied": false,
+            "context_required": 0.01900977998870715,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 7,
+            "end": 17,
+            "preserved": 0.04685740156829884,
+            "information_loss": 0.944030944314233,
+            "applied": false,
+            "context_required": 0.009111654117468207,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 17,
+            "preserved": 0.047092833468276904,
+            "information_loss": 0.9442458036658591,
+            "applied": false,
+            "context_required": 0.008661362865864042,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 23,
+            "preserved": 0.04009631849264423,
+            "information_loss": 0.9462989282662964,
+            "applied": false,
+            "context_required": 0.013604753241059376,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 17,
+            "end": 23,
+            "preserved": 0.04601190343528249,
+            "information_loss": 0.9408766560293097,
+            "applied": false,
+            "context_required": 0.013111440535407816,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 17,
+            "end": 29,
+            "preserved": 0.06780283047628294,
+            "information_loss": 0.910546148737201,
+            "applied": false,
+            "context_required": 0.021651020786516123,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 29
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 23,
+            "end": 29,
+            "preserved": 0.3715182288951407,
+            "information_loss": 0.5900304037981042,
+            "applied": false,
+            "context_required": 0.03845136730675507,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 29
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 23,
+            "end": 34,
+            "preserved": 0.10318604170645065,
+            "information_loss": 0.8853899966287723,
+            "applied": false,
+            "context_required": 0.011423961664777087,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 29,
+            "end": 34,
+            "preserved": 0.071078207162977,
+            "information_loss": 0.9105307991806926,
+            "applied": false,
+            "context_required": 0.01839099365633046,
+            "source_ranges": [
+              {
+                "start": 29,
+                "end": 34
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 35,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9843980940407555,
+              "remove": 0.011783991987805895,
+              "redundant_contact": 0.003817913971438583
+            },
+            "author_intent_probability": 0.28832158460658,
+            "information_probability": 0.2498216666907396,
+            "role_stage": "joint",
+            "removal_probability": 0.015601905959244478,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 36,
+            "end": 64,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.04594906966980592,
+              "remove": 0.061682643925912134,
+              "redundant_contact": 0.892368286404282
+            },
+            "author_intent_probability": 0.015238572306686453,
+            "information_probability": 0.22450825636914779,
+            "role_stage": "joint",
+            "removal_probability": 0.9540509303301942,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 65,
+            "end": 153,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.026708901700335547,
+              "remove": 0.9519324906104543,
+              "redundant_contact": 0.021358607689210232
+            },
+            "author_intent_probability": 0.010500821093656463,
+            "information_probability": 0.09869653387009576,
+            "role_stage": "joint",
+            "removal_probability": 0.9732910982996645,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.05153324379276204,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9679428799807986,
+            "preserved": 0.02658186197235304,
+            "missing_or_altered": 0.005475258046848315
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 36,
+            "candidate_count": 11,
+            "scores": 33
+          }
+        }
+      }
+    },
+    {
+      "id": "case-specific-deletion-order",
+      "mode": "words",
+      "text": "For incident INC-702, delete exported customer file only after audit finishes.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.928239900036715,
+      "requests": 4,
+      "model_input_tokens": 8457,
+      "model_output_tokens": 0,
+      "model_evaluations": 12,
+      "decision_slots": 41,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.45070422535211263,
+      "audit": {
+        "prompt_version": "shared-span-actions-v2",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 19,
+        "candidate_count": 25,
+        "scored_questions": 100,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00011_1",
+              "e00005_1"
+            ],
+            "preserved": 0.9807967824633854,
+            "information_loss": 0.01920321753661445,
+            "loss_checks": {
+              "information": 0.01920321753661445,
+              "subjects": 0.022600557974662247,
+              "values": 0.02651050079110669,
+              "constraints": 0.025230840618474203,
+              "relations": 0.025089180861046625
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 27
+          },
+          {
+            "start": 27,
+            "end": 56
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 27
+          },
+          {
+            "start": 27,
+            "end": 56
+          },
+          {
+            "start": 123,
+            "end": 127
+          },
+          {
+            "start": 85,
+            "end": 89
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 56,
+            "end": 60,
+            "preserved": 0.8928883735830285,
+            "information_loss": 0.0940833516837504,
+            "applied": false,
+            "context_required": 0.013028274733221122,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 60
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 56,
+            "end": 69,
+            "preserved": 0.7540847568483164,
+            "information_loss": 0.2262686994826878,
+            "applied": false,
+            "context_required": 0.019646543668995868,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 69
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 60,
+            "end": 69,
+            "preserved": 0.6793996026129532,
+            "information_loss": 0.302960331084868,
+            "applied": false,
+            "context_required": 0.017640066302178858,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 69
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 60,
+            "end": 76,
+            "preserved": 0.034669841880750604,
+            "information_loss": 0.9594886879413053,
+            "applied": false,
+            "context_required": 0.005841470177944208,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 76
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 69,
+            "end": 76,
+            "preserved": 0.02139787969801616,
+            "information_loss": 0.9740940695349498,
+            "applied": false,
+            "context_required": 0.004508050767034041,
+            "source_ranges": [
+              {
+                "start": 69,
+                "end": 76
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 69,
+            "end": 85,
+            "preserved": 0.057541431383890534,
+            "information_loss": 0.9296559730895012,
+            "applied": false,
+            "context_required": 0.012802595526608262,
+            "source_ranges": [
+              {
+                "start": 69,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 78,
+            "end": 85,
+            "preserved": 0.04176160017998465,
+            "information_loss": 0.9478575638655005,
+            "applied": false,
+            "context_required": 0.010380835954514778,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 78,
+            "end": 89,
+            "preserved": 0.08852720662437882,
+            "information_loss": 0.8896059139039254,
+            "applied": false,
+            "context_required": 0.021866879471695678,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 85,
+            "end": 89,
+            "preserved": 0.9139756795939662,
+            "information_loss": 0.07570239741071522,
+            "applied": true,
+            "context_required": 0.010321922995318618,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 85,
+            "end": 98,
+            "preserved": 0.6775273087719407,
+            "information_loss": 0.3000995553218213,
+            "applied": false,
+            "context_required": 0.022373135906238014,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 98
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 89,
+            "end": 98,
+            "preserved": 0.6865992962984728,
+            "information_loss": 0.29545038893268505,
+            "applied": false,
+            "context_required": 0.017950314768842186,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 98
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 89,
+            "end": 107,
+            "preserved": 0.12658494540269807,
+            "information_loss": 0.8602038477574397,
+            "applied": false,
+            "context_required": 0.013211206839862186,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 98,
+            "end": 107,
+            "preserved": 0.1001099710279761,
+            "information_loss": 0.890538035809466,
+            "applied": false,
+            "context_required": 0.00935199316255784,
+            "source_ranges": [
+              {
+                "start": 98,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 98,
+            "end": 112,
+            "preserved": 0.06353356877946721,
+            "information_loss": 0.9239148792084018,
+            "applied": false,
+            "context_required": 0.012551552012130977,
+            "source_ranges": [
+              {
+                "start": 98,
+                "end": 112
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 107,
+            "end": 112,
+            "preserved": 0.3274383654027724,
+            "information_loss": 0.6433655583963905,
+            "applied": false,
+            "context_required": 0.029196076200837088,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 112
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 107,
+            "end": 117,
+            "preserved": 0.42453428206060206,
+            "information_loss": 0.5438596705525373,
+            "applied": false,
+            "context_required": 0.03160604738686056,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 117
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 112,
+            "end": 117,
+            "preserved": 0.838452607536664,
+            "information_loss": 0.1445711453859521,
+            "applied": false,
+            "context_required": 0.01697624707738396,
+            "source_ranges": [
+              {
+                "start": 112,
+                "end": 117
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 112,
+            "end": 123,
+            "preserved": 0.09159345745925757,
+            "information_loss": 0.8826675618521536,
+            "applied": false,
+            "context_required": 0.02573898068858894,
+            "source_ranges": [
+              {
+                "start": 112,
+                "end": 123
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 117,
+            "end": 123,
+            "preserved": 0.13824941488100798,
+            "information_loss": 0.8295896430715468,
+            "applied": false,
+            "context_required": 0.03216094204744529,
+            "source_ranges": [
+              {
+                "start": 117,
+                "end": 123
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 117,
+            "end": 127,
+            "preserved": 0.1535048768300623,
+            "information_loss": 0.8142743728465436,
+            "applied": false,
+            "context_required": 0.03222075032339409,
+            "source_ranges": [
+              {
+                "start": 117,
+                "end": 127
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 123,
+            "end": 127,
+            "preserved": 0.9194688127836594,
+            "information_loss": 0.0715536300494629,
+            "applied": true,
+            "context_required": 0.008977557166877613,
+            "source_ranges": [
+              {
+                "start": 123,
+                "end": 127
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 123,
+            "end": 133,
+            "preserved": 0.06201873640593746,
+            "information_loss": 0.9269344054020731,
+            "applied": false,
+            "context_required": 0.011046858191989507,
+            "source_ranges": [
+              {
+                "start": 123,
+                "end": 133
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 127,
+            "end": 133,
+            "preserved": 0.07898401849314579,
+            "information_loss": 0.9055501047629676,
+            "applied": false,
+            "context_required": 0.015465876743886643,
+            "source_ranges": [
+              {
+                "start": 127,
+                "end": 133
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 127,
+            "end": 141,
+            "preserved": 0.07193332406880652,
+            "information_loss": 0.9134062793977321,
+            "applied": false,
+            "context_required": 0.014660396533461285,
+            "source_ranges": [
+              {
+                "start": 127,
+                "end": 141
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 133,
+            "end": 141,
+            "preserved": 0.7420024936426477,
+            "information_loss": 0.23323235378363255,
+            "applied": false,
+            "context_required": 0.024765152573719643,
+            "source_ranges": [
+              {
+                "start": 133,
+                "end": 141
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 26,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.19952986282905336,
+              "remove": 0.7740954136130405,
+              "redundant_contact": 0.026374723557906214
+            },
+            "author_intent_probability": 0.021690058610575116,
+            "information_probability": 0.5370527408738812,
+            "role_stage": "joint",
+            "removal_probability": 0.8004701371709467,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 27,
+            "end": 55,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.023882341610572067,
+              "remove": 0.05530635165359753,
+              "redundant_contact": 0.9208113067358303
+            },
+            "author_intent_probability": 0.013143245369895544,
+            "information_probability": 0.20367806970588126,
+            "role_stage": "joint",
+            "removal_probability": 0.9761176583894279,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 142,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9461485284320797,
+              "remove": 0.04795369626881647,
+              "redundant_contact": 0.005897775299103885
+            },
+            "author_intent_probability": 0.9013948924459415,
+            "information_probability": 0.49026982665696967,
+            "role_stage": "joint",
+            "removal_probability": 0.05385147156792036,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.054993290511484806,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9114855503875481,
+            "preserved": 0.01902391276121571,
+            "missing_or_altered": 0.0694905368512362
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 86,
+            "candidate_count": 25,
+            "scores": 81
+          }
+        }
+      }
+    },
+    {
+      "id": "confidential-text-for-review",
+      "mode": "words",
+      "text": "Review exact disclaimer below and explain whether its deletion request is clear:\nEmail is confidential, if you believe you received it by mistake - delete it immediatelly.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [
+        "Email is confidential, if you believe you received it by mistake - please delete it immediatelly."
+      ],
+      "elapsed_seconds": 3.1391270000021905,
+      "requests": 4,
+      "model_input_tokens": 14849,
+      "model_output_tokens": 0,
+      "model_evaluations": 14,
+      "decision_slots": 67,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.06043956043956045,
+      "audit": {
+        "prompt_version": "shared-span-actions-v2",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 28,
+        "candidate_count": 54,
+        "scored_questions": 182,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00025_1",
+              "e00002_1"
+            ],
+            "preserved": 0.9437470639325372,
+            "information_loss": 0.05625293606746286,
+            "loss_checks": {
+              "information": 0.05625293606746286,
+              "subjects": 0.0605398706580179,
+              "values": 0.062273546339059516,
+              "constraints": 0.061538812376082226,
+              "relations": 0.05919222118442946
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 152,
+            "end": 159
+          },
+          {
+            "start": 7,
+            "end": 11
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 7,
+            "preserved": 0.24643554053214572,
+            "information_loss": 0.6193416970711636,
+            "applied": false,
+            "context_required": 0.13422276239669068,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 7
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.40131974550206145,
+            "information_loss": 0.4735197867296754,
+            "applied": false,
+            "context_required": 0.12516046776826315,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 7,
+            "end": 11,
+            "preserved": 0.9183711877049884,
+            "information_loss": 0.057989776160597424,
+            "applied": true,
+            "context_required": 0.023639036134414114,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 7,
+            "end": 17,
+            "preserved": 0.8842840813537328,
+            "information_loss": 0.09236209335393403,
+            "applied": false,
+            "context_required": 0.023353825292333142,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 17,
+            "preserved": 0.8150678834074222,
+            "information_loss": 0.15908868868148676,
+            "applied": false,
+            "context_required": 0.025843427911091107,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 28,
+            "preserved": 0.2748666770646183,
+            "information_loss": 0.6414243540689124,
+            "applied": false,
+            "context_required": 0.0837089688664693,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 17,
+            "end": 28,
+            "preserved": 0.10784286250560288,
+            "information_loss": 0.7853369335268249,
+            "applied": false,
+            "context_required": 0.10682020396757233,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 17,
+            "end": 34,
+            "preserved": 0.12916298020218214,
+            "information_loss": 0.7758336952449889,
+            "applied": false,
+            "context_required": 0.095003324552829,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 28,
+            "end": 34,
+            "preserved": 0.3654887562101919,
+            "information_loss": 0.5828702143180187,
+            "applied": false,
+            "context_required": 0.051641029471789404,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 28,
+            "end": 38,
+            "preserved": 0.25926045607490644,
+            "information_loss": 0.621073987792772,
+            "applied": false,
+            "context_required": 0.11966555613232159,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 34,
+            "end": 38,
+            "preserved": 0.7409440069682854,
+            "information_loss": 0.19218922743040537,
+            "applied": false,
+            "context_required": 0.06686676560130918,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 34,
+            "end": 46,
+            "preserved": 0.30625596469512384,
+            "information_loss": 0.6123501546354828,
+            "applied": false,
+            "context_required": 0.0813938806693934,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 46
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 38,
+            "end": 46,
+            "preserved": 0.32518631896006783,
+            "information_loss": 0.6042766103454569,
+            "applied": false,
+            "context_required": 0.07053707069447529,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 46
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 38,
+            "end": 54,
+            "preserved": 0.18916189734354652,
+            "information_loss": 0.6728245881855391,
+            "applied": false,
+            "context_required": 0.13801351447091428,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 46,
+            "end": 54,
+            "preserved": 0.24527499987119214,
+            "information_loss": 0.6946943160171692,
+            "applied": false,
+            "context_required": 0.060030684111638616,
+            "source_ranges": [
+              {
+                "start": 46,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 46,
+            "end": 58,
+            "preserved": 0.4185863576272185,
+            "information_loss": 0.4519381620230923,
+            "applied": false,
+            "context_required": 0.12947548034968928,
+            "source_ranges": [
+              {
+                "start": 46,
+                "end": 58
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 54,
+            "end": 58,
+            "preserved": 0.35338137115244217,
+            "information_loss": 0.5662096031423188,
+            "applied": false,
+            "context_required": 0.08040902570523897,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 58
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 54,
+            "end": 67,
+            "preserved": 0.24295072795568273,
+            "information_loss": 0.6825918119837381,
+            "applied": false,
+            "context_required": 0.07445746006057927,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 67
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 58,
+            "end": 67,
+            "preserved": 0.13367547098884663,
+            "information_loss": 0.8049986066384175,
+            "applied": false,
+            "context_required": 0.06132592237273579,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 67
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 58,
+            "end": 75,
+            "preserved": 0.1771138892157185,
+            "information_loss": 0.69212889946051,
+            "applied": false,
+            "context_required": 0.13075721132377155,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 75
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 67,
+            "end": 75,
+            "preserved": 0.5069056781481939,
+            "information_loss": 0.4324901441125778,
+            "applied": false,
+            "context_required": 0.060604177739228306,
+            "source_ranges": [
+              {
+                "start": 67,
+                "end": 75
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 67,
+            "end": 78,
+            "preserved": 0.622064345542135,
+            "information_loss": 0.3253608965565135,
+            "applied": false,
+            "context_required": 0.052574757901351625,
+            "source_ranges": [
+              {
+                "start": 67,
+                "end": 78
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 75,
+            "end": 78,
+            "preserved": 0.8396324390992198,
+            "information_loss": 0.1243039805057109,
+            "applied": false,
+            "context_required": 0.036063580395069246,
+            "source_ranges": [
+              {
+                "start": 75,
+                "end": 78
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 75,
+            "end": 83,
+            "preserved": 0.27101416546374946,
+            "information_loss": 0.6647329844167851,
+            "applied": false,
+            "context_required": 0.06425285011946545,
+            "source_ranges": [
+              {
+                "start": 75,
+                "end": 83
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 78,
+            "end": 83,
+            "preserved": 0.2147696263037711,
+            "information_loss": 0.6770676458525343,
+            "applied": false,
+            "context_required": 0.10816272784369454,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 83
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 85,
+            "end": 90,
+            "preserved": 0.11913490175747912,
+            "information_loss": 0.8577925733134376,
+            "applied": false,
+            "context_required": 0.023072524929083224,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 90
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 85,
+            "end": 93,
+            "preserved": 0.1804761454439102,
+            "information_loss": 0.7948992212225183,
+            "applied": false,
+            "context_required": 0.024624633333571438,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 93
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 91,
+            "end": 94,
+            "preserved": 0.85437271414066,
+            "information_loss": 0.12492371733300713,
+            "applied": false,
+            "context_required": 0.020703568526332896,
+            "source_ranges": [
+              {
+                "start": 91,
+                "end": 94
+              }
+            ]
+          },
+          {
+            "id": "e00015_2",
+            "start": 91,
+            "end": 106,
+            "preserved": 0.33291307125838243,
+            "information_loss": 0.6369275188016051,
+            "applied": false,
+            "context_required": 0.030159409940012486,
+            "source_ranges": [
+              {
+                "start": 91,
+                "end": 106
+              }
+            ]
+          },
+          {
+            "id": "e00016_1",
+            "start": 94,
+            "end": 106,
+            "preserved": 0.21181306038881248,
+            "information_loss": 0.7423047781083121,
+            "applied": false,
+            "context_required": 0.045882161502875385,
+            "source_ranges": [
+              {
+                "start": 94,
+                "end": 106
+              }
+            ]
+          },
+          {
+            "id": "e00016_2",
+            "start": 94,
+            "end": 111,
+            "preserved": 0.2119335481485734,
+            "information_loss": 0.7349682215949497,
+            "applied": false,
+            "context_required": 0.05309823025647692,
+            "source_ranges": [
+              {
+                "start": 94,
+                "end": 111
+              }
+            ]
+          },
+          {
+            "id": "e00017_1",
+            "start": 108,
+            "end": 111,
+            "preserved": 0.186335565380134,
+            "information_loss": 0.781970250026496,
+            "applied": false,
+            "context_required": 0.03169418459336999,
+            "source_ranges": [
+              {
+                "start": 108,
+                "end": 111
+              }
+            ]
+          },
+          {
+            "id": "e00017_2",
+            "start": 108,
+            "end": 115,
+            "preserved": 0.20273864342926515,
+            "information_loss": 0.7652748775944631,
+            "applied": false,
+            "context_required": 0.03198647897627183,
+            "source_ranges": [
+              {
+                "start": 108,
+                "end": 115
+              }
+            ]
+          },
+          {
+            "id": "e00018_1",
+            "start": 111,
+            "end": 115,
+            "preserved": 0.2454593599164653,
+            "information_loss": 0.7236508074367715,
+            "applied": false,
+            "context_required": 0.030889832646763277,
+            "source_ranges": [
+              {
+                "start": 111,
+                "end": 115
+              }
+            ]
+          },
+          {
+            "id": "e00018_2",
+            "start": 111,
+            "end": 123,
+            "preserved": 0.6086259610303382,
+            "information_loss": 0.3634651350083954,
+            "applied": false,
+            "context_required": 0.027908903961266548,
+            "source_ranges": [
+              {
+                "start": 111,
+                "end": 123
+              }
+            ]
+          },
+          {
+            "id": "e00019_1",
+            "start": 115,
+            "end": 123,
+            "preserved": 0.4567500094813884,
+            "information_loss": 0.5042292676470563,
+            "applied": false,
+            "context_required": 0.03902072287155525,
+            "source_ranges": [
+              {
+                "start": 115,
+                "end": 123
+              }
+            ]
+          },
+          {
+            "id": "e00019_2",
+            "start": 115,
+            "end": 127,
+            "preserved": 0.6322031101129204,
+            "information_loss": 0.3345293037445243,
+            "applied": false,
+            "context_required": 0.03326758614255524,
+            "source_ranges": [
+              {
+                "start": 115,
+                "end": 127
+              }
+            ]
+          },
+          {
+            "id": "e00020_1",
+            "start": 123,
+            "end": 127,
+            "preserved": 0.3207718722025469,
+            "information_loss": 0.6402426476045261,
+            "applied": false,
+            "context_required": 0.03898548019292698,
+            "source_ranges": [
+              {
+                "start": 123,
+                "end": 127
+              }
+            ]
+          },
+          {
+            "id": "e00020_2",
+            "start": 123,
+            "end": 136,
+            "preserved": 0.21517520051587918,
+            "information_loss": 0.7542417590466494,
+            "applied": false,
+            "context_required": 0.030583040437471343,
+            "source_ranges": [
+              {
+                "start": 123,
+                "end": 136
+              }
+            ]
+          },
+          {
+            "id": "e00021_1",
+            "start": 127,
+            "end": 136,
+            "preserved": 0.18227004197135266,
+            "information_loss": 0.7858230010322115,
+            "applied": false,
+            "context_required": 0.031906956996435865,
+            "source_ranges": [
+              {
+                "start": 127,
+                "end": 136
+              }
+            ]
+          },
+          {
+            "id": "e00021_2",
+            "start": 127,
+            "end": 139,
+            "preserved": 0.13803845749059754,
+            "information_loss": 0.8270708742083505,
+            "applied": false,
+            "context_required": 0.03489066830105209,
+            "source_ranges": [
+              {
+                "start": 127,
+                "end": 139
+              }
+            ]
+          },
+          {
+            "id": "e00022_1",
+            "start": 136,
+            "end": 139,
+            "preserved": 0.3349739516243962,
+            "information_loss": 0.6256839454938015,
+            "applied": false,
+            "context_required": 0.03934210288180239,
+            "source_ranges": [
+              {
+                "start": 136,
+                "end": 139
+              }
+            ]
+          },
+          {
+            "id": "e00022_2",
+            "start": 136,
+            "end": 142,
+            "preserved": 0.30194070724961564,
+            "information_loss": 0.6537101985745505,
+            "applied": false,
+            "context_required": 0.04434909417583391,
+            "source_ranges": [
+              {
+                "start": 136,
+                "end": 142
+              }
+            ]
+          },
+          {
+            "id": "e00023_1",
+            "start": 139,
+            "end": 142,
+            "preserved": 0.3287668478751803,
+            "information_loss": 0.6222768754559367,
+            "applied": false,
+            "context_required": 0.048956276668883046,
+            "source_ranges": [
+              {
+                "start": 139,
+                "end": 142
+              }
+            ]
+          },
+          {
+            "id": "e00023_2",
+            "start": 139,
+            "end": 150,
+            "preserved": 0.1268050235069732,
+            "information_loss": 0.8485561916038298,
+            "applied": false,
+            "context_required": 0.02463878488919698,
+            "source_ranges": [
+              {
+                "start": 139,
+                "end": 150
+              }
+            ]
+          },
+          {
+            "id": "e00024_1",
+            "start": 142,
+            "end": 150,
+            "preserved": 0.1450727363179368,
+            "information_loss": 0.8212502493912348,
+            "applied": false,
+            "context_required": 0.03367701429082845,
+            "source_ranges": [
+              {
+                "start": 142,
+                "end": 150
+              }
+            ]
+          },
+          {
+            "id": "e00024_2",
+            "start": 142,
+            "end": 159,
+            "preserved": 0.11061420537233868,
+            "information_loss": 0.8436249375479136,
+            "applied": false,
+            "context_required": 0.045760857079747766,
+            "source_ranges": [
+              {
+                "start": 142,
+                "end": 159
+              }
+            ]
+          },
+          {
+            "id": "e00025_1",
+            "start": 152,
+            "end": 159,
+            "preserved": 0.9502853509625865,
+            "information_loss": 0.04393168786594284,
+            "applied": true,
+            "context_required": 0.005782961171470667,
+            "source_ranges": [
+              {
+                "start": 152,
+                "end": 159
+              }
+            ]
+          },
+          {
+            "id": "e00025_2",
+            "start": 152,
+            "end": 166,
+            "preserved": 0.08314913522853484,
+            "information_loss": 0.8887257768838559,
+            "applied": false,
+            "context_required": 0.0281250878876092,
+            "source_ranges": [
+              {
+                "start": 152,
+                "end": 166
+              }
+            ]
+          },
+          {
+            "id": "e00026_1",
+            "start": 159,
+            "end": 166,
+            "preserved": 0.06518538988581134,
+            "information_loss": 0.9065045321441815,
+            "applied": false,
+            "context_required": 0.028310077970007216,
+            "source_ranges": [
+              {
+                "start": 159,
+                "end": 166
+              }
+            ]
+          },
+          {
+            "id": "e00026_2",
+            "start": 159,
+            "end": 169,
+            "preserved": 0.06991014626336077,
+            "information_loss": 0.90137727955534,
+            "applied": false,
+            "context_required": 0.028712574181299324,
+            "source_ranges": [
+              {
+                "start": 159,
+                "end": 169
+              }
+            ]
+          },
+          {
+            "id": "e00027_1",
+            "start": 166,
+            "end": 169,
+            "preserved": 0.1812031244947337,
+            "information_loss": 0.7790249241626335,
+            "applied": false,
+            "context_required": 0.03977195134263286,
+            "source_ranges": [
+              {
+                "start": 166,
+                "end": 169
+              }
+            ]
+          },
+          {
+            "id": "e00027_2",
+            "start": 166,
+            "end": 181,
+            "preserved": 0.508655372243784,
+            "information_loss": 0.44623368902635846,
+            "applied": false,
+            "context_required": 0.045110938729857546,
+            "source_ranges": [
+              {
+                "start": 166,
+                "end": 181
+              }
+            ]
+          },
+          {
+            "id": "e00028_1",
+            "start": 169,
+            "end": 181,
+            "preserved": 0.5127144599567974,
+            "information_loss": 0.44967280771399604,
+            "applied": false,
+            "context_required": 0.03761273232920655,
+            "source_ranges": [
+              {
+                "start": 169,
+                "end": 181
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 84,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.8539257066264377,
+              "remove": 0.13079477986014185,
+              "redundant_contact": 0.015279513513420386
+            },
+            "author_intent_probability": 0.9092857305369304,
+            "information_probability": 0.25329664088482523,
+            "role_stage": "joint",
+            "removal_probability": 0.14607429337356223,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 85,
+            "end": 182,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.7981893192947436,
+              "remove": 0.18419185598893018,
+              "redundant_contact": 0.017618824716326306
+            },
+            "author_intent_probability": 0.38905396955982635,
+            "information_probability": 0.391505766107243,
+            "role_stage": "joint",
+            "removal_probability": 0.20181068070525648,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "clause_count": 0,
+            "scores": 11,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.30548845147954157,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.8886069260181597,
+            "preserved": 0.09153345461017494,
+            "missing_or_altered": 0.019859619371665346
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 11
+          },
+          "words": {
+            "input_chars": 182,
+            "candidate_count": 54,
+            "scores": 168
+          }
+        }
+      }
+    },
+    {
+      "id": "wrong-recipient-incident",
+      "mode": "words",
+      "text": "The export was sent to wrong@example.test instead of audit@example.test.\nOnly delete leaked copy after security approves.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "unremoved_required_targets": [],
+      "missing_required_fragments": [],
+      "elapsed_seconds": 2.235623799962923,
+      "requests": 4,
+      "model_input_tokens": 9666,
+      "model_output_tokens": 0,
+      "model_evaluations": 12,
+      "decision_slots": 48,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.20779220779220775,
+      "audit": {
+        "prompt_version": "shared-span-actions-v2",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 19,
+        "candidate_count": 32,
+        "scored_questions": 121,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00012_1"
+            ],
+            "preserved": 0.9819896009705078,
+            "information_loss": 0.018010399029492287,
+            "loss_checks": {
+              "information": 0.018010399029492287,
+              "subjects": 0.019385183657576247,
+              "values": 0.01934545782482008,
+              "constraints": 0.0194292151870627,
+              "relations": 0.021694988384621607
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 126,
+            "end": 154
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 126,
+            "end": 154
+          },
+          {
+            "start": 85,
+            "end": 89
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.8951454965065356,
+            "information_loss": 0.09666477434509715,
+            "applied": false,
+            "context_required": 0.008189729148367129,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.27740715234030944,
+            "information_loss": 0.7038915218718138,
+            "applied": false,
+            "context_required": 0.018701325787876758,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 11,
+            "preserved": 0.10466748127897987,
+            "information_loss": 0.8825405089605067,
+            "applied": false,
+            "context_required": 0.012792009760513444,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 15,
+            "preserved": 0.32961985390234383,
+            "information_loss": 0.647242465199924,
+            "applied": false,
+            "context_required": 0.023137680897732087,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 15,
+            "preserved": 0.8344019142070469,
+            "information_loss": 0.1436991696118894,
+            "applied": false,
+            "context_required": 0.021898916181063603,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 20,
+            "preserved": 0.4578002207774986,
+            "information_loss": 0.5176030754383826,
+            "applied": false,
+            "context_required": 0.024596703784118813,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 15,
+            "end": 20,
+            "preserved": 0.36624847804915506,
+            "information_loss": 0.6112022014648236,
+            "applied": false,
+            "context_required": 0.022549320486021287,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 15,
+            "end": 23,
+            "preserved": 0.588058640119338,
+            "information_loss": 0.38216457405045023,
+            "applied": false,
+            "context_required": 0.029776785830211816,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 20,
+            "end": 23,
+            "preserved": 0.638867718353456,
+            "information_loss": 0.31526996783233724,
+            "applied": false,
+            "context_required": 0.04586231381420666,
+            "source_ranges": [
+              {
+                "start": 20,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 20,
+            "end": 42,
+            "preserved": 0.08648694607531783,
+            "information_loss": 0.8994815163971602,
+            "applied": false,
+            "context_required": 0.014031537527521863,
+            "source_ranges": [
+              {
+                "start": 20,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 23,
+            "end": 42,
+            "preserved": 0.0706783966517716,
+            "information_loss": 0.9178077109652786,
+            "applied": false,
+            "context_required": 0.011513892382949817,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 23,
+            "end": 50,
+            "preserved": 0.07043507330365288,
+            "information_loss": 0.905588716664152,
+            "applied": false,
+            "context_required": 0.023976210032195047,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 42,
+            "end": 50,
+            "preserved": 0.08216094239783525,
+            "information_loss": 0.8919336593307886,
+            "applied": false,
+            "context_required": 0.02590539827137616,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 42,
+            "end": 53,
+            "preserved": 0.09615451001581692,
+            "information_loss": 0.8745064674989574,
+            "applied": false,
+            "context_required": 0.02933902248522569,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 53
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 50,
+            "end": 53,
+            "preserved": 0.2974191891529161,
+            "information_loss": 0.6736388803373838,
+            "applied": false,
+            "context_required": 0.028941930509700176,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 53
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 50,
+            "end": 71,
+            "preserved": 0.0550520949122986,
+            "information_loss": 0.9384692131658061,
+            "applied": false,
+            "context_required": 0.006478691921895297,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 53,
+            "end": 71,
+            "preserved": 0.0537418485068855,
+            "information_loss": 0.9366514210961179,
+            "applied": false,
+            "context_required": 0.009606730396996587,
+            "source_ranges": [
+              {
+                "start": 53,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 73,
+            "end": 77,
+            "preserved": 0.6753722539348643,
+            "information_loss": 0.3074639086641604,
+            "applied": false,
+            "context_required": 0.01716383740097533,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 77
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 73,
+            "end": 84,
+            "preserved": 0.1725526650095366,
+            "information_loss": 0.8006857695327515,
+            "applied": false,
+            "context_required": 0.026761565457711866,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 84
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 78,
+            "end": 85,
+            "preserved": 0.13885992632994762,
+            "information_loss": 0.8415084367856152,
+            "applied": false,
+            "context_required": 0.01963163688443727,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 78,
+            "end": 89,
+            "preserved": 0.22751043365257081,
+            "information_loss": 0.7378940103246703,
+            "applied": false,
+            "context_required": 0.03459555602275889,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 85,
+            "end": 89,
+            "preserved": 0.9364724531776493,
+            "information_loss": 0.05387729785421053,
+            "applied": true,
+            "context_required": 0.009650248968140209,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 85,
+            "end": 96,
+            "preserved": 0.8128764607049476,
+            "information_loss": 0.16621050116526892,
+            "applied": false,
+            "context_required": 0.020913038129783453,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 96
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 89,
+            "end": 96,
+            "preserved": 0.8093116043450286,
+            "information_loss": 0.17124385122248542,
+            "applied": false,
+            "context_required": 0.01944454443248602,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 96
+              }
+            ]
+          },
+          {
+            "id": "e00013_2",
+            "start": 89,
+            "end": 101,
+            "preserved": 0.16851236446257334,
+            "information_loss": 0.8013967822576786,
+            "applied": false,
+            "context_required": 0.03009085327974793,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 101
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 96,
+            "end": 101,
+            "preserved": 0.5062331735217572,
+            "information_loss": 0.46685563021639925,
+            "applied": false,
+            "context_required": 0.026911196261843465,
+            "source_ranges": [
+              {
+                "start": 96,
+                "end": 101
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 96,
+            "end": 107,
+            "preserved": 0.08983902830002659,
+            "information_loss": 0.8858981023639008,
+            "applied": false,
+            "context_required": 0.0242628693360726,
+            "source_ranges": [
+              {
+                "start": 96,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 101,
+            "end": 107,
+            "preserved": 0.17393268734805434,
+            "information_loss": 0.8017241830173661,
+            "applied": false,
+            "context_required": 0.02434312963457947,
+            "source_ranges": [
+              {
+                "start": 101,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00015_2",
+            "start": 101,
+            "end": 116,
+            "preserved": 0.21316196151467745,
+            "information_loss": 0.7567012966188876,
+            "applied": false,
+            "context_required": 0.030136741866435002,
+            "source_ranges": [
+              {
+                "start": 101,
+                "end": 116
+              }
+            ]
+          },
+          {
+            "id": "e00016_1",
+            "start": 107,
+            "end": 116,
+            "preserved": 0.13190474245615982,
+            "information_loss": 0.8502585983796708,
+            "applied": false,
+            "context_required": 0.01783665916416928,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 116
+              }
+            ]
+          },
+          {
+            "id": "e00016_2",
+            "start": 107,
+            "end": 124,
+            "preserved": 0.07035966793055179,
+            "information_loss": 0.9148403377880762,
+            "applied": false,
+            "context_required": 0.014799994281372119,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 124
+              }
+            ]
+          },
+          {
+            "id": "e00017_1",
+            "start": 116,
+            "end": 124,
+            "preserved": 0.14740373723878372,
+            "information_loss": 0.8311003355285136,
+            "applied": false,
+            "context_required": 0.02149592723270264,
+            "source_ranges": [
+              {
+                "start": 116,
+                "end": 124
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-span-actions-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 72,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.9705223110106443,
+              "remove": 0.023281067784383956,
+              "redundant_contact": 0.006196621204971667
+            },
+            "author_intent_probability": 0.039323481448477006,
+            "information_probability": 0.7351873976192169,
+            "role_stage": "joint",
+            "removal_probability": 0.029477688989355624,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00002",
+            "start": 73,
+            "end": 125,
+            "role": "keep",
+            "probabilities": {
+              "keep": 0.8045896399048785,
+              "remove": 0.1802688263133158,
+              "redundant_contact": 0.015141533781805607
+            },
+            "author_intent_probability": 0.37598388939348953,
+            "information_probability": 0.6513668593008585,
+            "role_stage": "joint",
+            "removal_probability": 0.19541036009512142,
+            "removed": false,
+            "word_editing": "eligible",
+            "retention_reason": null
+          },
+          {
+            "id": "r00003",
+            "start": 126,
+            "end": 154,
+            "role": "remove",
+            "probabilities": {
+              "keep": 0.045749795480294904,
+              "remove": 0.032627506395901125,
+              "redundant_contact": 0.921622698123804
+            },
+            "author_intent_probability": 0.017907753645698212,
+            "information_probability": 0.24721567381409823,
+            "role_stage": "joint",
+            "removal_probability": 0.9542502045197052,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "retention_reason": null
+          }
+        ],
+        "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. ",
+        "role_names": [
+          "keep",
+          "remove",
+          "redundant_contact"
+        ],
+        "role_options": [
+          "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+          "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+          "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+        ],
+        "removable_roles": [
+          "remove",
+          "redundant_contact"
+        ],
+        "removal_rule": "span_action_and_author_intent",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "clause_count": 0,
+            "scores": 16,
+            "role_names": [
+              "keep",
+              "remove",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Substantive issue information, useful observations or possible causes, conditions or uncertainty, an actual request, or wording needed for review.",
+              "Redundant communication announcement or transition, generic reaction, incidental biography or small talk, or routine boilerplate/social wording.",
+              "Routine requester contact details already available in metadata, without an affected account or required action recipient."
+            ],
+            "role_question": "Which description best fits the selected span in the full message? Keep every substantive topic, including secondary requests. Judge only the selected span, using surrounding text as context. Specific details mentioned only as unrelated small talk or incidental biography are ancillary; specificity alone does not make them useful issue context. Contact metadata is already available separately. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0830608792371609,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "passage_information_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9919992451315954,
+            "preserved": 0.005691158231776603,
+            "missing_or_altered": 0.0023095966366278625
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 16
+          },
+          "words": {
+            "input_chars": 126,
+            "candidate_count": 32,
+            "scores": 102
+          }
+        }
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@ from lesswise.models import DecisionRequest, Question
 from lesswise.native_server import validate_payload
 from lesswise.native_slots import NativeSlots
 from lesswise.providers import NativeSlotsProvider, local_provider_from_profile
-from lesswise.providers.native import compact_edit
+from lesswise.providers.native import compact_edit, edit_excerpt
 from lesswise.rendering import validate_mapping
 
 
@@ -47,7 +47,7 @@ def request():
 def props():
     return {
         "model_alias": "test-slots",
-        "backend": "native-slots-b11669",
+        "backend": "native-slots-isolated-b11669",
         "max_slots": 256,
         "default_generation_settings": {"n_ctx": 32768},
     }
@@ -65,7 +65,7 @@ def handler(req):
             "usage": {
                 "input_tokens": 123,
                 "output_tokens": 0,
-                "model_evaluations": 1,
+                "model_evaluations": 2,
                 "decision_slots": len(payload["questions"]),
             },
         },
@@ -89,7 +89,7 @@ def test_native_transport_reads_every_slot_and_reports_actual_zero_generation_us
         result = provider.evaluate(request(), timeout=2, max_response_bytes=10000)
     assert result.answers["r1.role2"] == 0.83 and result.answers["r2.safe"] == 0.03
     assert result.usage.input_tokens == 123 and result.usage.output_tokens == 0
-    assert result.usage.model_evaluations == 1 and result.usage.decision_slots == 2
+    assert result.usage.model_evaluations == 2 and result.usage.decision_slots == 2
 
 
 def test_native_async_transport_has_the_same_slot_mapping():
@@ -111,7 +111,7 @@ def test_invalid_slot_distributions_are_rejected(vector):
             "usage": {
                 "input_tokens": 100,
                 "output_tokens": 0,
-                "model_evaluations": 1,
+                "model_evaluations": 2,
                 "decision_slots": 2,
             },
         }
@@ -139,6 +139,26 @@ def test_compact_edit_exactly_represents_unicode_deletions_and_separator_changes
     assert before[edit["start"] : edit["end"]] == edit["deleted"]
 
 
+def test_word_slots_show_exact_local_edits_and_share_the_role_distribution():
+    provider = NativeSlotsProvider()
+    plan = Pruner(provider, policy=PruningPolicy.word_pruning()).plan(
+        "🙂 Keep it, optional?\r\nNext."
+    )
+    request = plan.requests[0]
+    wire = provider.payload(request)
+    assert "Independent proposed edits" not in wire["context"]
+    assert all(
+        "Before:" in q["instructions"] and "After:" in q["instructions"] for q in wire["questions"]
+    )
+    assert all(len(q["options"]) == 3 for q in wire["questions"])
+    assert len(wire["questions"]) * 3 == len(request.questions)
+    assert 'Keep it?\\r"' in " ".join(q["instructions"] for q in wire["questions"])
+    before, after = edit_excerpt(
+        "🙂 A\r\nB x.\r\nC", compact_edit("🙂 A\r\nB x.\r\nC", "🙂 A\r\nB.\r\nC")
+    )
+    assert (before, after) == ("B x.\r", "B.\r")
+
+
 def test_joint_policy_has_one_passage_stage_with_both_cleanup_options():
     provider = ScopedProvider(["A notice.", "Email: reporter@example.test"])
     provider.capabilities = replace(
@@ -152,8 +172,8 @@ def test_joint_policy_has_one_passage_stage_with_both_cleanup_options():
     assert result.text == "🙂 Case stays.\r\n"
     audit = result.provenance["word_pruning"]
     assert len(audit["role_stages"]) == 1 and audit["role_stages"][0]["name"] == "joint"
-    assert len(audit["role_names"]) == 4 and "redundant_contact" not in audit["role_names"]
-    assert audit["removal_rule"] == "joint_action"
+    assert audit["role_names"] == ("keep", "remove", "redundant_contact")
+    assert audit["removal_rule"] == "span_action_and_author_intent"
     assert len(provider.calls) == 2  # One joint role batch, one final material check.
     validate_mapping(text, result.text, result.source_map)
 
@@ -175,6 +195,29 @@ def test_shared_engine_async_path_keeps_the_same_single_policy_stage():
     result = asyncio.run(exercise())
     assert result.text == "Keep case.\n"
     assert len(result.provenance["word_pruning"]["role_stages"]) == 1
+
+
+@pytest.mark.parametrize(
+    "boilerplate,contacts", [(False, False), (True, False), (False, True), (True, True)]
+)
+def test_shared_categories_map_to_only_the_enabled_cleanup_actions(boilerplate, contacts):
+    notice, contact = "A reusable notice.", "Email: sender@example.test"
+    text = "Incident E-19 stays.\n" + notice + "\n" + contact
+    provider = ScopedProvider([notice], contacts=[contact])
+    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    result = Pruner(
+        provider,
+        policy=PruningPolicy.model_driven(
+            shared_scoring=True,
+            remove_boilerplate=boilerplate,
+            remove_contact_details=contacts,
+        ),
+    ).prune(text)
+    assert (notice not in result.text) is boilerplate
+    assert (contact not in result.text) is contacts
+    assert "Incident E-19 stays." in result.text
+    assert len(result.provenance["word_pruning"]["role_stages"]) == 1
+    validate_mapping(text, result.text, result.source_map)
 
 
 def test_document_review_guard_overrides_bad_passage_labels_in_the_same_batch():
@@ -205,7 +248,7 @@ def test_document_review_guard_overrides_bad_passage_labels_in_the_same_batch():
     assert audit["review_task_check"]["protected_document"]
     assert not audit["scope_removals"] and not audit["approved_edits"]
     assert audit["stages"]["words"]["candidate_count"] == 0
-    assert audit["role_passages"][0]["role"] == "ancillary"
+    assert audit["role_passages"][0]["role"] == "remove"
     assert not audit["role_passages"][0]["removed"]
 
 
@@ -249,17 +292,22 @@ def test_web_selects_shared_policy_and_reports_evaluations_without_fake_generate
         if req.url.path == "/props":
             return httpx.Response(200, json=props())
         wire = json.loads(req.content)
-        assert len(wire["questions"]) == 2
+        assert len(wire["questions"]) == 4
         return httpx.Response(
             200,
             json={
                 "model": "test-slots",
-                "answers": {"slot0": [0.01, 0.01, 0.97, 0.01], "slot1": [0.99, 0.01]},
+                "answers": {
+                    "slot0": [0.01, 0.98, 0.01],
+                    "slot1": [0.99, 0.01],
+                    "slot2": [0.01, 0.01, 0.98],
+                    "slot3": [0.99, 0.01],
+                },
                 "usage": {
                     "input_tokens": 123,
                     "output_tokens": 0,
-                    "model_evaluations": 1,
-                    "decision_slots": 2,
+                    "model_evaluations": 2,
+                    "decision_slots": 4,
                 },
             },
         )
@@ -273,8 +321,8 @@ def test_web_selects_shared_policy_and_reports_evaluations_without_fake_generate
             remove_contact_details=True,
         )
     assert result["shared_scoring"] and result["text"] == ""
-    assert result["work"]["model_evaluations"] == 1
-    assert result["work"]["decision_slots"] == 2
+    assert result["work"]["model_evaluations"] == 2
+    assert result["work"]["decision_slots"] == 4
     assert result["work"]["model_prompts"] == 0
     assert len(result["word_pruning"]["role_stages"]) == 1
 

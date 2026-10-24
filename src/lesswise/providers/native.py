@@ -1,4 +1,4 @@
-"""Shared context and multiple exact answer-slot readouts via a loopback worker."""
+"""Shared source prefix and isolated exact option readouts via a loopback worker."""
 
 import asyncio
 import json
@@ -28,6 +28,19 @@ def compact_edit(original: str, edited: str) -> dict[str, Any]:
     return {"start": start, "end": end, "deleted": original[start:end], "replacement": replacement}
 
 
+def edit_excerpt(original: str, edit: dict[str, Any]) -> tuple[str, str]:
+    """Exact containing lines before/after a hunk, including multi-line edits."""
+    start, end = edit["start"], edit["end"]
+    left = original.rfind("\n", 0, start) + 1
+    right = original.find("\n", end)
+    if right < 0:
+        right = len(original)
+    return (
+        original[left:right],
+        original[left:start] + edit["replacement"] + original[end:right],
+    )
+
+
 class NativeSlotsProvider(LlamaCppProvider):
     name = "local-shared"
     default_url = "http://127.0.0.1:8090"
@@ -53,11 +66,11 @@ class NativeSlotsProvider(LlamaCppProvider):
         result = super()._check_props(body)
         data = self._json(body)
         if (
-            data.get("backend") != "native-slots-b11669"
+            data.get("backend") != "native-slots-isolated-b11669"
             or data.get("max_slots", 0) < self.capabilities.max_questions
         ):
             raise ResponseError("Native worker does not support the configured slot protocol.")
-        return result | {"backend": "native-slots-b11669"}
+        return result | {"backend": "native-slots-isolated-b11669"}
 
     def _wire(self, request: DecisionRequest) -> tuple[dict[str, Any], list[tuple[str, int, int]]]:
         if not 1 <= len(request.questions) <= self.capabilities.max_questions:
@@ -77,12 +90,14 @@ class NativeSlotsProvider(LlamaCppProvider):
                 or not isinstance(entry.get("id"), str)
                 or entry["id"] in index
                 or not isinstance(entry.get("after"), str)
+                or not isinstance(entry.get("parent_passage", ""), str)
             ):
                 raise ConfigurationError("Invalid shared proposed edit.")
             index[entry["id"]] = {
                 "id": entry["id"],
                 "selected": entry.get("selected", ""),
                 "edit": compact_edit(state["original"], entry["after"]),
+                "parent_passage": entry.get("parent_passage", ""),
             }
         stripped = [
             q.instructions.removeprefix(f"For the proposed edit with id {q.unit_id}, ")
@@ -91,16 +106,10 @@ class NativeSlotsProvider(LlamaCppProvider):
         # Keep the source readable and the actual policy in each question.
         # Passage decisions need no collection of hypothetical deleted documents.
         context = "Original message:\n" + state["original"]
-        if not all(entry.get("assessment") == "passage_role_edit" for entry in edits):
+        passage_roles = all(entry.get("assessment") == "passage_role_edit" for entry in edits)
+        if not passage_roles:
             if len(edits) == 1:
                 context += "\n\nEdited message:\n" + edits[0]["after"]
-            else:
-                context += (
-                    "\n\nIndependent proposed edits, each applied separately to the original. "
-                    "Each edit replaces original[start:end] with replacement; "
-                    "offsets count Unicode characters:\n"
-                    + json.dumps(list(index.values()), ensure_ascii=False, separators=(",", ":"))
-                )
         if state.get("goal") is not None:
             context += "\n\nUser context:\n" + str(state["goal"])
         slots: list[dict[str, Any]] = []
@@ -113,13 +122,28 @@ class NativeSlotsProvider(LlamaCppProvider):
             key = (q.unit_id, instructions, options)
             if key not in seen:
                 seen[key] = len(slots)
+                local_edit = ""
+                if not passage_roles and len(edits) > 1:
+                    before, after = edit_excerpt(state["original"], index[q.unit_id]["edit"])
+                    local_edit = (
+                        "\nExact local edit, independently applied to the original. "
+                        "All text outside this excerpt stays unchanged.\nBefore: "
+                        + json.dumps(before, ensure_ascii=False)
+                        + "\nAfter: "
+                        + json.dumps(after, ensure_ascii=False)
+                    )
+                slot_instructions = instructions
+                if index[q.unit_id]["parent_passage"]:
+                    slot_instructions += "\nEnclosing passage: " + json.dumps(
+                        index[q.unit_id]["parent_passage"], ensure_ascii=False
+                    )
+                slot_instructions += "\nSelected span: " + json.dumps(
+                    index[q.unit_id]["selected"], ensure_ascii=False
+                )
                 slots.append(
                     {
                         "id": f"slot{len(slots)}",
-                        "instructions": f"For proposed edit {q.unit_id}, selected passage "
-                        + json.dumps(index[q.unit_id]["selected"], ensure_ascii=False)
-                        + ": "
-                        + instructions,
+                        "instructions": slot_instructions + local_edit,
                         "options": list(options),
                         "temperature": self.choice_temperature if q.options else self.temperature,
                     }
@@ -162,7 +186,7 @@ class NativeSlotsProvider(LlamaCppProvider):
                 for key in ("output_tokens", "model_evaluations", "decision_slots")
             )
             or usage.get("output_tokens") != 0
-            or usage.get("model_evaluations") != 1
+            or not 2 <= usage.get("model_evaluations", 0) <= len(vectors) + 1
             or usage.get("decision_slots") != len(vectors)
         ):
             raise ResponseError("Shared worker returned invalid usage.")
@@ -170,7 +194,10 @@ class NativeSlotsProvider(LlamaCppProvider):
             {name: vectors[slot][index] for name, slot, index in readouts},
             self.model,
             ProviderUsage(
-                usage["input_tokens"], 0, model_evaluations=1, decision_slots=len(vectors)
+                usage["input_tokens"],
+                0,
+                model_evaluations=usage["model_evaluations"],
+                decision_slots=len(vectors),
             ),
         )
 

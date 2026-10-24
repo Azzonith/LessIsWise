@@ -1,0 +1,21 @@
+{
+  "scope": "Single local library observation, same input hash as browser fast check. Private source and output omitted. Not a controlled timing benchmark.",
+  "recipe": "shared-span-actions-v2",
+  "backend": "native-slots-isolated-b11669",
+  "input_sha256": "3f786b9bd428da389a88b6dec746cdd7210169838f0881f72eb2739d5a6bbba0",
+  "output_sha256": "b9929f9c1617dcabf83ad9c356058543db7cf4ce2d152a1bcae31c772df09f01",
+  "input_chars": 2670,
+  "output_chars": 1212,
+  "elapsed_seconds": 28.291641299962066,
+  "requests": 19,
+  "native_decode_batches": 91,
+  "isolated_questions": 504,
+  "model_input_tokens": 127679,
+  "word_candidates": 330,
+  "word_skip_reason": null,
+  "source_map_valid": true,
+  "required_context_markers_total": 15,
+  "required_context_markers_retained": 15,
+  "source_saved_in_report": false,
+  "output_saved_in_report": false
+}

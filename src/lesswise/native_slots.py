@@ -112,7 +112,7 @@ class Batch(C.Structure):
 
 
 class NativeSlots:
-    """One sequence, multiple requested output positions, no token generation."""
+    """Shared document prefix with isolated question sequences; no generation."""
 
     def __init__(
         self,
@@ -133,6 +133,7 @@ class NativeSlots:
         ):
             raise ConfigurationError("Invalid native context or slot limits.")
         self.context_size, self.max_slots = context_size, max_slots
+        self.parallel_questions = min(8, max_slots)
         add_dll_directory = getattr(os, "add_dll_directory", None)
         if add_dll_directory is None:
             raise ConfigurationError("The Windows DLL search-path API is unavailable.")
@@ -167,8 +168,11 @@ class NativeSlots:
             cp = self.lib.llama_context_default_params()
             cp.n_ctx = cp.n_batch = context_size
             cp.n_ubatch = min(2048, context_size)
-            cp.n_seq_max = 1
-            cp.n_outputs_max = cp.n_outputs_max_per_seq = max_slots
+            cp.n_seq_max = self.parallel_questions + 1
+            cp.n_rs_seq = 0
+            cp.kv_unified = True
+            cp.n_outputs_max = max_slots
+            cp.n_outputs_max_per_seq = 1
             cp.n_threads = cp.n_threads_batch = min(8, os.cpu_count() or 4)
             self.ctx = self.lib.llama_init_from_model(self.model, cp)
             if not self.ctx:
@@ -215,6 +219,17 @@ class NativeSlots:
         )
         bind(self.lib, "llama_get_memory", C.c_void_p, C.c_void_p)
         bind(self.lib, "llama_memory_clear", None, C.c_void_p, C.c_bool)
+        bind(
+            self.lib,
+            "llama_memory_seq_cp",
+            None,
+            C.c_void_p,
+            C.c_int32,
+            C.c_int32,
+            C.c_int32,
+            C.c_int32,
+        )
+        bind(self.lib, "llama_memory_seq_rm", C.c_bool, C.c_void_p, C.c_int32, C.c_int32, C.c_int32)
         bind(self.lib, "llama_decode", C.c_int32, C.c_void_p, Batch)
         bind(self.lib, "llama_get_logits_ith", C.POINTER(C.c_float), C.c_void_p, C.c_int32)
         bind(self.lib, "llama_free", None, C.c_void_p)
@@ -228,47 +243,73 @@ class NativeSlots:
             raise ResponseError("Native tokenizer capacity exceeded.")
         return list(buf[:count])
 
-    def score(self, context: str, questions: list[dict[str, Any]]) -> tuple[list[list[float]], int]:
+    def score(
+        self, context: str, questions: list[dict[str, Any]]
+    ) -> tuple[list[list[float]], int, int]:
         if not 1 <= len(questions) <= self.max_slots:
             raise ConfigurationError("Native slot count exceeded.")
-        tokens = self.tokenize("Context:\n" + context)
-        slots = []
-        for i, question in enumerate(questions):
-            suffix = " " + str(i + 1) if len(questions) > 1 else ""
+        prefix = self.tokenize("Context:\n" + context)
+        suffixes = []
+        for question in questions:
             options = "".join(
                 f"\n({chr(65 + j)}) {value}" for j, value in enumerate(question["options"])
             )
-            tokens += self.tokenize(
-                f"\n\nQuestion{suffix}: {question['instructions']}\nOptions:"
-                + options
-                + f"\nAnswer{suffix}: ("
+            suffixes.append(
+                self.tokenize(
+                    f"\n\nQuestion: {question['instructions']}\nOptions:" + options + "\nAnswer: ("
+                )
             )
-            slots.append(len(tokens) - 1)
-        if len(tokens) > self.context_size:
+        input_tokens = len(prefix) + sum(map(len, suffixes))
+        if input_tokens > self.context_size:
             raise ConfigurationError("Native context limit exceeded; input was not truncated.")
         b = self.batch
-        wanted = set(slots)
-        for i, token in enumerate(tokens):
+        memory = self.lib.llama_get_memory(self.ctx)
+        self.lib.llama_memory_clear(memory, True)
+        for i, token in enumerate(prefix):
             b.token[i], b.pos[i], b.n_seq_id[i] = token, i, 1
-            b.seq_id[i][0], b.logits[i] = 0, i in wanted
-        b.n_tokens = len(tokens)
-        self.lib.llama_memory_clear(self.lib.llama_get_memory(self.ctx), True)
+            b.seq_id[i][0], b.logits[i] = 0, False
+        b.n_tokens = len(prefix)
         if self.lib.llama_decode(self.ctx, b) != 0:
-            raise ResponseError("Native shared evaluation failed.")
+            raise ResponseError("Native prefix evaluation failed.")
         result = []
-        for question, slot in zip(questions, slots, strict=True):
-            logits = self.lib.llama_get_logits_ith(self.ctx, slot)
-            if not logits:
-                raise ResponseError("Native answer-slot logits are missing.")
-            values = [float(logits[label]) for label in self.letters[: len(question["options"])]]
-            temperature = question["temperature"]
-            if any(not math.isfinite(value) for value in values):
-                raise ResponseError("Native logits are not finite.")
-            high = max(values)
-            weights = [math.exp((value - high) / temperature) for value in values]
-            total = sum(weights)
-            result.append([value / total for value in weights])
-        return result, len(tokens)
+        evaluations = 1
+        for first in range(0, len(questions), self.parallel_questions):
+            for sequence in range(1, self.parallel_questions + 1):
+                if not self.lib.llama_memory_seq_rm(memory, sequence, 0, -1):
+                    raise ResponseError("Could not reset an isolated question sequence.")
+            group = suffixes[first : first + self.parallel_questions]
+            offset = 0
+            slots = []
+            for sequence, tokens in enumerate(group, 1):
+                self.lib.llama_memory_seq_cp(memory, 0, sequence, 0, -1)
+                for position, token in enumerate(tokens):
+                    index = offset + position
+                    b.token[index], b.pos[index], b.n_seq_id[index] = (
+                        token,
+                        len(prefix) + position,
+                        1,
+                    )
+                    b.seq_id[index][0], b.logits[index] = sequence, position == len(tokens) - 1
+                offset += len(tokens)
+                slots.append(offset - 1)
+            b.n_tokens = offset
+            if self.lib.llama_decode(self.ctx, b) != 0:
+                raise ResponseError("Native isolated question evaluation failed.")
+            evaluations += 1
+            for question, slot in zip(questions[first : first + len(group)], slots, strict=True):
+                logits = self.lib.llama_get_logits_ith(self.ctx, slot)
+                if not logits:
+                    raise ResponseError("Native answer-slot logits are missing.")
+                values = [
+                    float(logits[label]) for label in self.letters[: len(question["options"])]
+                ]
+                if any(not math.isfinite(value) for value in values):
+                    raise ResponseError("Native logits are not finite.")
+                high = max(values)
+                weights = [math.exp((value - high) / question["temperature"]) for value in values]
+                total = sum(weights)
+                result.append([value / total for value in weights])
+        return result, input_tokens, evaluations
 
     def close(self) -> None:
         if self.batch is not None:

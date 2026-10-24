@@ -1,0 +1,106 @@
+{
+  "scope": "Synthetic runtime question-isolation check; not a semantic safety evaluation. Small GPU numeric differences are expected.",
+  "context": "Service R produces error K-7 at 18:10. It is not healthy. Please verify certificate T9. Optional: recommend a quieter keyboard.",
+  "backend": "native-slots-isolated-b11669",
+  "variants": [
+    "alone",
+    "before nine unrelated questions",
+    "after nine unrelated questions",
+    "reversed mixed batch"
+  ],
+  "results": [
+    {
+      "question": {
+        "id": "0",
+        "instructions": "Does the message say that Service R is healthy?",
+        "options": [
+          "no",
+          "yes"
+        ],
+        "temperature": 2.795
+      },
+      "vectors": [
+        [
+          0.9784395528792429,
+          0.021560447120757026
+        ],
+        [
+          0.9783042096218789,
+          0.021695790378120965
+        ],
+        [
+          0.9783868079436041,
+          0.02161319205639588
+        ],
+        [
+          0.9782227491899216,
+          0.021777250810078357
+        ]
+      ],
+      "max_absolute_difference": 0.0002168036893213307,
+      "within_0_01": true
+    },
+    {
+      "question": {
+        "id": "1",
+        "instructions": "Does the author request a keyboard recommendation?",
+        "options": [
+          "no",
+          "yes"
+        ],
+        "temperature": 2.795
+      },
+      "vectors": [
+        [
+          0.6921855067321457,
+          0.3078144932678542
+        ],
+        [
+          0.7045750018662472,
+          0.2954249981337528
+        ],
+        [
+          0.6979576457025253,
+          0.3020423542974748
+        ],
+        [
+          0.7054618594815536,
+          0.2945381405184464
+        ]
+      ],
+      "max_absolute_difference": 0.013276352749407805,
+      "within_0_01": false
+    },
+    {
+      "question": {
+        "id": "2",
+        "instructions": "Is the error code K-7?",
+        "options": [
+          "no",
+          "yes"
+        ],
+        "temperature": 2.795
+      },
+      "vectors": [
+        [
+          0.029312655204647615,
+          0.9706873447953523
+        ],
+        [
+          0.029306049282243663,
+          0.9706939507177563
+        ],
+        [
+          0.029099584689115686,
+          0.9709004153108843
+        ],
+        [
+          0.029402850543028814,
+          0.9705971494569712
+        ]
+      ],
+      "max_absolute_difference": 0.00021307051553198786,
+      "within_0_01": true
+    }
+  ]
+}

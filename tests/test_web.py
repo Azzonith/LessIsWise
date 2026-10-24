@@ -2,6 +2,7 @@
 
 import json
 import threading
+from dataclasses import replace
 from http.client import HTTPConnection
 from pathlib import Path
 
@@ -209,7 +210,13 @@ def test_word_mode_endpoint_exposes_per_word_scores_and_review_work(local_ui):
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": "My app is, unfortunately, not working.", "mode": "words"}),
+        json.dumps(
+            {
+                "text": "My app is, unfortunately, not working.",
+                "mode": "words",
+                "word_threshold": 0.8,
+            }
+        ),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
@@ -303,3 +310,80 @@ def test_boilerplate_option_rejects_non_boolean_values(local_ui, value):
         )[0]
         == 400
     )
+
+
+@pytest.mark.parametrize("key", ["passage_threshold", "word_threshold"])
+@pytest.mark.parametrize(
+    "value", [None, True, "0.8", [], 0.49, 1.01, 10**400, float("nan"), float("inf")]
+)
+def test_invalid_threshold_is_rejected_before_model_access(local_ui, key, value):
+    application, request = local_ui
+    application.provider_factory = lambda: pytest.fail("Invalid threshold reached inference")
+    status, _, _ = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": "A passage.", key: value}),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 400
+
+
+def test_threshold_changes_actual_passage_decisions_and_is_reported(local_ui):
+    _, request = local_ui
+    for threshold, expected in ((0.5, ""), (1, "A passage.")):
+        status, _, body = request(
+            "POST",
+            "/api/clean",
+            json.dumps({"text": "A passage.", "passage_threshold": threshold}),
+            {"Content-Type": "application/json"},
+        )
+        data = json.loads(body)
+        assert status == 200 and data["text"] == expected
+        assert data["thresholds"]["passage"] == threshold
+
+
+@pytest.mark.parametrize("threshold,removed", [(0.8, True), (0.95, False), (1, False)])
+@pytest.mark.parametrize("staged", [False, True])
+def test_word_threshold_reaches_staged_and_direct_word_gates(local_ui, threshold, removed, staged):
+    from test_word_pruning import EditProvider
+
+    application, request = local_ui
+    original, edited = "alpha as such omega.", "alpha omega."
+
+    class StagedEditProvider(EditProvider):
+        def evaluate(self, request, **kwargs):
+            response = super().evaluate(request, **kwargs)
+            answers = dict(response.answers)
+            for q in request.questions:
+                if len(q.options) == 4:
+                    answers[q.name] = 0.97 if q.option_index == 0 else 0.01
+                elif q.unit_id.startswith("r") and not q.unit_id.startswith("review"):
+                    if q.options:
+                        answers[q.name] = (
+                            1 - 0.01 * (len(q.options) - 1) if q.option_index == 0 else 0.01
+                        )
+                    else:
+                        answers[q.name] = 0.01 if q.name.endswith(".author_intent") else 0.99
+                elif q.unit_id == "material_check":
+                    answers[q.name] = 0.98 if q.option_index == 0 else 0.01
+                elif q.unit_id == "document_review":
+                    answers[q.name] = 0.01
+            return replace(response, answers=answers)
+
+    provider = StagedEditProvider([edited])
+    if staged:
+        provider.capabilities = replace(
+            provider.capabilities, supports_choice_readout=True, supports_shared_scoring=True
+        )
+    application.provider_factory = lambda: provider
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": original, "mode": "words", "word_threshold": threshold}),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200 and data["text"] == (edited if removed else original)
+    assert data["thresholds"]["word_loss"] == pytest.approx(1 - threshold)
+    if staged:
+        assert data["word_pruning"]["word_thresholds"]["delete"] == threshold

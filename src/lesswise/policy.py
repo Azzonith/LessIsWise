@@ -47,6 +47,7 @@ class _PolicyOptions(TypedDict, total=False):
     remove_boilerplate: bool
     remove_contact_details: bool
     shared_scoring: bool
+    passage_information_threshold: float
 
 
 class _WordOptions(_PolicyOptions, total=False):
@@ -54,6 +55,7 @@ class _WordOptions(_PolicyOptions, total=False):
     max_validation_rounds: int
     word_delete_threshold: float
     word_retain_threshold: float
+    word_review_loss_threshold: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +68,7 @@ class PruningPolicy:
     remove_boilerplate: bool = False
     remove_contact_details: bool = False
     shared_scoring: bool = False
+    passage_information_threshold: float = 0.7
     profile: Literal["experimental-v1", "decider-social-v1", "model-v1", "word-v1"] = (
         "experimental-v1"
     )
@@ -73,8 +76,14 @@ class PruningPolicy:
     max_validation_rounds: int = 8
     word_delete_threshold: float = 0.9
     word_retain_threshold: float = 0.1
+    word_review_loss_threshold: float = 0.5
 
     def __post_init__(self) -> None:
+        if (
+            not math.isfinite(self.passage_information_threshold)
+            or not 0 <= self.passage_information_threshold <= 1
+        ):
+            raise ConfigurationError("Passage information threshold must be 0..1.")
         if self.profile not in ("experimental-v1", "decider-social-v1", "model-v1", "word-v1"):
             raise ConfigurationError("Unknown pruning profile.")
         if type(self.remove_boilerplate) is not bool:
@@ -127,9 +136,13 @@ class PruningPolicy:
         if (
             not math.isfinite(self.word_delete_threshold)
             or not math.isfinite(self.word_retain_threshold)
+            or not math.isfinite(self.word_review_loss_threshold)
             or not 0 <= self.word_retain_threshold <= self.word_delete_threshold <= 1
+            or not 0 <= self.word_review_loss_threshold <= 1
         ):
-            raise ConfigurationError("Word thresholds must satisfy 0 <= retain <= delete <= 1.")
+            raise ConfigurationError(
+                "Word thresholds must satisfy 0 <= retain <= delete <= 1; review loss must be 0..1."
+            )
 
     @classmethod
     def word_pruning(cls, **kwargs: Unpack[_WordOptions]) -> PruningPolicy:
@@ -198,17 +211,17 @@ class PruningPolicy:
     @property
     def prompt_version(self) -> str:
         if self.shared_scoring:
-            return "shared-retention-v2"
+            return "shared-span-actions-v2"
         if self.remove_contact_details:
             return (
-                "staged-contact-roles-v3"
+                "staged-contact-roles-v4"
                 if self.profile == "word-v1"
                 else "sentence-contact-roles-v3"
             )
         if self.remove_boilerplate:
-            return "staged-roles-v2" if self.profile == "word-v1" else "sentence-message-v1"
+            return "staged-roles-v3" if self.profile == "word-v1" else "sentence-message-v1"
         if self.profile == "word-v1":
-            return "word-edits-v2"
+            return "word-edits-v3"
         return self.profile if self.profile != "experimental-v1" else PROMPT_VERSION
 
     def questions(self, unit: Unit) -> tuple[Question, ...]:

@@ -44,7 +44,13 @@ class EditProvider:
             review = question.unit_id.startswith("review")
             safe = edit["after"] in self.allowed and not (review and self.reject_reviews)
             yes = safe if question.kind == "filler" else not safe
-            answers[question.name] = 0.9 if yes else 0.1
+            if question.options:
+                chosen = 0 if safe else 1
+                answers[question.name] = (
+                    0.9 if question.option_index == chosen else 0.1 / (len(question.options) - 1)
+                )
+            else:
+                answers[question.name] = 0.9 if yes else 0.1
         if self.malformed_review and any(q.unit_id.startswith("review") for q in request.questions):
             answers.pop(next(iter(answers)))
         return DecisionResponse(answers, self.model, ProviderUsage(100, len(request.questions)))
@@ -122,6 +128,39 @@ def test_specific_loss_check_vetoes_a_general_preservation_vote():
     result = Pruner(SubjectLoss(["alpha omega."]), policy=policy()).prune(original)
     assert result.text == original
     assert result.provenance["word_pruning"]["checks"][0]["loss_checks"]["subjects"] == 0.9
+
+
+@pytest.mark.parametrize(
+    "loss,limit,removed", [(0.2, 0.5, True), (0.5, 0.5, False), (0.2, 0.1, False)]
+)
+def test_dimension_review_cutoff_is_separate_from_candidate_cutoff(loss, limit, removed):
+    class DimensionScore(EditProvider):
+        def evaluate(self, request, **kwargs):
+            response = super().evaluate(request, **kwargs)
+            answers = dict(response.answers)
+            for name in answers:
+                if name.startswith("review") and name.endswith(".subjects"):
+                    answers[name] = loss
+            return replace(response, answers=answers)
+
+    original, edited = "alpha as such omega.", "alpha omega."
+    result = Pruner(
+        DimensionScore([edited]), policy=policy(word_review_loss_threshold=limit)
+    ).prune(original)
+    assert result.text == (edited if removed else original)
+
+
+def test_trailing_phrase_proposal_owns_comma_and_respects_punctuation_protection():
+    original, expected = "Keep it, optional?", "Keep it?"
+    _, edits = word_candidates(original, (), fine_only=True)
+    edit = next(e for e in edits if original[e.source.start : e.source.end] == ", optional")
+    output, mapping = render_deletions(original, (edit.source,))
+    assert output == expected
+    validate_mapping(original, output, mapping)
+    _, protected = word_candidates(
+        original, (SourceRange(original.index(","), original.index(",") + 1),), fine_only=True
+    )
+    assert edit not in protected
 
 
 def test_review_limit_retains_unchecked_edits():

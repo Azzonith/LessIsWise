@@ -12,6 +12,7 @@ from lesswise import (
     AsyncPruner,
     ConfigurationError,
     ExecutionLimits,
+    PriceSchedule,
     Pruner,
     PruningPolicy,
     SourceRange,
@@ -74,6 +75,82 @@ def test_budget_rejects_before_roles_when_the_reserved_fine_stage_will_not_fit()
     ).prune("Keep this case. Generic notice.")
     assert result.status == "skipped" and result.reason == "request_budget"
     assert not provider.calls
+
+
+def test_large_original_defers_fine_limit_until_after_passage_cleanup():
+    text, expected = "Keep this case.\nGeneric notice.", "Keep case.\n"
+    provider = ScopedProvider(["Generic notice."], [expected])
+    cleaner = Pruner(
+        provider,
+        policy=PruningPolicy.word_pruning(
+            remove_boilerplate=True,
+            max_word_candidates=5,
+        ),
+    )
+    assert cleaner.plan(text).deferred_stages == ("words",)
+    assert not provider.calls
+    result = cleaner.prune(text)
+    assert result.text == expected
+    assert result.provenance["word_pruning"]["skip_reason"] is None
+    validate_mapping(text, result.text, result.source_map)
+
+
+@pytest.mark.parametrize("budget,reason", [(128, "word_candidate_limit"), (2, "request_budget")])
+def test_unavailable_fine_stage_keeps_checked_passage_cleanup(budget, reason):
+    text = "Keep this case.\n" + ("Another issue.\n" if budget == 128 else "") + "Generic notice."
+    expected = text.removesuffix("Generic notice.")
+    provider = ScopedProvider(["Generic notice."])
+    result = Pruner(
+        provider,
+        policy=PruningPolicy.word_pruning(remove_boilerplate=True, max_word_candidates=5),
+        limits=ExecutionLimits(max_provider_requests=budget),
+    ).prune(text)
+    audit = result.provenance["word_pruning"]
+    assert result.status == "pruned" and result.text == expected
+    assert audit["skip_reason"] == reason and not audit["candidates"]
+    assert audit["final_material_check"]["passed"]
+    assert len(provider.calls) == 2
+    validate_mapping(text, result.text, result.source_map)
+
+
+def test_deferred_stage_has_async_parity():
+    async def exercise():
+        original, edited = "Keep this case.\nGeneric notice.", "Keep case.\n"
+        async with AsyncPruner(
+            ScopedProvider(["Generic notice."], [edited]),
+            policy=PruningPolicy.word_pruning(remove_boilerplate=True, max_word_candidates=5),
+        ) as cleaner:
+            result = await cleaner.prune(original)
+        assert result.text == edited
+        validate_mapping(original, edited, result.source_map)
+
+    asyncio.run(exercise())
+
+
+def test_deferred_stage_rechecks_estimated_cost_before_fine_inference():
+    class PricedStages(ScopedProvider):
+        pricing = PriceSchedule(Decimal("1"))
+
+        def estimate_request_tokens(self, request):
+            return (
+                10_000
+                if any(q.unit_id.startswith(("e", "review")) for q in request.questions)
+                else 100
+            )
+
+    provider = PricedStages(["Generic notice."])
+    cleaner = Pruner(
+        provider,
+        policy=PruningPolicy.word_pruning(remove_boilerplate=True, max_word_candidates=5),
+        limits=ExecutionLimits(max_estimated_cost_usd=Decimal("0.01")),
+    )
+    original = "Keep this case.\nGeneric notice."
+    plan = cleaner.plan(original)
+    assert plan.deferred_stages == ("words",) and plan.estimated_cost_usd is None
+    result = cleaner.prune(original)
+    assert result.text == "Keep this case.\n" and len(provider.calls) == 2
+    assert result.provenance["word_pruning"]["skip_reason"] == "estimated_cost_limit"
+    assert result.cost.pruning_usd <= Decimal("0.01")
 
 
 def test_provider_without_categorical_readout_is_rejected_offline():
@@ -152,7 +229,7 @@ def test_uncertainty_between_substantive_and_ancillary_allows_checked_word_edits
     class ModerateRole(ScopedProvider):
         def evaluate(self, request, **kwargs):
             response = super().evaluate(request, **kwargs)
-            if any(q.unit_id.startswith("r") and q.options for q in request.questions):
+            if any(len(q.options) == 4 for q in request.questions):
                 values = (0.347, 0.608, 0.04, 0.005)
                 return replace(
                     response, answers={q.name: values[q.option_index] for q in request.questions}
@@ -171,7 +248,7 @@ def test_uncertainty_involving_review_material_keeps_exact_wording():
     class ReviewCompetition(ScopedProvider):
         def evaluate(self, request, **kwargs):
             response = super().evaluate(request, **kwargs)
-            if any(q.unit_id.startswith("r") and q.options for q in request.questions):
+            if any(len(q.options) == 4 for q in request.questions):
                 values = (0.49, 0.03, 0.02, 0.46)
                 return replace(
                     response, answers={q.name: values[q.option_index] for q in request.questions}
@@ -199,7 +276,7 @@ def test_both_removable_role_types_can_remove_a_whole_passage(removed_role):
     class ForcedRole(ScopedProvider):
         def evaluate(self, request, **kwargs):
             response = super().evaluate(request, **kwargs)
-            if any(q.unit_id.startswith("r") and q.options for q in request.questions):
+            if any(len(q.options) == 4 for q in request.questions):
                 return replace(
                     response,
                     answers={

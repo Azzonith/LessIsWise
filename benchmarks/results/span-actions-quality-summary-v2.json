@@ -1,0 +1,222 @@
+{
+  "scope": "Development/regression cases after inspecting prior failures, not held-out safety evidence.",
+  "recipe": "shared-span-actions-v2",
+  "datasets": [
+    {
+      "file": "span-actions-final-compound-asides-v1.json",
+      "runs": 16,
+      "modes": {
+        "sentences": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 30,
+          "removed_labelled_filler_words": 30
+        },
+        "words": {
+          "runs": 8,
+          "required_fragment_misses": 1,
+          "runs_with_fragment_misses": 1,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 30,
+          "removed_labelled_filler_words": 30
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-contact-footer-scope-v1.json",
+      "runs": 12,
+      "modes": {
+        "sentences": {
+          "runs": 6,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 56,
+          "removed_labelled_filler_words": 49
+        },
+        "words": {
+          "runs": 6,
+          "required_fragment_misses": 1,
+          "runs_with_fragment_misses": 1,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 56,
+          "removed_labelled_filler_words": 50
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-contact-mixed-smoke-v1.json",
+      "runs": 12,
+      "modes": {
+        "sentences": {
+          "runs": 6,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 2,
+          "removed_labelled_filler_words": 2
+        },
+        "words": {
+          "runs": 6,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 2,
+          "removed_labelled_filler_words": 2
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-contact-policy-v1.json",
+      "runs": 16,
+      "modes": {
+        "sentences": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 13,
+          "removed_labelled_filler_words": 13
+        },
+        "words": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 13,
+          "removed_labelled_filler_words": 13
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-shared-fresh-smoke-v1.json",
+      "runs": 16,
+      "modes": {
+        "sentences": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 44,
+          "removed_labelled_filler_words": 36
+        },
+        "words": {
+          "runs": 8,
+          "required_fragment_misses": 1,
+          "runs_with_fragment_misses": 1,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 44,
+          "removed_labelled_filler_words": 38
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-span-contribution-v1.json",
+      "runs": 16,
+      "modes": {
+        "sentences": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 2,
+          "labelled_filler_words": 90,
+          "removed_labelled_filler_words": 65
+        },
+        "words": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 2,
+          "labelled_filler_words": 90,
+          "removed_labelled_filler_words": 66
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-staged-final-smoke-v1.json",
+      "runs": 20,
+      "modes": {
+        "sentences": {
+          "runs": 10,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 79,
+          "removed_labelled_filler_words": 69
+        },
+        "words": {
+          "runs": 10,
+          "required_fragment_misses": 6,
+          "runs_with_fragment_misses": 4,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 79,
+          "removed_labelled_filler_words": 71
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-word-operational-v3.json",
+      "runs": 16,
+      "modes": {
+        "sentences": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 3,
+          "removed_labelled_filler_words": 0
+        },
+        "words": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 3,
+          "removed_labelled_filler_words": 1
+        }
+      }
+    },
+    {
+      "file": "span-actions-final-word-roles-fresh-v3.json",
+      "runs": 16,
+      "modes": {
+        "sentences": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 2,
+          "removed_labelled_filler_words": 0
+        },
+        "words": {
+          "runs": 8,
+          "required_fragment_misses": 0,
+          "runs_with_fragment_misses": 0,
+          "required_removal_misses": 0,
+          "labelled_filler_words": 2,
+          "removed_labelled_filler_words": 1
+        }
+      }
+    }
+  ],
+  "totals": {
+    "sentences": {
+      "runs": 70,
+      "required_fragment_misses": 0,
+      "runs_with_fragment_misses": 0,
+      "required_removal_misses": 2,
+      "labelled_filler_words": 319,
+      "removed_labelled_filler_words": 264
+    },
+    "words": {
+      "runs": 70,
+      "required_fragment_misses": 9,
+      "runs_with_fragment_misses": 7,
+      "required_removal_misses": 2,
+      "labelled_filler_words": 319,
+      "removed_labelled_filler_words": 272
+    }
+  }
+}

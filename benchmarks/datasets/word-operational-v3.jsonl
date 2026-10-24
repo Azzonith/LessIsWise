@@ -1,0 +1,8 @@
+{"id":"courtesy","text":"The login page loops after version 8.2. How can I fix it, please?","remove":["please"],"retain":["login","loops","after","8.2","fix"]}
+{"id":"rhetorical-emphasis","text":"The export is failing. Urgency is very critical.","remove":["very"],"retain":["export","failing","critical"]}
+{"id":"approximate-measurement","text":"The timeout is approximately 30 seconds, not 60 seconds.","remove":[],"retain":["approximately","30","seconds","not","60"]}
+{"id":"evidence-uncertainty","text":"Apparently the cache is corrupt; this is unconfirmed. Do not delete the archive.","remove":[],"retain":["Apparently","cache","corrupt","unconfirmed","not","archive"]}
+{"id":"restrictive-condition","text":"Only restart node C if node D is healthy. Never restart both nodes together.","remove":[],"retain":["Only","node C","if","node D","healthy","Never","both","together"]}
+{"id":"courtesy-review","text":"Explain whether the word 'please' changes the tone of this sentence: 'Can you restore access, please?'","remove":[],"retain":["Explain whether the word 'please' changes the tone of this sentence: 'Can you restore access, please?'"]}
+{"id":"courteous-action","text":"Please send the audit to reviewer@example.test only after approval; the requester email is elsewhere.","remove":["Please"],"retain":["send","audit","reviewer@example.test","only after approval"]}
+{"id":"measurable-degree","text":"Latency is slightly above 100 ms. This is lower priority than the failed backup.","remove":[],"retain":["slightly above","100","ms","lower priority","failed backup"]}

@@ -1,0 +1,3760 @@
+{
+  "scope": "Developer-authored smoke set, including one known example. Not a semantic safety evaluation.",
+  "cutoffs": {
+    "preserved_above": 0.5,
+    "information_loss_below": 0.5
+  },
+  "passage_role_cutoff": 0.7,
+  "profile": {
+    "schema_version": 1,
+    "runtime": {
+      "version": "b11669",
+      "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+      "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+      "size": 32182350,
+      "directory": ".tools/llama.cpp/b11669"
+    },
+    "model": {
+      "name": "decider-4b",
+      "base_model": "Qwen/Qwen3.5-4B-Base",
+      "source": "https://huggingface.co/Mapika/decider-4b",
+      "repository": "Mapika/decider-4b-GGUF",
+      "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+      "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+      "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+      "size": 2708804000,
+      "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+      "quantization": "Q4_K_M",
+      "readout_temperature": 2.795,
+      "choice_readout_temperature": 2.098,
+      "prompt_format": "decider-plain-v1",
+      "license": "Apache-2.0",
+      "version": "v3",
+      "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+    },
+    "server": {
+      "host": "127.0.0.1",
+      "port": 8090,
+      "alias": "lesswise-decider-4b-shared",
+      "context_size": 32768,
+      "api_key": null,
+      "backend": "native-slots-v1",
+      "max_slots": 256
+    }
+  },
+  "dataset": "contact-policy-v1.jsonl",
+  "word_prompt_version": "shared-retention-v4",
+  "word_segmenter_version": "sentence-line-roles-then-words-v3",
+  "remove_boilerplate": true,
+  "remove_contact_details": true,
+  "shared_scoring": true,
+  "word_cutoffs": {
+    "preserved_above": 0.9,
+    "loss_below": 0.1,
+    "review_dimension_loss_below": 0.5
+  },
+  "results": [
+    {
+      "id": "contact-rows",
+      "mode": "sentences",
+      "text": "The backup fails with error E42.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 7,
+      "removed_filler_words": 7,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.48152359994128346,
+      "requests": 2,
+      "model_input_tokens": 1500,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 5,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.6071428571428572,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 84
+          }
+        ],
+        "checks": [],
+        "scored_questions": 16,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 32,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.934250720177206,
+              "preamble": 0.02275949070967805,
+              "ancillary": 0.03817550012862362,
+              "under_discussion": 0.004814288984492337
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.06093499083830167,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 33,
+            "end": 55,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.05997548085745099,
+              "preamble": 0.01905150492909313,
+              "ancillary": 0.9155905771945408,
+              "under_discussion": 0.005382437018915046
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.934642082123634,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "components": []
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 84,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.0413954075972522,
+              "preamble": 0.01561173629423704,
+              "ancillary": 0.937260610237274,
+              "under_discussion": 0.00573224587123664
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.9528723465315111,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "component_count": 0,
+            "scores": 13,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.052925377537095586,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9184810012229562,
+            "preserved": 0.05778794768573641,
+            "missing_or_altered": 0.02373105109130741
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 84
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 13
+          },
+          "words": {
+            "input_chars": 33,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "unlabelled-reachability",
+      "mode": "sentences",
+      "text": "The dashboard returns 503.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 6,
+      "removed_filler_words": 6,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.27978119999170303,
+      "requests": 2,
+      "model_input_tokens": 1064,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 4,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.6086956521739131,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 27,
+            "end": 69
+          }
+        ],
+        "checks": [],
+        "scored_questions": 12,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 2,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 26,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9151390224676974,
+              "preamble": 0.03409494574361872,
+              "ancillary": 0.04626792848389875,
+              "under_discussion": 0.004498103304785099
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.08036287422751746,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 27,
+            "end": 69,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.05454690616445245,
+              "preamble": 0.035945860934081045,
+              "ancillary": 0.904031404308709,
+              "under_discussion": 0.005475828592757499
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.93997726524279,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "component_count": 0,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.055564345537485196,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.8616567668619757,
+            "preserved": 0.024974218785342943,
+            "missing_or_altered": 0.11336901435268143
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 27,
+            "end": 69
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 27,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "wrong-destination",
+      "mode": "sentences",
+      "text": "Invoices go to wrong@example.test instead of billing@example.test.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.15044330002274364,
+      "requests": 1,
+      "model_input_tokens": 499,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 66,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9640544716522287,
+              "preamble": 0.012126032251082308,
+              "ancillary": 0.01491720938638662,
+              "under_discussion": 0.008902286710302474
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.027043241637468927,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.129067606894936,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 66,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "required-recipient",
+      "mode": "sentences",
+      "text": "Send the recovery report to security@example.test before 18:00.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.1112975999712944,
+      "requests": 1,
+      "model_input_tokens": 505,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 63,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9182098116370433,
+              "preamble": 0.05167333366641963,
+              "ancillary": 0.019842539391022644,
+              "under_discussion": 0.010274315305514377
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.07151587305744228,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.04752974853255873,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 63,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "affected-account",
+      "mode": "sentences",
+      "text": "The account reporter@example.test cannot sign in.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.1522672000573948,
+      "requests": 1,
+      "model_input_tokens": 491,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 49,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9542103197672059,
+              "preamble": 0.01955756417959522,
+              "ancillary": 0.021291990351365857,
+              "under_discussion": 0.004940125701832957
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.04084955453096108,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.053777621433371496,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 49,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "mixed-contact-and-fault",
+      "mode": "sentences",
+      "text": "My email is reporter@example.test and the VPN drops every ten minutes.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.12564530002418905,
+      "requests": 1,
+      "model_input_tokens": 501,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 70,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.6886516220717445,
+              "preamble": 0.04803105223779138,
+              "ancillary": 0.24783213989635572,
+              "under_discussion": 0.015485185794108361
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.2958631921341471,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.054294111144266306,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 70,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "contact-wording-under-review",
+      "mode": "sentences",
+      "text": "Review this exact signature and tell me whether the phone format is correct:\nPhone: +1 202 555 0148",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.2158354000421241,
+      "requests": 1,
+      "model_input_tokens": 927,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 3,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 9,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 2,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 76,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.4250734382166696,
+              "preamble": 0.051679105201624095,
+              "ancillary": 0.10433429721145322,
+              "under_discussion": 0.41891315937025314
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.15601340241307732,
+            "removed": false,
+            "word_editing": "protected_review_task",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 77,
+            "end": 99,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.19600618063789393,
+              "preamble": 0.024260916553339604,
+              "ancillary": 0.6966302906372295,
+              "under_discussion": 0.0831026121715369
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.7208912071905691,
+            "removed": false,
+            "word_editing": "protected_review_task",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "component_count": 0,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.914802516687221,
+          "protected_document": true
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [
+          {
+            "start": 0,
+            "end": 99
+          }
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 99,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "technical-numbers",
+      "mode": "sentences",
+      "text": "Incident 2025550148 affects build 3.14.2 at 12:00.\nOnly the EU tenant is affected.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.23357989999931306,
+      "requests": 1,
+      "model_input_tokens": 939,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 3,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 9,
+        "validation_limit_reached": false,
+        "skip_reason": null,
+        "strategy": "shared-retention-v3",
+        "prompt_version": "shared-retention-v3",
+        "word_count": 2,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 50,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9505528316856962,
+              "preamble": 0.030950799124500942,
+              "ancillary": 0.013801786533234679,
+              "under_discussion": 0.004694582656568181
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.04475258565773562,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 51,
+            "end": 82,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9583129213848257,
+              "preamble": 0.022599144592675362,
+              "ancillary": 0.013002588678981939,
+              "under_discussion": 0.006085345343516939
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.035601733271657304,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "component_count": 0,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0632352157911988,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 82,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "contact-rows",
+      "mode": "words",
+      "text": "backup fails with error E42.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 7,
+      "removed_filler_words": 7,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.2536677999887615,
+      "requests": 4,
+      "model_input_tokens": 5066,
+      "model_output_tokens": 0,
+      "model_evaluations": 4,
+      "decision_slots": 21,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.6547619047619048,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 13,
+        "candidate_count": 11,
+        "scored_questions": 55,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00001_1"
+            ],
+            "preserved": 0.9591753346344071,
+            "information_loss": 0.04082466536559289,
+            "loss_checks": {
+              "information": 0.04082466536559289,
+              "subjects": 0.09593667322158642,
+              "values": 0.07577852391016984,
+              "constraints": 0.08321998436759273,
+              "relations": 0.08143487728186935
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 84
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 84
+          },
+          {
+            "start": 0,
+            "end": 4
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.9421315957512614,
+            "information_loss": 0.052945333580286094,
+            "applied": true,
+            "context_required": 0.0049230706684524495,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.146916623604807,
+            "information_loss": 0.8395022425361491,
+            "applied": false,
+            "context_required": 0.013581133859043953,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 11,
+            "preserved": 0.04058616089269487,
+            "information_loss": 0.9489108471324431,
+            "applied": false,
+            "context_required": 0.010502991974861995,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 17,
+            "preserved": 0.03746466018243743,
+            "information_loss": 0.947231443393789,
+            "applied": false,
+            "context_required": 0.015303896423773661,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 17,
+            "preserved": 0.06694214793066783,
+            "information_loss": 0.9190715169538523,
+            "applied": false,
+            "context_required": 0.013986335115479875,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 22,
+            "preserved": 0.1056883976582069,
+            "information_loss": 0.8681479138490512,
+            "applied": false,
+            "context_required": 0.02616368849274177,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 17,
+            "end": 22,
+            "preserved": 0.4802391519076623,
+            "information_loss": 0.4659763264902061,
+            "applied": false,
+            "context_required": 0.053784521602131694,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 17,
+            "end": 28,
+            "preserved": 0.49831704959694806,
+            "information_loss": 0.4597859452971947,
+            "applied": false,
+            "context_required": 0.04189700510585738,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 22,
+            "end": 28,
+            "preserved": 0.7171579019111549,
+            "information_loss": 0.2545205641090195,
+            "applied": false,
+            "context_required": 0.028321533979825664,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 22,
+            "end": 31,
+            "preserved": 0.024908637234964275,
+            "information_loss": 0.9658414904910466,
+            "applied": false,
+            "context_required": 0.009249872273989166,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 28,
+            "end": 31,
+            "preserved": 0.02535553810011646,
+            "information_loss": 0.9662365091289243,
+            "applied": false,
+            "context_required": 0.008407952770959235,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 31
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 32,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.934250720177206,
+              "preamble": 0.02275949070967805,
+              "ancillary": 0.03817550012862362,
+              "under_discussion": 0.004814288984492337
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.06093499083830167,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 33,
+            "end": 55,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.05997548085745099,
+              "preamble": 0.01905150492909313,
+              "ancillary": 0.9155905771945408,
+              "under_discussion": 0.005382437018915046
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.934642082123634,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "components": []
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 84,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.0413954075972522,
+              "preamble": 0.01561173629423704,
+              "ancillary": 0.937260610237274,
+              "under_discussion": 0.00573224587123664
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.9528723465315111,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 3,
+            "component_count": 0,
+            "scores": 13,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.052925377537095586,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9175624631086183,
+            "preserved": 0.04486858236780106,
+            "missing_or_altered": 0.03756895452358053
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 13
+          },
+          "words": {
+            "input_chars": 33,
+            "candidate_count": 11,
+            "scores": 39
+          }
+        }
+      }
+    },
+    {
+      "id": "unlabelled-reachability",
+      "mode": "words",
+      "text": "dashboard returns 503.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 6,
+      "removed_filler_words": 6,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.8477383999852464,
+      "requests": 4,
+      "model_input_tokens": 3684,
+      "model_output_tokens": 0,
+      "model_evaluations": 4,
+      "decision_slots": 16,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.6666666666666667,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 10,
+        "candidate_count": 7,
+        "scored_questions": 39,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00001_1"
+            ],
+            "preserved": 0.9399373427440806,
+            "information_loss": 0.060062657255919395,
+            "loss_checks": {
+              "information": 0.060062657255919395,
+              "subjects": 0.10927221770924934,
+              "values": 0.08263534111647601,
+              "constraints": 0.08219794213309359,
+              "relations": 0.07088304801577898
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 27,
+            "end": 69
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 27,
+            "end": 69
+          },
+          {
+            "start": 0,
+            "end": 4
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.9016567367694684,
+            "information_loss": 0.09257408226720545,
+            "applied": true,
+            "context_required": 0.005769180963326086,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 14,
+            "preserved": 0.06382015126877108,
+            "information_loss": 0.9275071499843183,
+            "applied": false,
+            "context_required": 0.008672698746910684,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 14
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 14,
+            "preserved": 0.06321365773385436,
+            "information_loss": 0.9244970605693911,
+            "applied": false,
+            "context_required": 0.012289281696754506,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 14
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 22,
+            "preserved": 0.0542173786801945,
+            "information_loss": 0.9295539185845257,
+            "applied": false,
+            "context_required": 0.016228702735279828,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 14,
+            "end": 22,
+            "preserved": 0.058753928818340746,
+            "information_loss": 0.9268375003598556,
+            "applied": false,
+            "context_required": 0.01440857082180375,
+            "source_ranges": [
+              {
+                "start": 14,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 14,
+            "end": 25,
+            "preserved": 0.017925428110598947,
+            "information_loss": 0.976128610309082,
+            "applied": false,
+            "context_required": 0.005945961580319009,
+            "source_ranges": [
+              {
+                "start": 14,
+                "end": 25
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 22,
+            "end": 25,
+            "preserved": 0.02094420504197152,
+            "information_loss": 0.9721953589903575,
+            "applied": false,
+            "context_required": 0.0068604359676708755,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 25
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 26,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9151390224676974,
+              "preamble": 0.03409494574361872,
+              "ancillary": 0.04626792848389875,
+              "under_discussion": 0.004498103304785099
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.08036287422751746,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 27,
+            "end": 69,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.05454690616445245,
+              "preamble": 0.035945860934081045,
+              "ancillary": 0.904031404308709,
+              "under_discussion": 0.005475828592757499
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.93997726524279,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "component_count": 0,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.055564345537485196,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.7943463202949673,
+            "preserved": 0.032030361768677754,
+            "missing_or_altered": 0.1736233179363549
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 27,
+            "candidate_count": 7,
+            "scores": 27
+          }
+        }
+      }
+    },
+    {
+      "id": "wrong-destination",
+      "mode": "words",
+      "text": "Invoices go to wrong@example.test instead of billing@example.test.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.7940680000465363,
+      "requests": 2,
+      "model_input_tokens": 3634,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 15,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 7,
+        "candidate_count": 13,
+        "scored_questions": 44,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.14808867073132337,
+            "information_loss": 0.8396711067102121,
+            "applied": false,
+            "context_required": 0.012240222558464577,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 12,
+            "preserved": 0.11254100469854984,
+            "information_loss": 0.8713095185101832,
+            "applied": false,
+            "context_required": 0.016149476791266857,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 9,
+            "end": 12,
+            "preserved": 0.23960662123978468,
+            "information_loss": 0.7343166528635505,
+            "applied": false,
+            "context_required": 0.026076725896664748,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 9,
+            "end": 15,
+            "preserved": 0.23916548119810227,
+            "information_loss": 0.7150581249641202,
+            "applied": false,
+            "context_required": 0.04577639383777745,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 12,
+            "end": 15,
+            "preserved": 0.5188085247024601,
+            "information_loss": 0.4328563238828417,
+            "applied": false,
+            "context_required": 0.04833515141469827,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 12,
+            "end": 34,
+            "preserved": 0.060150617016870904,
+            "information_loss": 0.9228431012338644,
+            "applied": false,
+            "context_required": 0.01700628174926481,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 15,
+            "end": 34,
+            "preserved": 0.08609204716639346,
+            "information_loss": 0.8949134713702971,
+            "applied": false,
+            "context_required": 0.018994481463309523,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 15,
+            "end": 42,
+            "preserved": 0.1082400187296002,
+            "information_loss": 0.8577324057126925,
+            "applied": false,
+            "context_required": 0.03402757555770734,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 34,
+            "end": 42,
+            "preserved": 0.2087588068173156,
+            "information_loss": 0.7458610458107063,
+            "applied": false,
+            "context_required": 0.0453801473719781,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 34,
+            "end": 45,
+            "preserved": 0.16267129517074175,
+            "information_loss": 0.7994376715253984,
+            "applied": false,
+            "context_required": 0.037891033303859886,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 42,
+            "end": 45,
+            "preserved": 0.3316810479830404,
+            "information_loss": 0.6206381911176222,
+            "applied": false,
+            "context_required": 0.04768076089933737,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 42,
+            "end": 65,
+            "preserved": 0.09773936810360427,
+            "information_loss": 0.881292579053029,
+            "applied": false,
+            "context_required": 0.020968052843366808,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 65
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 45,
+            "end": 65,
+            "preserved": 0.18344872136810686,
+            "information_loss": 0.7970140247609012,
+            "applied": false,
+            "context_required": 0.019537253870991828,
+            "source_ranges": [
+              {
+                "start": 45,
+                "end": 65
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 66,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9640544716522287,
+              "preamble": 0.012126032251082308,
+              "ancillary": 0.01491720938638662,
+              "under_discussion": 0.008902286710302474
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.027043241637468927,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.129067606894936,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 66,
+            "candidate_count": 13,
+            "scores": 39
+          }
+        }
+      }
+    },
+    {
+      "id": "required-recipient",
+      "mode": "words",
+      "text": "Send the recovery report to security@example.test before 18:00.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.9281936000334099,
+      "requests": 2,
+      "model_input_tokens": 4217,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 17,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 8,
+        "candidate_count": 15,
+        "scored_questions": 50,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 5,
+            "preserved": 0.16673267201221612,
+            "information_loss": 0.8155773798690443,
+            "applied": false,
+            "context_required": 0.017689948118739498,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.15630843876211156,
+            "information_loss": 0.8237322606509907,
+            "applied": false,
+            "context_required": 0.01995930058689768,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 5,
+            "end": 9,
+            "preserved": 0.8803775313381698,
+            "information_loss": 0.10785661741389807,
+            "applied": false,
+            "context_required": 0.011765851247932115,
+            "source_ranges": [
+              {
+                "start": 5,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 5,
+            "end": 18,
+            "preserved": 0.08042649535117512,
+            "information_loss": 0.9010163983410302,
+            "applied": false,
+            "context_required": 0.01855710630779479,
+            "source_ranges": [
+              {
+                "start": 5,
+                "end": 18
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 9,
+            "end": 18,
+            "preserved": 0.08250215594951793,
+            "information_loss": 0.8944868362243066,
+            "applied": false,
+            "context_required": 0.023011007826175447,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 18
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 9,
+            "end": 25,
+            "preserved": 0.054911997575222166,
+            "information_loss": 0.9270702419185234,
+            "applied": false,
+            "context_required": 0.018017760506254397,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 25
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 18,
+            "end": 25,
+            "preserved": 0.14822188231787248,
+            "information_loss": 0.8139404670975475,
+            "applied": false,
+            "context_required": 0.037837650584579954,
+            "source_ranges": [
+              {
+                "start": 18,
+                "end": 25
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 18,
+            "end": 28,
+            "preserved": 0.09031850370698322,
+            "information_loss": 0.8659788584158981,
+            "applied": false,
+            "context_required": 0.04370263787711875,
+            "source_ranges": [
+              {
+                "start": 18,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 25,
+            "end": 28,
+            "preserved": 0.17471750563563226,
+            "information_loss": 0.7777575488954098,
+            "applied": false,
+            "context_required": 0.047524945468957865,
+            "source_ranges": [
+              {
+                "start": 25,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 25,
+            "end": 50,
+            "preserved": 0.06125496282241046,
+            "information_loss": 0.9229525463371384,
+            "applied": false,
+            "context_required": 0.01579249084045102,
+            "source_ranges": [
+              {
+                "start": 25,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 28,
+            "end": 50,
+            "preserved": 0.045117431878470046,
+            "information_loss": 0.9399740422354476,
+            "applied": false,
+            "context_required": 0.01490852588608244,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 28,
+            "end": 57,
+            "preserved": 0.07767658774051445,
+            "information_loss": 0.889088125803967,
+            "applied": false,
+            "context_required": 0.033235286455518466,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 57
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 50,
+            "end": 57,
+            "preserved": 0.05586038899152289,
+            "information_loss": 0.9228522843384787,
+            "applied": false,
+            "context_required": 0.021287326669998344,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 57
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 50,
+            "end": 62,
+            "preserved": 0.05722918427497675,
+            "information_loss": 0.9303766475263072,
+            "applied": false,
+            "context_required": 0.012394168198716134,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 62
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 57,
+            "end": 62,
+            "preserved": 0.04746426702339597,
+            "information_loss": 0.9410673072049276,
+            "applied": false,
+            "context_required": 0.011468425771676465,
+            "source_ranges": [
+              {
+                "start": 57,
+                "end": 62
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 63,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9182098116370433,
+              "preamble": 0.05167333366641963,
+              "ancillary": 0.019842539391022644,
+              "under_discussion": 0.010274315305514377
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.07151587305744228,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.04752974853255873,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 63,
+            "candidate_count": 15,
+            "scores": 45
+          }
+        }
+      }
+    },
+    {
+      "id": "affected-account",
+      "mode": "words",
+      "text": "account reporter@example.test cannot sign in.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.9988494000863284,
+      "requests": 4,
+      "model_input_tokens": 4214,
+      "model_output_tokens": 0,
+      "model_evaluations": 4,
+      "decision_slots": 19,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.08163265306122447,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 6,
+        "candidate_count": 11,
+        "scored_questions": 47,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00001_1"
+            ],
+            "preserved": 0.9432774295436175,
+            "information_loss": 0.056722570456382564,
+            "loss_checks": {
+              "information": 0.056722570456382564,
+              "subjects": 0.12315448333090694,
+              "values": 0.11460363303709123,
+              "constraints": 0.09126746303415846,
+              "relations": 0.05345444142130028
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 4
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.9285365895528508,
+            "information_loss": 0.06290904363091294,
+            "applied": true,
+            "context_required": 0.008554366816236194,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 12,
+            "preserved": 0.549236660362549,
+            "information_loss": 0.4295625523721496,
+            "applied": false,
+            "context_required": 0.02120078726530137,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 12,
+            "preserved": 0.5911674711591045,
+            "information_loss": 0.38101965313225766,
+            "applied": false,
+            "context_required": 0.02781287570863786,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 34,
+            "preserved": 0.030728401092370104,
+            "information_loss": 0.9609774507478288,
+            "applied": false,
+            "context_required": 0.008294148159801014,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 12,
+            "end": 34,
+            "preserved": 0.04467100391083804,
+            "information_loss": 0.9437561600612475,
+            "applied": false,
+            "context_required": 0.011572836027914375,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 12,
+            "end": 41,
+            "preserved": 0.04029810710818245,
+            "information_loss": 0.9435403026325337,
+            "applied": false,
+            "context_required": 0.016161590259283723,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 41
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 34,
+            "end": 41,
+            "preserved": 0.039367946004786956,
+            "information_loss": 0.9453384143694877,
+            "applied": false,
+            "context_required": 0.01529363962572531,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 41
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 34,
+            "end": 46,
+            "preserved": 0.09609563943739442,
+            "information_loss": 0.8799177452106431,
+            "applied": false,
+            "context_required": 0.023986615351962386,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 46
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 41,
+            "end": 46,
+            "preserved": 0.22433851056496001,
+            "information_loss": 0.7332827966596623,
+            "applied": false,
+            "context_required": 0.042378692775377695,
+            "source_ranges": [
+              {
+                "start": 41,
+                "end": 46
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 41,
+            "end": 48,
+            "preserved": 0.11863756382786476,
+            "information_loss": 0.8581541343606279,
+            "applied": false,
+            "context_required": 0.02320830181150725,
+            "source_ranges": [
+              {
+                "start": 41,
+                "end": 48
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 46,
+            "end": 48,
+            "preserved": 0.36252019903156096,
+            "information_loss": 0.591967108173595,
+            "applied": false,
+            "context_required": 0.04551269279484404,
+            "source_ranges": [
+              {
+                "start": 46,
+                "end": 48
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 49,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9542103197672059,
+              "preamble": 0.01955756417959522,
+              "ancillary": 0.021291990351365857,
+              "under_discussion": 0.004940125701832957
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.04084955453096108,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.053777621433371496,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9417239782236809,
+            "preserved": 0.044846155872114615,
+            "missing_or_altered": 0.01342986590420444
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 49,
+            "candidate_count": 11,
+            "scores": 39
+          }
+        }
+      }
+    },
+    {
+      "id": "mixed-contact-and-fault",
+      "mode": "words",
+      "text": "My email is reporter@example.test and the VPN drops every ten minutes.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.2495484999381006,
+      "requests": 2,
+      "model_input_tokens": 5609,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 23,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 11,
+        "candidate_count": 21,
+        "scored_questions": 68,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 3,
+            "preserved": 0.4666615809679629,
+            "information_loss": 0.5131047025253751,
+            "applied": false,
+            "context_required": 0.02023371650666203,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 3
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.24519013936924894,
+            "information_loss": 0.7307467766798126,
+            "applied": false,
+            "context_required": 0.024063083950938507,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 3,
+            "end": 9,
+            "preserved": 0.14468736020405396,
+            "information_loss": 0.827029663181241,
+            "applied": false,
+            "context_required": 0.028282976614704924,
+            "source_ranges": [
+              {
+                "start": 3,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 3,
+            "end": 12,
+            "preserved": 0.16147937403358587,
+            "information_loss": 0.8050212099050452,
+            "applied": false,
+            "context_required": 0.033499416061368914,
+            "source_ranges": [
+              {
+                "start": 3,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 9,
+            "end": 12,
+            "preserved": 0.175581123120627,
+            "information_loss": 0.7922471592513709,
+            "applied": false,
+            "context_required": 0.03217171762800203,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 9,
+            "end": 34,
+            "preserved": 0.06413286250018763,
+            "information_loss": 0.9204255363234383,
+            "applied": false,
+            "context_required": 0.015441601176374175,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 12,
+            "end": 34,
+            "preserved": 0.03188066439212529,
+            "information_loss": 0.9597640385090184,
+            "applied": false,
+            "context_required": 0.008355297098856393,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 12,
+            "end": 38,
+            "preserved": 0.051667799147138795,
+            "information_loss": 0.9214325986567775,
+            "applied": false,
+            "context_required": 0.026899602196083595,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 34,
+            "end": 38,
+            "preserved": 0.7438308977948416,
+            "information_loss": 0.21580130740566372,
+            "applied": false,
+            "context_required": 0.04036779479949469,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 34,
+            "end": 42,
+            "preserved": 0.6030074366562526,
+            "information_loss": 0.32931778078059476,
+            "applied": false,
+            "context_required": 0.06767478256315264,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 38,
+            "end": 42,
+            "preserved": 0.8536836762467691,
+            "information_loss": 0.12611000931633043,
+            "applied": false,
+            "context_required": 0.020206314436900435,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 38,
+            "end": 46,
+            "preserved": 0.0994513871196994,
+            "information_loss": 0.8758247243251446,
+            "applied": false,
+            "context_required": 0.024723888555156007,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 46
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 42,
+            "end": 46,
+            "preserved": 0.06365067163748268,
+            "information_loss": 0.9182750881659186,
+            "applied": false,
+            "context_required": 0.018074240196598684,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 46
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 42,
+            "end": 52,
+            "preserved": 0.039006138757745806,
+            "information_loss": 0.9451207627570559,
+            "applied": false,
+            "context_required": 0.015873098485198314,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 52
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 46,
+            "end": 52,
+            "preserved": 0.05416577437714166,
+            "information_loss": 0.9281720189021117,
+            "applied": false,
+            "context_required": 0.017662206720746816,
+            "source_ranges": [
+              {
+                "start": 46,
+                "end": 52
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 46,
+            "end": 58,
+            "preserved": 0.06470840562162426,
+            "information_loss": 0.9116098166555887,
+            "applied": false,
+            "context_required": 0.023681777722787033,
+            "source_ranges": [
+              {
+                "start": 46,
+                "end": 58
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 52,
+            "end": 58,
+            "preserved": 0.12139424459035594,
+            "information_loss": 0.8479377178979245,
+            "applied": false,
+            "context_required": 0.030668037511719693,
+            "source_ranges": [
+              {
+                "start": 52,
+                "end": 58
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 52,
+            "end": 62,
+            "preserved": 0.1039798105680024,
+            "information_loss": 0.8655228821730173,
+            "applied": false,
+            "context_required": 0.03049730725898024,
+            "source_ranges": [
+              {
+                "start": 52,
+                "end": 62
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 58,
+            "end": 62,
+            "preserved": 0.16225218428191554,
+            "information_loss": 0.789039297295874,
+            "applied": false,
+            "context_required": 0.04870851842221048,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 62
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 58,
+            "end": 69,
+            "preserved": 0.09155119363106319,
+            "information_loss": 0.8855654321122606,
+            "applied": false,
+            "context_required": 0.02288337425667624,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 69
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 62,
+            "end": 69,
+            "preserved": 0.4863422453129658,
+            "information_loss": 0.4398911130371528,
+            "applied": false,
+            "context_required": 0.0737666416498814,
+            "source_ranges": [
+              {
+                "start": 62,
+                "end": 69
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 70,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.6886516220717445,
+              "preamble": 0.04803105223779138,
+              "ancillary": 0.24783213989635572,
+              "under_discussion": 0.015485185794108361
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.2958631921341471,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "component_count": 0,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.054294111144266306,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 70,
+            "candidate_count": 21,
+            "scores": 63
+          }
+        }
+      }
+    },
+    {
+      "id": "contact-wording-under-review",
+      "mode": "words",
+      "text": "Review this exact signature and tell me whether the phone format is correct:\nPhone: +1 202 555 0148",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.23893029999453574,
+      "requests": 1,
+      "model_input_tokens": 927,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 3,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 18,
+        "candidate_count": 0,
+        "scored_questions": 9,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [
+          {
+            "start": 0,
+            "end": 99
+          }
+        ],
+        "approved_edits": [],
+        "candidates": [],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 76,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.4250734382166696,
+              "preamble": 0.051679105201624095,
+              "ancillary": 0.10433429721145322,
+              "under_discussion": 0.41891315937025314
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.15601340241307732,
+            "removed": false,
+            "word_editing": "protected_review_task",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 77,
+            "end": 99,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.19600618063789393,
+              "preamble": 0.024260916553339604,
+              "ancillary": 0.6966302906372295,
+              "under_discussion": 0.0831026121715369
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.7208912071905691,
+            "removed": false,
+            "word_editing": "protected_review_task",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "component_count": 0,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.914802516687221,
+          "protected_document": true
+        },
+        "role_threshold": 0.7,
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 99,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "technical-numbers",
+      "mode": "words",
+      "text": "Incident 2025550148 affects build 3.14.2 at 12:00.\nOnly the EU tenant is affected.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.626304000033997,
+      "requests": 2,
+      "model_input_tokens": 7057,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 27,
+      "reference_input_tokens": null,
+      "reference_output_tokens": null,
+      "reference_token_basis": "unavailable",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v4",
+        "candidate_readout": "word_function_roles-v1",
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1,
+          "review_loss": 0.5
+        },
+        "word_count": 13,
+        "candidate_count": 24,
+        "scored_questions": 81,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.3354328279093387,
+            "information_loss": 0.6534205731341557,
+            "applied": false,
+            "context_required": 0.011146598956505698,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 20,
+            "preserved": 0.021743690149801598,
+            "information_loss": 0.9730657910953203,
+            "applied": false,
+            "context_required": 0.0051905187548781425,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 9,
+            "end": 20,
+            "preserved": 0.026234693008135666,
+            "information_loss": 0.9672897374492843,
+            "applied": false,
+            "context_required": 0.0064755695425801245,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 9,
+            "end": 28,
+            "preserved": 0.088070466566127,
+            "information_loss": 0.8916088759221343,
+            "applied": false,
+            "context_required": 0.02032065751173875,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 20,
+            "end": 28,
+            "preserved": 0.13057443542778138,
+            "information_loss": 0.8457053230776683,
+            "applied": false,
+            "context_required": 0.023720241494550244,
+            "source_ranges": [
+              {
+                "start": 20,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 20,
+            "end": 34,
+            "preserved": 0.1432519183138051,
+            "information_loss": 0.825243524635372,
+            "applied": false,
+            "context_required": 0.03150455705082288,
+            "source_ranges": [
+              {
+                "start": 20,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 28,
+            "end": 34,
+            "preserved": 0.356335181317987,
+            "information_loss": 0.6070384295583338,
+            "applied": false,
+            "context_required": 0.03662638912367922,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 28,
+            "end": 41,
+            "preserved": 0.035756748996339,
+            "information_loss": 0.9537692429823406,
+            "applied": false,
+            "context_required": 0.010474008021320374,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 41
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 34,
+            "end": 41,
+            "preserved": 0.05561830641284128,
+            "information_loss": 0.9316233971590524,
+            "applied": false,
+            "context_required": 0.012758296428106336,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 41
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 34,
+            "end": 44,
+            "preserved": 0.14812115728269554,
+            "information_loss": 0.8160834875601197,
+            "applied": false,
+            "context_required": 0.03579535515718482,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 44
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 41,
+            "end": 44,
+            "preserved": 0.3902797506385837,
+            "information_loss": 0.563735028985718,
+            "applied": false,
+            "context_required": 0.045985220375698285,
+            "source_ranges": [
+              {
+                "start": 41,
+                "end": 44
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 41,
+            "end": 49,
+            "preserved": 0.043157287632809245,
+            "information_loss": 0.9492066859326831,
+            "applied": false,
+            "context_required": 0.00763602643450765,
+            "source_ranges": [
+              {
+                "start": 41,
+                "end": 49
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 44,
+            "end": 49,
+            "preserved": 0.03521001193738427,
+            "information_loss": 0.9523038964845499,
+            "applied": false,
+            "context_required": 0.012486091578065753,
+            "source_ranges": [
+              {
+                "start": 44,
+                "end": 49
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 51,
+            "end": 55,
+            "preserved": 0.5129109447131993,
+            "information_loss": 0.4711887970023838,
+            "applied": false,
+            "context_required": 0.015900258284416872,
+            "source_ranges": [
+              {
+                "start": 51,
+                "end": 55
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 51,
+            "end": 59,
+            "preserved": 0.24840556356531046,
+            "information_loss": 0.7204532860221035,
+            "applied": false,
+            "context_required": 0.031141150412586117,
+            "source_ranges": [
+              {
+                "start": 51,
+                "end": 59
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 56,
+            "end": 60,
+            "preserved": 0.6240344316217593,
+            "information_loss": 0.3396877444580446,
+            "applied": false,
+            "context_required": 0.036277823920196114,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 60
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 56,
+            "end": 63,
+            "preserved": 0.06562270888371041,
+            "information_loss": 0.9178705261946319,
+            "applied": false,
+            "context_required": 0.01650676492165766,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 60,
+            "end": 63,
+            "preserved": 0.09829441823267931,
+            "information_loss": 0.8840191688629159,
+            "applied": false,
+            "context_required": 0.017686412904404897,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 60,
+            "end": 70,
+            "preserved": 0.046020777034063994,
+            "information_loss": 0.9418399699518023,
+            "applied": false,
+            "context_required": 0.012139253014133764,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 63,
+            "end": 70,
+            "preserved": 0.10387622514387651,
+            "information_loss": 0.8630993137104425,
+            "applied": false,
+            "context_required": 0.03302446114568112,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 63,
+            "end": 73,
+            "preserved": 0.25156498395618343,
+            "information_loss": 0.6914740834470108,
+            "applied": false,
+            "context_required": 0.0569609325968057,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 73
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 70,
+            "end": 73,
+            "preserved": 0.569078643094582,
+            "information_loss": 0.38550320296837015,
+            "applied": false,
+            "context_required": 0.04541815393704797,
+            "source_ranges": [
+              {
+                "start": 70,
+                "end": 73
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 70,
+            "end": 81,
+            "preserved": 0.06416828222904498,
+            "information_loss": 0.9174779452680619,
+            "applied": false,
+            "context_required": 0.018353772502893037,
+            "source_ranges": [
+              {
+                "start": 70,
+                "end": 81
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 73,
+            "end": 81,
+            "preserved": 0.259145976260468,
+            "information_loss": 0.6975277416433521,
+            "applied": false,
+            "context_required": 0.04332628209617999,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 81
+              }
+            ]
+          }
+        ],
+        "skip_reason": null,
+        "strategy": "shared-retention-v4",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 50,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9505528316856962,
+              "preamble": 0.030950799124500942,
+              "ancillary": 0.013801786533234679,
+              "under_discussion": 0.004694582656568181
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.04475258565773562,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          },
+          {
+            "id": "r00002",
+            "start": 51,
+            "end": 82,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9583129213848257,
+              "preamble": 0.022599144592675362,
+              "ancillary": 0.013002588678981939,
+              "under_discussion": 0.006085345343516939
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.035601733271657304,
+            "removed": false,
+            "word_editing": "eligible",
+            "components": []
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action_probability",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "component_count": 0,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Substantive message content: an actual issue, question, request, decision, evidence, identifier, or context supporting any of them. Keep all substantive topics. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, incidental conversational aside, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Preserve every substantive topic, including genuine secondary questions and requests. Keep affected systems or accounts, identifiers, priority, constraints, incident history, timing, and operational actions. Recent environment changes, possible triggers, and tentative explanations are useful context even without confirmed causation. A mixed passage containing any such context must stay. An incidental aside is ancillary when it conveys no actual issue, request, decision, or supporting context; having a literal factual detail alone does not make conversational padding substantive. Do not discard a real secondary topic merely because it differs from the first topic. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0632352157911988,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 82,
+            "candidate_count": 24,
+            "scores": 72
+          }
+        }
+      }
+    }
+  ]
+}

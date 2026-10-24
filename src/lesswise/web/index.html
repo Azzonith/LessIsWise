@@ -23,7 +23,19 @@
     </section>
     <label class="scope-control"><input type="checkbox" id="remove-boilerplate" checked> Remove routine boilerplate <span>Keep case-specific content and instructions.</span></label>
     <label class="scope-control"><input type="checkbox" id="remove-contact-details" aria-describedby="contact-note"> Remove redundant contact details <span id="contact-note">Requester email and phone are already in ticket metadata. Keep details needed for the issue.</span></label>
-    <p id="word-note" class="word-note" hidden>Experimental word pruning can remove facts or change constraints. Compare the output with the input.</p>
+    <div class="threshold-controls">
+      <div class="threshold-control">
+        <label for="passage-threshold">Passage removal threshold <output id="passage-threshold-value" for="passage-threshold">70%</output></label>
+        <input id="passage-threshold" type="range" min="50" max="100" step="1" value="70" aria-describedby="passage-threshold-note">
+        <small id="passage-threshold-note">Lower removes more passages. Higher keeps more.</small>
+      </div>
+      <div id="word-threshold-control" class="threshold-control" hidden>
+        <label for="word-threshold">Word removal threshold <output id="word-threshold-value" for="word-threshold">90%</output></label>
+        <input id="word-threshold" type="range" min="50" max="100" step="1" value="90" aria-describedby="word-threshold-note">
+        <small id="word-threshold-note">Deletion above 90%, content/review below 10%. Lower allows more edits.</small>
+      </div>
+    </div>
+    <p id="word-note" class="word-note" hidden>Word thresholds are experimental model scores. Lower values allow more compression and can change meaning. Compare the output with the input.</p>
     <section class="panes" aria-label="Text comparison">
       <div class="pane">
         <div class="pane-heading"><label for="input">Input</label><span id="input-count">0 characters</span></div>

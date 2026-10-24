@@ -1,0 +1,8 @@
+{"id":"archive-condition","text":"Please archive only jobs tagged R-24 after the export completes.","remove":["Please"],"retain":["archive","only","R-24","after","export","completes"]}
+{"id":"measured-subject","text":"CPU temperature is 79 C, below the 80 C shutdown limit.","remove":[],"retain":["CPU temperature","79","below","80 C","shutdown limit"]}
+{"id":"probable-fault","text":"Gateway A probably drops packets; no trace has confirmed this.","remove":[],"retain":["Gateway A","probably","drops packets","no trace","confirmed"]}
+{"id":"ordered-security-action","text":"First enable read-only mode; then rotate key K7.","remove":[],"retain":["First","enable","read-only","then","rotate","key K7"]}
+{"id":"negative-precondition","text":"Do not erase the queue unless backup B is verified.","remove":[],"retain":["not","erase","queue","unless","backup B","verified"]}
+{"id":"relative-priority","text":"Severity is somewhat lower than P1; target restore time is 18:30 UTC.","remove":[],"retain":["somewhat lower than P1","restore","18:30 UTC"]}
+{"id":"courtesy-word-is-error-evidence","text":"An error dialog literally says 'please wait' after the worker exits.","remove":[],"retain":["error dialog","please wait","after","worker exits"]}
+{"id":"invoice-courtesy","text":"Would you kindly check why invoice I-49 remains unpaid?","remove":["kindly"],"retain":["check","invoice I-49","unpaid"]}
