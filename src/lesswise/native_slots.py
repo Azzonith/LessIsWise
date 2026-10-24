@@ -133,7 +133,10 @@ class NativeSlots:
         ):
             raise ConfigurationError("Invalid native context or slot limits.")
         self.context_size, self.max_slots = context_size, max_slots
-        self._dll_directory = os.add_dll_directory(str(runtime.resolve()))
+        add_dll_directory = getattr(os, "add_dll_directory", None)
+        if add_dll_directory is None:
+            raise ConfigurationError("The Windows DLL search-path API is unavailable.")
+        self._dll_directory = add_dll_directory(str(runtime.resolve()))
         self.lib = C.CDLL(str(runtime / "llama.dll"))
         self.ggml = C.CDLL(str(runtime / "ggml.dll"))
         self.model: Any = None
