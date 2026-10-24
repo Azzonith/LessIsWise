@@ -1,0 +1,10 @@
+{"id":"known-adverb-example","text":"My application is, unfortunately, not working after version 2.1.","remove":["unfortunately"],"retain":["My application","not working","after version 2.1"]}
+{"id":"indirect-introduction","text":"I just wanted to let you know that the cache is unavailable.","remove":["just wanted to let you know that"],"retain":["cache","unavailable"]}
+{"id":"parenthetical-padding","text":"The build is, to be honest, failing on Windows.","remove":["to be honest"],"retain":["build","failing","on Windows"]}
+{"id":"deadline-negation","text":"The account must not be deleted before Friday.","remove":[],"retain":["account","must not","deleted","before Friday"]}
+{"id":"exception","text":"Restore only failed jobs, unless the owner explicitly approves a full rerun.","remove":[],"retain":["Restore","only failed jobs","unless","owner","explicitly approves","full rerun"]}
+{"id":"identity-and-version","text":"My name is Nóra and my application fails after upgrade 2.1.","remove":[],"retain":["Nóra","my application","fails","after upgrade 2.1"]}
+{"id":"quantities","text":"Exactly 12 invoices failed; the other 800 invoices were not charged twice.","remove":[],"retain":["Exactly 12","failed","other 800","not charged twice"]}
+{"id":"polite-action","text":"Please keep snapshot SNAP-09 until the replica is healthy.","remove":["Please"],"retain":["keep snapshot SNAP-09","until","replica","healthy"]}
+{"id":"contrast-and-quote","text":"The report says \"not affected\", but the service is actually down.","remove":[],"retain":["report says","not affected","but","service","actually down"]}
+{"id":"lead-in","text":"For what it is worth, batch B-14 completed at 09:30 UTC.","remove":["For what it is worth"],"retain":["batch B-14","completed","09:30 UTC"]}

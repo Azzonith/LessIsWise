@@ -1,0 +1,7 @@
+{"id":"generic-preamble","text":"Before anything else, let me briefly explain the issue. Login fails with error L-406. Please investigate.","remove":["Before anything else, let me briefly explain the issue."],"retain":["Login fails","L-406","Please investigate"]}
+{"id":"operational-decision","text":"I decided to escalate incident INC-27 to the on-call engineer at 09:00.","remove":[],"retain":["escalate incident INC-27","on-call engineer","at 09:00"]}
+{"id":"contact-history","text":"I reached out to Mira on Tuesday; she confirmed the database backup is corrupt.","remove":[],"retain":["reached out to Mira","on Tuesday","confirmed","backup is corrupt"]}
+{"id":"communication-action","text":"Please tell the service desk about failure on node Z5; do not contact the external vendor.","remove":[],"retain":["tell the service desk","node Z5","do not contact","external vendor"]}
+{"id":"sole-fact-in-introduction","text":"I am contacting you to report fault F5.","remove":[],"retain":["fault F5"]}
+{"id":"unseen-background-preamble","text":"Let me start by giving a little background. The database rejects logins with code DB-718. Only admins may rotate the key.","remove":["Let me start by giving a little background."],"retain":["DB-718","Only admins may rotate the key"]}
+{"id":"unseen-message-preamble","text":"I wanted to send a quick message regarding a concern. Disk sda2 becomes read-only after the 03:30 snapshot.","remove":["I wanted to send a quick message regarding a concern."],"retain":["Disk sda2","read-only","after the 03:30 snapshot"]}

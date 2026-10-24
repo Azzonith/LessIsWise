@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lesswise"
+version = "0.1.0a1"
+description = "Traceable text pruning using inexpensive decision models."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
+
+[project.optional-dependencies]
+remote = ["httpx>=0.28,<1"]
+local = ["httpx>=0.28,<1"]
+tokens = ["tiktoken>=0.12,<1"]
+
+[project.scripts]
+lesswise = "lesswise.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<1",
+    "pytest>=8.4",
+    "hypothesis>=6.140",
+    "ruff>=0.14",
+    "mypy>=1.18",
+    "build>=1.3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lesswise"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src/lesswise"]
+

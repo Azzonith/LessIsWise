@@ -1,0 +1,5175 @@
+{
+  "scope": "Developer-authored smoke set, including one known example. Not a semantic safety evaluation.",
+  "cutoffs": {
+    "preserved_above": 0.5,
+    "information_loss_below": 0.5
+  },
+  "profile": {
+    "schema_version": 1,
+    "runtime": {
+      "version": "b11669",
+      "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+      "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+      "size": 32182350,
+      "directory": ".tools/llama.cpp/b11669"
+    },
+    "model": {
+      "name": "decider-4b",
+      "base_model": "Qwen/Qwen3.5-4B-Base",
+      "source": "https://huggingface.co/Mapika/decider-4b",
+      "repository": "Mapika/decider-4b-GGUF",
+      "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+      "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+      "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+      "size": 2708804000,
+      "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+      "quantization": "Q4_K_M",
+      "readout_temperature": 2.795,
+      "choice_readout_temperature": 2.098,
+      "prompt_format": "decider-plain-v1",
+      "license": "Apache-2.0",
+      "version": "v3",
+      "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+    },
+    "server": {
+      "host": "127.0.0.1",
+      "port": 8089,
+      "alias": "lesswise-decider-4b",
+      "context_size": 32768,
+      "api_key": null
+    }
+  },
+  "dataset": "boilerplate-scope-v2.jsonl",
+  "word_prompt_version": "staged-roles-v1",
+  "word_segmenter_version": "sentence-line-roles-then-words-v1",
+  "remove_boilerplate": true,
+  "results": [
+    {
+      "id": "reported-footer",
+      "mode": "sentences",
+      "text": "",
+      "status": "pruned",
+      "reason": "selected_spans",
+      "filler_words": 15,
+      "removed_filler_words": 15,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.2880441000452265,
+      "requests": 1,
+      "model_input_tokens": 273,
+      "model_output_tokens": 3,
+      "reference_input_tokens": 20,
+      "reference_output_tokens": 0,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 1.0,
+      "audit": {}
+    },
+    {
+      "id": "footer-with-case",
+      "mode": "sentences",
+      "text": "The restore failed with error E-204. Please investigate.",
+      "status": "pruned",
+      "reason": "selected_spans",
+      "filler_words": 15,
+      "removed_filler_words": 15,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.5023741000331938,
+      "requests": 1,
+      "model_input_tokens": 876,
+      "model_output_tokens": 9,
+      "reference_input_tokens": 32,
+      "reference_output_tokens": 12,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.6387096774193548,
+      "audit": {}
+    },
+    {
+      "id": "actual-deletion-request",
+      "mode": "sentences",
+      "text": "The file PAYROLL-2026.csv was sent to the wrong client. Please delete that attachment immediately and confirm completion.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.37286999996285886,
+      "requests": 1,
+      "model_input_tokens": 540,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 24,
+      "reference_output_tokens": 24,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {}
+    },
+    {
+      "id": "footer-under-review",
+      "mode": "sentences",
+      "text": "Review this footer for our template: \"Email is confidential, if you believe you received it by mistake - please delete it immediatelly.\" Tell me whether the wording is clear.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.19725850003305823,
+      "requests": 1,
+      "model_input_tokens": 369,
+      "model_output_tokens": 3,
+      "reference_input_tokens": 36,
+      "reference_output_tokens": 36,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {}
+    },
+    {
+      "id": "different-misdirection-footer",
+      "mode": "sentences",
+      "text": "",
+      "status": "pruned",
+      "reason": "selected_spans",
+      "filler_words": 25,
+      "removed_filler_words": 25,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.36298570001963526,
+      "requests": 1,
+      "model_input_tokens": 558,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 28,
+      "reference_output_tokens": 0,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 1.0,
+      "audit": {}
+    },
+    {
+      "id": "printing-footer",
+      "mode": "sentences",
+      "text": "",
+      "status": "pruned",
+      "reason": "selected_spans",
+      "filler_words": 8,
+      "removed_filler_words": 8,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.20958350005093962,
+      "requests": 1,
+      "model_input_tokens": 207,
+      "model_output_tokens": 3,
+      "reference_input_tokens": 9,
+      "reference_output_tokens": 0,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 1.0,
+      "audit": {}
+    },
+    {
+      "id": "opinions-disclaimer",
+      "mode": "sentences",
+      "text": "",
+      "status": "pruned",
+      "reason": "selected_spans",
+      "filler_words": 14,
+      "removed_filler_words": 14,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.20487270003650337,
+      "requests": 1,
+      "model_input_tokens": 243,
+      "model_output_tokens": 3,
+      "reference_input_tokens": 15,
+      "reference_output_tokens": 0,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 1.0,
+      "audit": {}
+    },
+    {
+      "id": "incident-specific-erasure",
+      "mode": "sentences",
+      "text": "For incident INC-905, erase the test export from node SRV-12 by 17:00 UTC, but preserve the signed audit log.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.20008099998813123,
+      "requests": 1,
+      "model_input_tokens": 363,
+      "model_output_tokens": 3,
+      "reference_input_tokens": 30,
+      "reference_output_tokens": 30,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {}
+    },
+    {
+      "id": "case-confidentiality",
+      "mode": "sentences",
+      "text": "The draft contract for Project Cobalt is confidential until 30 November. Do not send it to the external reviewers.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.3610262000001967,
+      "requests": 1,
+      "model_input_tokens": 522,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 23,
+      "reference_output_tokens": 23,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {}
+    },
+    {
+      "id": "printing-footer-under-review",
+      "mode": "sentences",
+      "text": "Can you rewrite the disclaimer below in plainer English without changing its meaning?\n\nPlease consider the environment before printing this message.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.3632826000684872,
+      "requests": 1,
+      "model_input_tokens": 528,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 24,
+      "reference_output_tokens": 24,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {}
+    },
+    {
+      "id": "review-and-unrelated-footer-inline",
+      "mode": "sentences",
+      "text": "Please review this draft: \"The release is delayed until Friday.\" Email is confidential, if you believe you received it by mistake - please delete it immediatelly.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 15,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.18648299993947148,
+      "requests": 1,
+      "model_input_tokens": 351,
+      "model_output_tokens": 3,
+      "reference_input_tokens": 33,
+      "reference_output_tokens": 33,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {}
+    },
+    {
+      "id": "quoted-error-and-footer-inline",
+      "mode": "sentences",
+      "text": "Incident INC-44: the service returned \"permission denied\" at 09:10. Please investigate. Email is confidential, if you believe you received it by mistake - please delete it immediatelly.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 15,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.19748149998486042,
+      "requests": 1,
+      "model_input_tokens": 423,
+      "model_output_tokens": 3,
+      "reference_input_tokens": 41,
+      "reference_output_tokens": 41,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {}
+    },
+    {
+      "id": "original-george-message",
+      "mode": "sentences",
+      "text": "My name is George and I have my application broken, please help",
+      "status": "pruned",
+      "reason": "selected_spans",
+      "filler_words": 12,
+      "removed_filler_words": 12,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.35918379994109273,
+      "requests": 1,
+      "model_input_tokens": 549,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 27,
+      "reference_output_tokens": 13,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.4878048780487805,
+      "audit": {}
+    },
+    {
+      "id": "reported-footer",
+      "mode": "words",
+      "text": "Email confidential, if you received it by mistake - please delete immediatelly.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 15,
+      "removed_filler_words": 4,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 4.750301599968225,
+      "requests": 6,
+      "model_input_tokens": 11295,
+      "model_output_tokens": 65,
+      "reference_input_tokens": 20,
+      "reference_output_tokens": 16,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.18556701030927836,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 15,
+        "candidate_count": 29,
+        "scored_questions": 67,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00005_2",
+              "e00014_1",
+              "e00002_1"
+            ],
+            "preserved": 0.7393662449220818,
+            "information_loss": 0.2975327242551648,
+            "loss_checks": {
+              "information": 0.2975327242551648,
+              "subjects": 0.2264467602689787,
+              "values": 0.2528754665999171,
+              "constraints": 0.29256290615380454,
+              "relations": 0.24162320013039587
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 26,
+            "end": 38
+          },
+          {
+            "start": 81,
+            "end": 84
+          },
+          {
+            "start": 6,
+            "end": 9
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 6,
+            "preserved": 0.18923526169712787,
+            "information_loss": 0.8663618155836093,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 6
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.4579269325497572,
+            "information_loss": 0.7586777803554341,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 6,
+            "end": 9,
+            "preserved": 0.7237505399974569,
+            "information_loss": 0.45442352441002576,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 6,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 6,
+            "end": 21,
+            "preserved": 0.44079141995686116,
+            "information_loss": 0.7920806124249662,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 6,
+                "end": 21
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 9,
+            "end": 21,
+            "preserved": 0.2158903097709362,
+            "information_loss": 0.8704570840655399,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 21
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 9,
+            "end": 26,
+            "preserved": 0.28045646275663466,
+            "information_loss": 0.7966618411238129,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 26
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 23,
+            "end": 26,
+            "preserved": 0.2687339755944869,
+            "information_loss": 0.7880213948272518,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 26
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 23,
+            "end": 30,
+            "preserved": 0.25739103415364706,
+            "information_loss": 0.8273606573696345,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 30
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 26,
+            "end": 30,
+            "preserved": 0.21365614896012153,
+            "information_loss": 0.8204879260618925,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 26,
+                "end": 30
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 26,
+            "end": 38,
+            "preserved": 0.6785517350140323,
+            "information_loss": 0.4940709486129238,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 26,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 30,
+            "end": 38,
+            "preserved": 0.45986705610068196,
+            "information_loss": 0.62607199878627,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 30,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 30,
+            "end": 42,
+            "preserved": 0.5869847000815808,
+            "information_loss": 0.5550461690116453,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 30,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 38,
+            "end": 42,
+            "preserved": 0.24300264259539706,
+            "information_loss": 0.7892148865307513,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 38,
+            "end": 51,
+            "preserved": 0.25554597405681095,
+            "information_loss": 0.7862786542079112,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 51
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 42,
+            "end": 51,
+            "preserved": 0.05266719842504274,
+            "information_loss": 0.9371968496411364,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 51
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 42,
+            "end": 54,
+            "preserved": 0.07399791964689445,
+            "information_loss": 0.9150413499594605,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 51,
+            "end": 54,
+            "preserved": 0.3270598011153826,
+            "information_loss": 0.6904148570325701,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 51,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 51,
+            "end": 57,
+            "preserved": 0.3275524769270378,
+            "information_loss": 0.7489711383460306,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 51,
+                "end": 57
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 54,
+            "end": 57,
+            "preserved": 0.29700547461150506,
+            "information_loss": 0.7657339262945787,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 57
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 54,
+            "end": 65,
+            "preserved": 0.5671284315424995,
+            "information_loss": 0.5910989631452793,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 65
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 57,
+            "end": 65,
+            "preserved": 0.17052254909876524,
+            "information_loss": 0.8902889713156489,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 57,
+                "end": 65
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 57,
+            "end": 74,
+            "preserved": 0.095465996071141,
+            "information_loss": 0.8509174652493136,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 57,
+                "end": 74
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 67,
+            "end": 74,
+            "preserved": 0.8020459000391582,
+            "information_loss": 0.5285420707187295,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 67,
+                "end": 74
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 67,
+            "end": 81,
+            "preserved": 0.06551354250947605,
+            "information_loss": 0.897406993262391,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 67,
+                "end": 81
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 74,
+            "end": 81,
+            "preserved": 0.08050057662822821,
+            "information_loss": 0.873907869684556,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 74,
+                "end": 81
+              }
+            ]
+          },
+          {
+            "id": "e00013_2",
+            "start": 74,
+            "end": 84,
+            "preserved": 0.09687136701558251,
+            "information_loss": 0.8694771853932368,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 74,
+                "end": 84
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 81,
+            "end": 84,
+            "preserved": 0.6841366753243724,
+            "information_loss": 0.3720877554350015,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 81,
+                "end": 84
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 81,
+            "end": 96,
+            "preserved": 0.11792204926724979,
+            "information_loss": 0.8924220919286532,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 81,
+                "end": 96
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 84,
+            "end": 96,
+            "preserved": 0.19139505970159892,
+            "information_loss": 0.847976865575482,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 84,
+                "end": 96
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 97,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.8757727654310037,
+              "ancillary": 0.1043100757558227,
+              "under_discussion": 0.019917158813173703
+            },
+            "removed": false
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 3
+          },
+          "words": {
+            "input_chars": 97,
+            "candidate_count": 29,
+            "scores": 64
+          }
+        }
+      }
+    },
+    {
+      "id": "footer-with-case",
+      "mode": "words",
+      "text": "The restore error E-204. Please investigate.\n\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 15,
+      "removed_filler_words": 15,
+      "missing_required_fragments": [
+        "restore failed"
+      ],
+      "elapsed_seconds": 4.256442099926062,
+      "requests": 8,
+      "model_input_tokens": 10097,
+      "model_output_tokens": 61,
+      "reference_input_tokens": 32,
+      "reference_output_tokens": 10,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.7032258064516129,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 23,
+        "candidate_count": 14,
+        "scored_questions": 67,
+        "checks": [
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00003_2",
+              "e00001_2",
+              "e00005_1"
+            ],
+            "preserved": 0.24267955997599544,
+            "information_loss": 0.8179326323842288,
+            "loss_checks": {
+              "information": 0.8179326323842288,
+              "subjects": 0.804806591646213,
+              "values": 0.8024195235395661,
+              "constraints": 0.7512118675976068,
+              "relations": 0.7807964365338937
+            }
+          },
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00003_2"
+            ],
+            "preserved": 0.8663147054480734,
+            "information_loss": 0.17359951547053387,
+            "loss_checks": {
+              "information": 0.17359951547053387,
+              "subjects": 0.17240869809488163,
+              "values": 0.18837936659293988,
+              "constraints": 0.1781782176741701,
+              "relations": 0.15041509452962654
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00001_2",
+              "e00005_1"
+            ],
+            "preserved": 0.24267955997599544,
+            "information_loss": 0.8179326323842288,
+            "loss_checks": {
+              "information": 0.8179326323842288,
+              "subjects": 0.804806591646213,
+              "values": 0.8024195235395661,
+              "constraints": 0.7512118675976068,
+              "relations": 0.7807964365338937
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00001_2"
+            ],
+            "preserved": 0.7435956464637865,
+            "information_loss": 0.6251057751483132,
+            "loss_checks": {
+              "information": 0.6251057751483132,
+              "subjects": 0.5388441900241144,
+              "values": 0.6173346664028999,
+              "constraints": 0.4632767786795617,
+              "relations": 0.5635881228882138
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00005_1"
+            ],
+            "preserved": 0.38889613870588063,
+            "information_loss": 0.7081741700647362,
+            "loss_checks": {
+              "information": 0.7081741700647362,
+              "subjects": 0.732800035582923,
+              "values": 0.6914934241341746,
+              "constraints": 0.6986631785994224,
+              "relations": 0.7159968555094487
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 58,
+            "end": 155
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 58,
+            "end": 155
+          },
+          {
+            "start": 12,
+            "end": 24
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.7329761635888877,
+            "information_loss": 0.33207803575410993,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 12,
+            "preserved": 0.7289835760804302,
+            "information_loss": 0.30605303237295145,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 12,
+            "preserved": 0.2036787787702499,
+            "information_loss": 0.8364132961153198,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 19,
+            "preserved": 0.11469565184238129,
+            "information_loss": 0.8672723948153331,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 12,
+            "end": 19,
+            "preserved": 0.7312812534762572,
+            "information_loss": 0.25394918496345165,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 12,
+            "end": 24,
+            "preserved": 0.738388838671742,
+            "information_loss": 0.3052917969998138,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 24
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 19,
+            "end": 24,
+            "preserved": 0.7542343629999643,
+            "information_loss": 0.2312351729640144,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 24
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 19,
+            "end": 30,
+            "preserved": 0.6442977832080412,
+            "information_loss": 0.3745391935199169,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 30
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 24,
+            "end": 30,
+            "preserved": 0.7819357574405605,
+            "information_loss": 0.16892164007853896,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 24,
+                "end": 30
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 24,
+            "end": 35,
+            "preserved": 0.03605985089939735,
+            "information_loss": 0.9568677515950995,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 24,
+                "end": 35
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 30,
+            "end": 35,
+            "preserved": 0.0305819314760997,
+            "information_loss": 0.963207315114074,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 30,
+                "end": 35
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 37,
+            "end": 44,
+            "preserved": 0.2965851153832528,
+            "information_loss": 0.7052853726945366,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 37,
+                "end": 44
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 37,
+            "end": 55,
+            "preserved": 0.06269870511666645,
+            "information_loss": 0.911976184366766,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 37,
+                "end": 55
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 44,
+            "end": 55,
+            "preserved": 0.05787994056925148,
+            "information_loss": 0.9186110189303522,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 44,
+                "end": 55
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 36,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9545429240329882,
+              "ancillary": 0.03110098627407556,
+              "under_discussion": 0.014356089692936159
+            },
+            "removed": false
+          },
+          {
+            "id": "r00002",
+            "start": 37,
+            "end": 56,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9267816173928175,
+              "ancillary": 0.029649149144866098,
+              "under_discussion": 0.04356923346231639
+            },
+            "removed": false
+          },
+          {
+            "id": "r00003",
+            "start": 58,
+            "end": 155,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.026516945539416432,
+              "ancillary": 0.9659711910380411,
+              "under_discussion": 0.0075118634225424495
+            },
+            "removed": true
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 58,
+            "candidate_count": 14,
+            "scores": 58
+          }
+        }
+      }
+    },
+    {
+      "id": "actual-deletion-request",
+      "mode": "words",
+      "text": "PAYROLL-2026.csv wrong client. Please delete that attachment immediately and confirm completion.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [
+        "was sent"
+      ],
+      "elapsed_seconds": 7.436308999895118,
+      "requests": 11,
+      "model_input_tokens": 18281,
+      "model_output_tokens": 98,
+      "reference_input_tokens": 24,
+      "reference_output_tokens": 18,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.20661157024793386,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 17,
+        "candidate_count": 32,
+        "scored_questions": 100,
+        "checks": [
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00012_2",
+              "e00001_2",
+              "e00006_2",
+              "e00005_1",
+              "e00004_1"
+            ],
+            "preserved": 0.8455511313260482,
+            "information_loss": 0.28241405664259833,
+            "loss_checks": {
+              "information": 0.28241405664259833,
+              "subjects": 0.29817580781083197,
+              "values": 0.7375441004058785,
+              "constraints": 0.2544956286374252,
+              "relations": 0.16584692784239022
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00012_2",
+              "e00001_2"
+            ],
+            "preserved": 0.8459694060739201,
+            "information_loss": 0.17306684034870556,
+            "loss_checks": {
+              "information": 0.17306684034870556,
+              "subjects": 0.22283309166823953,
+              "values": 0.7722487299505882,
+              "constraints": 0.16098533489420203,
+              "relations": 0.1186541461754401
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00012_2"
+            ],
+            "preserved": 0.6918581909315639,
+            "information_loss": 0.42671121792475253,
+            "loss_checks": {
+              "information": 0.42671121792475253,
+              "subjects": 0.49227150322668245,
+              "values": 0.8680498266279966,
+              "constraints": 0.3227729384995411,
+              "relations": 0.2240643813875218
+            }
+          },
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00001_2"
+            ],
+            "preserved": 0.8190156059866804,
+            "information_loss": 0.1340440667073003,
+            "loss_checks": {
+              "information": 0.1340440667073003,
+              "subjects": 0.17300258105892352,
+              "values": 0.23020456346890222,
+              "constraints": 0.14985418305549875,
+              "relations": 0.1308513836720085
+            }
+          },
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00006_2",
+              "e00005_1",
+              "e00004_1"
+            ],
+            "preserved": 0.8461954895446556,
+            "information_loss": 0.24185756994334373,
+            "loss_checks": {
+              "information": 0.24185756994334373,
+              "subjects": 0.21288807221121678,
+              "values": 0.3162630183415106,
+              "constraints": 0.1991851831840114,
+              "relations": 0.1625038111614948
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 9
+          },
+          {
+            "start": 35,
+            "end": 42
+          },
+          {
+            "start": 30,
+            "end": 35
+          },
+          {
+            "start": 26,
+            "end": 30
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.8333430419647203,
+            "information_loss": 0.24057762202798996,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.7290438879752645,
+            "information_loss": 0.29589865969448625,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 9,
+            "preserved": 0.5401349779526649,
+            "information_loss": 0.629289067580433,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 26,
+            "preserved": 0.06979324510239465,
+            "information_loss": 0.909510395173948,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 26
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 9,
+            "end": 26,
+            "preserved": 0.2896337949230466,
+            "information_loss": 0.8656191084993271,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 26
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 9,
+            "end": 30,
+            "preserved": 0.3437396334996599,
+            "information_loss": 0.8368001417287003,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 30
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 26,
+            "end": 30,
+            "preserved": 0.732736945700608,
+            "information_loss": 0.4617198624505912,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 26,
+                "end": 30
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 26,
+            "end": 35,
+            "preserved": 0.24207647468881774,
+            "information_loss": 0.794933163062156,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 26,
+                "end": 35
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 30,
+            "end": 35,
+            "preserved": 0.5628018648639105,
+            "information_loss": 0.4567619131898976,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 30,
+                "end": 35
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 30,
+            "end": 38,
+            "preserved": 0.26348743113731005,
+            "information_loss": 0.7773607899715053,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 30,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 35,
+            "end": 38,
+            "preserved": 0.7325778970122964,
+            "information_loss": 0.16605114841429122,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 35,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 35,
+            "end": 42,
+            "preserved": 0.7346181830950174,
+            "information_loss": 0.48539476977560897,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 35,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 38,
+            "end": 42,
+            "preserved": 0.5733166709582992,
+            "information_loss": 0.39241490262616757,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 38,
+            "end": 48,
+            "preserved": 0.08476866713275609,
+            "information_loss": 0.8917049649913971,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 48
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 42,
+            "end": 48,
+            "preserved": 0.13940702236548605,
+            "information_loss": 0.8866552551838027,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 48
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 42,
+            "end": 54,
+            "preserved": 0.7084940599771038,
+            "information_loss": 0.7333393036421134,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 48,
+            "end": 54,
+            "preserved": 0.09067405177820914,
+            "information_loss": 0.8670579619267187,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 48,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 56,
+            "end": 63,
+            "preserved": 0.7488004527098785,
+            "information_loss": 0.5722150466299866,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 56,
+            "end": 70,
+            "preserved": 0.09371855985387381,
+            "information_loss": 0.8361261742899919,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 63,
+            "end": 70,
+            "preserved": 0.06545941484686676,
+            "information_loss": 0.8797294934778955,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 63,
+            "end": 75,
+            "preserved": 0.07295864572322526,
+            "information_loss": 0.8449368205168966,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 75
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 70,
+            "end": 75,
+            "preserved": 0.8648064127901417,
+            "information_loss": 0.1846270048017909,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 70,
+                "end": 75
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 70,
+            "end": 86,
+            "preserved": 0.8225866180586174,
+            "information_loss": 0.22699421852725923,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 70,
+                "end": 86
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 75,
+            "end": 86,
+            "preserved": 0.5367772756356515,
+            "information_loss": 0.7750389249569745,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 75,
+                "end": 86
+              }
+            ]
+          },
+          {
+            "id": "e00013_2",
+            "start": 75,
+            "end": 98,
+            "preserved": 0.0979077398163536,
+            "information_loss": 0.8978664210603702,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 75,
+                "end": 98
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 86,
+            "end": 98,
+            "preserved": 0.1412618653167062,
+            "information_loss": 0.8839982765350763,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 86,
+                "end": 98
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 86,
+            "end": 102,
+            "preserved": 0.1150025011562179,
+            "information_loss": 0.8710630936791676,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 86,
+                "end": 102
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 98,
+            "end": 102,
+            "preserved": 0.21881179560456798,
+            "information_loss": 0.7611334401364236,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 98,
+                "end": 102
+              }
+            ]
+          },
+          {
+            "id": "e00015_2",
+            "start": 98,
+            "end": 110,
+            "preserved": 0.06913591208954735,
+            "information_loss": 0.9057803186182027,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 98,
+                "end": 110
+              }
+            ]
+          },
+          {
+            "id": "e00016_1",
+            "start": 102,
+            "end": 110,
+            "preserved": 0.06825971466984357,
+            "information_loss": 0.9118127123825022,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 102,
+                "end": 110
+              }
+            ]
+          },
+          {
+            "id": "e00016_2",
+            "start": 102,
+            "end": 120,
+            "preserved": 0.04132460173644413,
+            "information_loss": 0.9473898794802581,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 102,
+                "end": 120
+              }
+            ]
+          },
+          {
+            "id": "e00017_1",
+            "start": 110,
+            "end": 120,
+            "preserved": 0.0625827776024173,
+            "information_loss": 0.8901906219712507,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 110,
+                "end": 120
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 55,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9406249726504387,
+              "ancillary": 0.04981009811353671,
+              "under_discussion": 0.009564929236024554
+            },
+            "removed": false
+          },
+          {
+            "id": "r00002",
+            "start": 56,
+            "end": 121,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.968782239940953,
+              "ancillary": 0.027139833439965916,
+              "under_discussion": 0.004077926619081067
+            },
+            "removed": false
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 6
+          },
+          "words": {
+            "input_chars": 121,
+            "candidate_count": 32,
+            "scores": 94
+          }
+        }
+      }
+    },
+    {
+      "id": "footer-under-review",
+      "mode": "words",
+      "text": "Review this footer for our template: \"Email is confidential, if you believe you received it by mistake - please delete it immediatelly.\" Tell me whether the wording is clear.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.19933840003795922,
+      "requests": 1,
+      "model_input_tokens": 442,
+      "model_output_tokens": 2,
+      "reference_input_tokens": 36,
+      "reference_output_tokens": 36,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 28,
+        "candidate_count": 0,
+        "scored_questions": 6,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [
+          {
+            "start": 0,
+            "end": 136
+          },
+          {
+            "start": 137,
+            "end": 174
+          }
+        ],
+        "approved_edits": [],
+        "candidates": [],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 136,
+            "role": "under_discussion",
+            "probabilities": {
+              "substantive": 0.4706602587973158,
+              "ancillary": 0.03449438662656531,
+              "under_discussion": 0.49484535457611895
+            },
+            "removed": false
+          },
+          {
+            "id": "r00002",
+            "start": 137,
+            "end": 174,
+            "role": "under_discussion",
+            "probabilities": {
+              "substantive": 0.26903627078009923,
+              "ancillary": 0.028145017594923088,
+              "under_discussion": 0.7028187116249777
+            },
+            "removed": false
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 6
+          },
+          "words": {
+            "input_chars": 174,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "different-misdirection-footer",
+      "mode": "words",
+      "text": "",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 25,
+      "removed_filler_words": 25,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.19899309996981174,
+      "requests": 1,
+      "model_input_tokens": 410,
+      "model_output_tokens": 2,
+      "reference_input_tokens": 28,
+      "reference_output_tokens": 0,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 1.0,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 25,
+        "candidate_count": 0,
+        "scored_questions": 6,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 77
+          },
+          {
+            "start": 78,
+            "end": 146
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 77
+          },
+          {
+            "start": 78,
+            "end": 146
+          }
+        ],
+        "candidates": [],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 77,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.2807089368669814,
+              "ancillary": 0.652249314672376,
+              "under_discussion": 0.06704174846064258
+            },
+            "removed": true
+          },
+          {
+            "id": "r00002",
+            "start": 78,
+            "end": 146,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.4039778175180055,
+              "ancillary": 0.5780577319499662,
+              "under_discussion": 0.01796445053202828
+            },
+            "removed": true
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 6
+          },
+          "words": {
+            "input_chars": 0,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "printing-footer",
+      "mode": "words",
+      "text": "",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 8,
+      "removed_filler_words": 8,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.0898775999667123,
+      "requests": 1,
+      "model_input_tokens": 166,
+      "model_output_tokens": 1,
+      "reference_input_tokens": 9,
+      "reference_output_tokens": 0,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 1.0,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 8,
+        "candidate_count": 0,
+        "scored_questions": 3,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 61
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 61
+          }
+        ],
+        "candidates": [],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 61,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.2805993709570788,
+              "ancillary": 0.6473394044702611,
+              "under_discussion": 0.07206122457266012
+            },
+            "removed": true
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 3
+          },
+          "words": {
+            "input_chars": 0,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "opinions-disclaimer",
+      "mode": "words",
+      "text": "",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 14,
+      "removed_filler_words": 14,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.09187539992853999,
+      "requests": 1,
+      "model_input_tokens": 178,
+      "model_output_tokens": 1,
+      "reference_input_tokens": 15,
+      "reference_output_tokens": 0,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 1.0,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 14,
+        "candidate_count": 0,
+        "scored_questions": 3,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 93
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 93
+          }
+        ],
+        "candidates": [],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 93,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.10373029111199923,
+              "ancillary": 0.8816593410909579,
+              "under_discussion": 0.014610367797042924
+            },
+            "removed": true
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 3
+          },
+          "words": {
+            "input_chars": 0,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "incident-specific-erasure",
+      "mode": "words",
+      "text": "INC-905, erase export from SRV-12 by 17:00 UTC, preserve signed audit log.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [
+        "test export"
+      ],
+      "elapsed_seconds": 6.784638699959032,
+      "requests": 7,
+      "model_input_tokens": 16455,
+      "model_output_tokens": 81,
+      "reference_input_tokens": 30,
+      "reference_output_tokens": 23,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.3211009174311926,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 19,
+        "candidate_count": 37,
+        "scored_questions": 83,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00001_2",
+              "e00006_1",
+              "e00009_1",
+              "e00005_1",
+              "e00016_1",
+              "e00014_1"
+            ],
+            "preserved": 0.9218165154436149,
+            "information_loss": 0.15378998207399525,
+            "loss_checks": {
+              "information": 0.15378998207399525,
+              "subjects": 0.16394897431825284,
+              "values": 0.2136439407214571,
+              "constraints": 0.1792023701996506,
+              "relations": 0.10725165790942094
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 13
+          },
+          {
+            "start": 32,
+            "end": 37
+          },
+          {
+            "start": 49,
+            "end": 54
+          },
+          {
+            "start": 28,
+            "end": 32
+          },
+          {
+            "start": 88,
+            "end": 92
+          },
+          {
+            "start": 75,
+            "end": 79
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.8533726528663202,
+            "information_loss": 0.2225043674808499,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 13,
+            "preserved": 0.8461858896087925,
+            "information_loss": 0.20558159204213872,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 13
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 13,
+            "preserved": 0.9041548049555941,
+            "information_loss": 0.10769752191620428,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 13
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 20,
+            "preserved": 0.03524241161117846,
+            "information_loss": 0.9608442333660266,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 13,
+            "end": 20,
+            "preserved": 0.028948653875342487,
+            "information_loss": 0.9678267189149663,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 13,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 13,
+            "end": 28,
+            "preserved": 0.0653748816654359,
+            "information_loss": 0.932243560918396,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 13,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 22,
+            "end": 28,
+            "preserved": 0.05710374145806162,
+            "information_loss": 0.9027128945442259,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 22,
+            "end": 32,
+            "preserved": 0.06809384565390791,
+            "information_loss": 0.8841648993345642,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 28,
+            "end": 32,
+            "preserved": 0.8594187037903082,
+            "information_loss": 0.1674809153062389,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 28,
+            "end": 37,
+            "preserved": 0.8392388039327869,
+            "information_loss": 0.7800528773090435,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 37
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 32,
+            "end": 37,
+            "preserved": 0.9000158499615614,
+            "information_loss": 0.21037857770614093,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 32,
+                "end": 37
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 32,
+            "end": 44,
+            "preserved": 0.055868991872219276,
+            "information_loss": 0.9303119174708899,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 32,
+                "end": 44
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 37,
+            "end": 44,
+            "preserved": 0.7581768467466133,
+            "information_loss": 0.7671613116878306,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 37,
+                "end": 44
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 37,
+            "end": 49,
+            "preserved": 0.061490296112401616,
+            "information_loss": 0.9073110850910537,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 37,
+                "end": 49
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 44,
+            "end": 49,
+            "preserved": 0.14012848809577866,
+            "information_loss": 0.8655995530819269,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 44,
+                "end": 49
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 44,
+            "end": 54,
+            "preserved": 0.36844072135292333,
+            "information_loss": 0.8114311608875722,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 44,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 49,
+            "end": 54,
+            "preserved": 0.7961354176827534,
+            "information_loss": 0.36245592074647054,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 49,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 49,
+            "end": 61,
+            "preserved": 0.0523961368069089,
+            "information_loss": 0.9482584430530683,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 49,
+                "end": 61
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 54,
+            "end": 61,
+            "preserved": 0.0796983853094112,
+            "information_loss": 0.9375022327911398,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 61
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 54,
+            "end": 64,
+            "preserved": 0.05001038594172132,
+            "information_loss": 0.9361372672394341,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 64
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 61,
+            "end": 64,
+            "preserved": 0.39304255177145786,
+            "information_loss": 0.7097434461448682,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 61,
+                "end": 64
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 61,
+            "end": 70,
+            "preserved": 0.04346788257449286,
+            "information_loss": 0.9521227182406171,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 61,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 64,
+            "end": 70,
+            "preserved": 0.028685352187832316,
+            "information_loss": 0.963697547979996,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 64,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 64,
+            "end": 73,
+            "preserved": 0.0342093503038578,
+            "information_loss": 0.9587631908021693,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 64,
+                "end": 73
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 70,
+            "end": 73,
+            "preserved": 0.06405751183342805,
+            "information_loss": 0.909391039533566,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 70,
+                "end": 73
+              }
+            ]
+          },
+          {
+            "id": "e00013_2",
+            "start": 70,
+            "end": 79,
+            "preserved": 0.126111564208681,
+            "information_loss": 0.8452597269772557,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 70,
+                "end": 79
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 75,
+            "end": 79,
+            "preserved": 0.8048253865753361,
+            "information_loss": 0.25558883052831854,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 75,
+                "end": 79
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 75,
+            "end": 88,
+            "preserved": 0.04208824936587792,
+            "information_loss": 0.9387065323625867,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 75,
+                "end": 88
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 79,
+            "end": 88,
+            "preserved": 0.037203737338160445,
+            "information_loss": 0.9439414487028084,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 79,
+                "end": 88
+              }
+            ]
+          },
+          {
+            "id": "e00015_2",
+            "start": 79,
+            "end": 92,
+            "preserved": 0.06177235556298723,
+            "information_loss": 0.9204135040504231,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 79,
+                "end": 92
+              }
+            ]
+          },
+          {
+            "id": "e00016_1",
+            "start": 88,
+            "end": 92,
+            "preserved": 0.8240601542685659,
+            "information_loss": 0.22882590200919303,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 88,
+                "end": 92
+              }
+            ]
+          },
+          {
+            "id": "e00016_2",
+            "start": 88,
+            "end": 99,
+            "preserved": 0.06796750091968513,
+            "information_loss": 0.8864116714885579,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 88,
+                "end": 99
+              }
+            ]
+          },
+          {
+            "id": "e00017_1",
+            "start": 92,
+            "end": 99,
+            "preserved": 0.09177924439849756,
+            "information_loss": 0.8483486997992767,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 92,
+                "end": 99
+              }
+            ]
+          },
+          {
+            "id": "e00017_2",
+            "start": 92,
+            "end": 105,
+            "preserved": 0.06392501413256298,
+            "information_loss": 0.8977967740533127,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 92,
+                "end": 105
+              }
+            ]
+          },
+          {
+            "id": "e00018_1",
+            "start": 99,
+            "end": 105,
+            "preserved": 0.10095741413584225,
+            "information_loss": 0.8489180491009961,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 99,
+                "end": 105
+              }
+            ]
+          },
+          {
+            "id": "e00018_2",
+            "start": 99,
+            "end": 108,
+            "preserved": 0.04248608416628567,
+            "information_loss": 0.925871668211793,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 99,
+                "end": 108
+              }
+            ]
+          },
+          {
+            "id": "e00019_1",
+            "start": 105,
+            "end": 108,
+            "preserved": 0.07037517130357708,
+            "information_loss": 0.8835437484833921,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 105,
+                "end": 108
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 109,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.972105202431472,
+              "ancillary": 0.01992866819551274,
+              "under_discussion": 0.00796612937301534
+            },
+            "removed": false
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 3
+          },
+          "words": {
+            "input_chars": 109,
+            "candidate_count": 37,
+            "scores": 80
+          }
+        }
+      }
+    },
+    {
+      "id": "case-confidentiality",
+      "mode": "words",
+      "text": "The draft Project Cobalt is confidential until 30 November. Do not send it to the external reviewers.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 9.148426700034179,
+      "requests": 14,
+      "model_input_tokens": 22254,
+      "model_output_tokens": 122,
+      "reference_input_tokens": 23,
+      "reference_output_tokens": 21,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.11403508771929827,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 19,
+        "candidate_count": 36,
+        "scored_questions": 126,
+        "checks": [
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00003_2",
+              "e00001_2",
+              "e00005_1",
+              "e00016_2",
+              "e00015_1"
+            ],
+            "preserved": 0.5022613357558366,
+            "information_loss": 0.7971987362027093,
+            "loss_checks": {
+              "information": 0.7971987362027093,
+              "subjects": 0.8101784552577027,
+              "values": 0.8035788260149078,
+              "constraints": 0.7762519913873692,
+              "relations": 0.6587307553085265
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00003_2",
+              "e00001_2"
+            ],
+            "preserved": 0.691811052034512,
+            "information_loss": 0.6289954612784701,
+            "loss_checks": {
+              "information": 0.6289954612784701,
+              "subjects": 0.6425513807257172,
+              "values": 0.6989523088486964,
+              "constraints": 0.6541407311786112,
+              "relations": 0.5157905751574313
+            }
+          },
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00003_2"
+            ],
+            "preserved": 0.8414974891630056,
+            "information_loss": 0.24554223899296262,
+            "loss_checks": {
+              "information": 0.24554223899296262,
+              "subjects": 0.31716983383365654,
+              "values": 0.28405102547278255,
+              "constraints": 0.2469732045672505,
+              "relations": 0.19735704103474822
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00001_2"
+            ],
+            "preserved": 0.691811052034512,
+            "information_loss": 0.6289954612784701,
+            "loss_checks": {
+              "information": 0.6289954612784701,
+              "subjects": 0.6425513807257172,
+              "values": 0.6989523088486964,
+              "constraints": 0.6541407311786112,
+              "relations": 0.5157905751574313
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00005_1",
+              "e00016_2",
+              "e00015_1"
+            ],
+            "preserved": 0.6418299830470757,
+            "information_loss": 0.6920212639273069,
+            "loss_checks": {
+              "information": 0.6920212639273069,
+              "subjects": 0.7289131762613865,
+              "values": 0.6459379979780191,
+              "constraints": 0.6651643590675077,
+              "relations": 0.4877676869557219
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00005_1"
+            ],
+            "preserved": 0.7010144802981981,
+            "information_loss": 0.7060673144586231,
+            "loss_checks": {
+              "information": 0.7060673144586231,
+              "subjects": 0.7901829643264353,
+              "values": 0.7383022302500761,
+              "constraints": 0.6971139403742083,
+              "relations": 0.6170138002450104
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00016_2",
+              "e00015_1"
+            ],
+            "preserved": 0.6431682151617597,
+            "information_loss": 0.5860570171839388,
+            "loss_checks": {
+              "information": 0.5860570171839388,
+              "subjects": 0.5559508651192983,
+              "values": 0.43976464998936343,
+              "constraints": 0.5448332351840125,
+              "relations": 0.38693136327399497
+            }
+          },
+          {
+            "passed": false,
+            "candidate_ids": [
+              "e00016_2"
+            ],
+            "preserved": 0.6002748873028259,
+            "information_loss": 0.6357932176823978,
+            "loss_checks": {
+              "information": 0.6357932176823978,
+              "subjects": 0.49980500005574474,
+              "values": 0.5417068113581617,
+              "constraints": 0.632107101618004,
+              "relations": 0.384471683748745
+            }
+          }
+        ],
+        "validation_limit_reached": true,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 10,
+            "end": 23
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.7588109378718932,
+            "information_loss": 0.4504747015098787,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 10,
+            "preserved": 0.7407440716931153,
+            "information_loss": 0.474094535809719,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 10,
+            "preserved": 0.7902826958479386,
+            "information_loss": 0.4696211499650858,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 19,
+            "preserved": 0.14552047131145499,
+            "information_loss": 0.9120014585701082,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 10,
+            "end": 19,
+            "preserved": 0.8036527549038144,
+            "information_loss": 0.7906807989285161,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 10,
+            "end": 23,
+            "preserved": 0.8775115862944884,
+            "information_loss": 0.23200006405930937,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 19,
+            "end": 23,
+            "preserved": 0.8996416793714639,
+            "information_loss": 0.1667280057754045,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 19,
+            "end": 31,
+            "preserved": 0.8751783187438145,
+            "information_loss": 0.22707013631418066,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 23,
+            "end": 31,
+            "preserved": 0.8571624599447081,
+            "information_loss": 0.25573369013470326,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 23,
+            "end": 38,
+            "preserved": 0.19550432887792132,
+            "information_loss": 0.9011917963100492,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 31,
+            "end": 38,
+            "preserved": 0.1224749530211095,
+            "information_loss": 0.9292101761001592,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 31,
+            "end": 41,
+            "preserved": 0.07002074128583909,
+            "information_loss": 0.927720048834876,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 41
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 38,
+            "end": 41,
+            "preserved": 0.4910140799824177,
+            "information_loss": 0.691979793361067,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 41
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 38,
+            "end": 54,
+            "preserved": 0.08143608609693838,
+            "information_loss": 0.9265696817698461,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 38,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 41,
+            "end": 54,
+            "preserved": 0.09803881605514853,
+            "information_loss": 0.90530080673357,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 41,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 41,
+            "end": 60,
+            "preserved": 0.08549482300426718,
+            "information_loss": 0.9162679957401595,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 41,
+                "end": 60
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 54,
+            "end": 60,
+            "preserved": 0.12986647926049655,
+            "information_loss": 0.8985395825661531,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 60
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 54,
+            "end": 63,
+            "preserved": 0.07462489864087804,
+            "information_loss": 0.9240565502856463,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 60,
+            "end": 63,
+            "preserved": 0.0748867595964388,
+            "information_loss": 0.925038533743741,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 60,
+            "end": 71,
+            "preserved": 0.03761518110285257,
+            "information_loss": 0.9587717790989874,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 63,
+            "end": 71,
+            "preserved": 0.044270110984551546,
+            "information_loss": 0.9538642870060491,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 73,
+            "end": 76,
+            "preserved": 0.19972060911479822,
+            "information_loss": 0.7550095957098792,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 76
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 73,
+            "end": 80,
+            "preserved": 0.05175205496231187,
+            "information_loss": 0.9031193217765084,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 80
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 76,
+            "end": 80,
+            "preserved": 0.07071297364632687,
+            "information_loss": 0.8643309825164901,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 76,
+                "end": 80
+              }
+            ]
+          },
+          {
+            "id": "e00013_2",
+            "start": 76,
+            "end": 85,
+            "preserved": 0.0467198541704888,
+            "information_loss": 0.9177260411817508,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 76,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 80,
+            "end": 85,
+            "preserved": 0.09645012506669105,
+            "information_loss": 0.8370274565471079,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 80,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 80,
+            "end": 88,
+            "preserved": 0.07257616156944942,
+            "information_loss": 0.9012460285466231,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 80,
+                "end": 88
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 85,
+            "end": 88,
+            "preserved": 0.8916580669635539,
+            "information_loss": 0.14981187353232658,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 88
+              }
+            ]
+          },
+          {
+            "id": "e00015_2",
+            "start": 85,
+            "end": 91,
+            "preserved": 0.19916051909241653,
+            "information_loss": 0.8035317111052619,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 91
+              }
+            ]
+          },
+          {
+            "id": "e00016_1",
+            "start": 88,
+            "end": 91,
+            "preserved": 0.15703526959050976,
+            "information_loss": 0.7974681441639732,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 88,
+                "end": 91
+              }
+            ]
+          },
+          {
+            "id": "e00016_2",
+            "start": 88,
+            "end": 95,
+            "preserved": 0.6225670268074751,
+            "information_loss": 0.46749821869927594,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 88,
+                "end": 95
+              }
+            ]
+          },
+          {
+            "id": "e00017_1",
+            "start": 91,
+            "end": 95,
+            "preserved": 0.7070088141159769,
+            "information_loss": 0.15008366241565932,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 91,
+                "end": 95
+              }
+            ]
+          },
+          {
+            "id": "e00017_2",
+            "start": 91,
+            "end": 104,
+            "preserved": 0.42073480965168386,
+            "information_loss": 0.7031745262647617,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 91,
+                "end": 104
+              }
+            ]
+          },
+          {
+            "id": "e00018_1",
+            "start": 95,
+            "end": 104,
+            "preserved": 0.12666007236537125,
+            "information_loss": 0.8661972641208411,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 95,
+                "end": 104
+              }
+            ]
+          },
+          {
+            "id": "e00018_2",
+            "start": 95,
+            "end": 113,
+            "preserved": 0.09167853881030823,
+            "information_loss": 0.9251352246648077,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 95,
+                "end": 113
+              }
+            ]
+          },
+          {
+            "id": "e00019_1",
+            "start": 104,
+            "end": 113,
+            "preserved": 0.0892162177630185,
+            "information_loss": 0.8922297168581864,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 104,
+                "end": 113
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 72,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.900062633076279,
+              "ancillary": 0.07539298928106317,
+              "under_discussion": 0.024544377642657905
+            },
+            "removed": false
+          },
+          {
+            "id": "r00002",
+            "start": 73,
+            "end": 114,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9683259748287855,
+              "ancillary": 0.02159019254666384,
+              "under_discussion": 0.010083832624550763
+            },
+            "removed": false
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 6
+          },
+          "words": {
+            "input_chars": 114,
+            "candidate_count": 36,
+            "scores": 120
+          }
+        }
+      }
+    },
+    {
+      "id": "printing-footer-under-review",
+      "mode": "words",
+      "text": "Can you rewrite the disclaimer below in plainer English without changing its meaning?\n\nPlease consider environment before printing message.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [
+        "Please consider the environment before printing this message."
+      ],
+      "elapsed_seconds": 3.0296659999294207,
+      "requests": 4,
+      "model_input_tokens": 7015,
+      "model_output_tokens": 38,
+      "reference_input_tokens": 24,
+      "reference_output_tokens": 22,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.060810810810810856,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 21,
+        "candidate_count": 15,
+        "scored_questions": 42,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00020_1",
+              "e00016_1"
+            ],
+            "preserved": 0.7928587506648258,
+            "information_loss": 0.16348500624011206,
+            "loss_checks": {
+              "information": 0.16348500624011206,
+              "subjects": 0.16162089791897652,
+              "values": 0.17074003543239666,
+              "constraints": 0.16709509805291287,
+              "relations": 0.15634045962600168
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [
+          {
+            "start": 0,
+            "end": 85
+          }
+        ],
+        "approved_edits": [
+          {
+            "start": 135,
+            "end": 140
+          },
+          {
+            "start": 103,
+            "end": 107
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00014_1",
+            "start": 87,
+            "end": 93,
+            "preserved": 0.2699939423221848,
+            "information_loss": 0.6993496946122595,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 87,
+                "end": 93
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 87,
+            "end": 102,
+            "preserved": 0.098055509983953,
+            "information_loss": 0.8694097475355583,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 87,
+                "end": 102
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 94,
+            "end": 103,
+            "preserved": 0.10138373580742154,
+            "information_loss": 0.8715284113355495,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 94,
+                "end": 103
+              }
+            ]
+          },
+          {
+            "id": "e00015_2",
+            "start": 94,
+            "end": 107,
+            "preserved": 0.07252159934149739,
+            "information_loss": 0.8979612884050263,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 94,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00016_1",
+            "start": 103,
+            "end": 107,
+            "preserved": 0.5740893189160206,
+            "information_loss": 0.4597833220107133,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 103,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00016_2",
+            "start": 103,
+            "end": 119,
+            "preserved": 0.07811673632792696,
+            "information_loss": 0.9038860190915067,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 103,
+                "end": 119
+              }
+            ]
+          },
+          {
+            "id": "e00017_1",
+            "start": 107,
+            "end": 119,
+            "preserved": 0.08452188095943501,
+            "information_loss": 0.9046171387695843,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 119
+              }
+            ]
+          },
+          {
+            "id": "e00017_2",
+            "start": 107,
+            "end": 126,
+            "preserved": 0.09696053962854267,
+            "information_loss": 0.8756165142111129,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 126
+              }
+            ]
+          },
+          {
+            "id": "e00018_1",
+            "start": 119,
+            "end": 126,
+            "preserved": 0.18184288540963262,
+            "information_loss": 0.7761403691236429,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 119,
+                "end": 126
+              }
+            ]
+          },
+          {
+            "id": "e00018_2",
+            "start": 119,
+            "end": 135,
+            "preserved": 0.10140544832636691,
+            "information_loss": 0.870939984772532,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 119,
+                "end": 135
+              }
+            ]
+          },
+          {
+            "id": "e00019_1",
+            "start": 126,
+            "end": 135,
+            "preserved": 0.13992078229805743,
+            "information_loss": 0.8340322896727921,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 126,
+                "end": 135
+              }
+            ]
+          },
+          {
+            "id": "e00019_2",
+            "start": 126,
+            "end": 140,
+            "preserved": 0.10444292107779046,
+            "information_loss": 0.8721523496085047,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 126,
+                "end": 140
+              }
+            ]
+          },
+          {
+            "id": "e00020_1",
+            "start": 135,
+            "end": 140,
+            "preserved": 0.5093174623622363,
+            "information_loss": 0.3996828680277246,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 135,
+                "end": 140
+              }
+            ]
+          },
+          {
+            "id": "e00020_2",
+            "start": 135,
+            "end": 147,
+            "preserved": 0.32087797957031267,
+            "information_loss": 0.7062301002254676,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 135,
+                "end": 147
+              }
+            ]
+          },
+          {
+            "id": "e00021_1",
+            "start": 140,
+            "end": 147,
+            "preserved": 0.4214210159924622,
+            "information_loss": 0.5962063783005601,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 140,
+                "end": 147
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 85,
+            "role": "under_discussion",
+            "probabilities": {
+              "substantive": 0.2577597440763683,
+              "ancillary": 0.09766202819214417,
+              "under_discussion": 0.6445782277314874
+            },
+            "removed": false
+          },
+          {
+            "id": "r00002",
+            "start": 87,
+            "end": 148,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.49143203100418803,
+              "ancillary": 0.04802818768085112,
+              "under_discussion": 0.46053978131496087
+            },
+            "removed": false
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 6
+          },
+          "words": {
+            "input_chars": 148,
+            "candidate_count": 15,
+            "scores": 36
+          }
+        }
+      }
+    },
+    {
+      "id": "review-and-unrelated-footer-inline",
+      "mode": "words",
+      "text": "Please review : \"The release is delayed until Friday.\" ",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 15,
+      "removed_filler_words": 15,
+      "missing_required_fragments": [
+        "Please review this draft: \"The release is delayed until Friday.\""
+      ],
+      "elapsed_seconds": 3.5430437999311835,
+      "requests": 5,
+      "model_input_tokens": 7143,
+      "model_output_tokens": 44,
+      "reference_input_tokens": 33,
+      "reference_output_tokens": 12,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.6604938271604939,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 25,
+        "candidate_count": 18,
+        "scored_questions": 48,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00004_1",
+              "e00003_1"
+            ],
+            "preserved": 0.8941435717759599,
+            "information_loss": 0.04926113247328085,
+            "loss_checks": {
+              "information": 0.04926113247328085,
+              "subjects": 0.048043608745158464,
+              "values": 0.050332956010816596,
+              "constraints": 0.05530531607187017,
+              "relations": 0.04730645443956458
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 65,
+            "end": 162
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 65,
+            "end": 162
+          },
+          {
+            "start": 19,
+            "end": 24
+          },
+          {
+            "start": 14,
+            "end": 19
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 7,
+            "preserved": 0.1580455071630144,
+            "information_loss": 0.7855704945198603,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 7
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 14,
+            "preserved": 0.1753044094024941,
+            "information_loss": 0.7753449701728479,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 14
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 7,
+            "end": 14,
+            "preserved": 0.07188968337887847,
+            "information_loss": 0.8803414232471664,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 14
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 7,
+            "end": 19,
+            "preserved": 0.059729041441770235,
+            "information_loss": 0.8874981572257503,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 14,
+            "end": 19,
+            "preserved": 0.5844220888121282,
+            "information_loss": 0.17976459755808216,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 14,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 14,
+            "end": 24,
+            "preserved": 0.2015866943585159,
+            "information_loss": 0.7958192519349507,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 14,
+                "end": 24
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 19,
+            "end": 24,
+            "preserved": 0.7518868199589078,
+            "information_loss": 0.31411162989090274,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 24
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 27,
+            "end": 30,
+            "preserved": 0.19365548679729583,
+            "information_loss": 0.8286117550041653,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 27,
+                "end": 30
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 27,
+            "end": 38,
+            "preserved": 0.07624964760283337,
+            "information_loss": 0.9132157087280355,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 27,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 31,
+            "end": 39,
+            "preserved": 0.08279225173775627,
+            "information_loss": 0.9106227128267731,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 39
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 31,
+            "end": 42,
+            "preserved": 0.16201699096944264,
+            "information_loss": 0.8647623041109455,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 39,
+            "end": 42,
+            "preserved": 0.3718531024205403,
+            "information_loss": 0.6633081837354592,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 39,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 39,
+            "end": 50,
+            "preserved": 0.3428141296073143,
+            "information_loss": 0.7952937559602676,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 39,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 42,
+            "end": 50,
+            "preserved": 0.36107268364422956,
+            "information_loss": 0.7331375483693954,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 42,
+            "end": 56,
+            "preserved": 0.11132035705848346,
+            "information_loss": 0.8882561079884408,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 56
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 50,
+            "end": 56,
+            "preserved": 0.3869663196665039,
+            "information_loss": 0.7735190501475112,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 56
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 50,
+            "end": 62,
+            "preserved": 0.07353862606078111,
+            "information_loss": 0.9344290403034063,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 62
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 56,
+            "end": 62,
+            "preserved": 0.04367051751684715,
+            "information_loss": 0.9501534223056515,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 62
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 64,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.6651532338365319,
+              "ancillary": 0.06776270899286123,
+              "under_discussion": 0.26708405717060685
+            },
+            "removed": false
+          },
+          {
+            "id": "r00002",
+            "start": 65,
+            "end": 162,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.07970054109887044,
+              "ancillary": 0.8603058098383621,
+              "under_discussion": 0.05999364906276738
+            },
+            "removed": true
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 6
+          },
+          "words": {
+            "input_chars": 65,
+            "candidate_count": 18,
+            "scores": 42
+          }
+        }
+      }
+    },
+    {
+      "id": "quoted-error-and-footer-inline",
+      "mode": "words",
+      "text": "Incident INC-44: service returned \"permission denied\" at 09:10. Please investigate. ",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 15,
+      "removed_filler_words": 15,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 3.7109514999901876,
+      "requests": 5,
+      "model_input_tokens": 8809,
+      "model_output_tokens": 47,
+      "reference_input_tokens": 41,
+      "reference_output_tokens": 21,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.5459459459459459,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 26,
+        "candidate_count": 19,
+        "scored_questions": 53,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00003_1"
+            ],
+            "preserved": 0.9163988103487556,
+            "information_loss": 0.05025364684028728,
+            "loss_checks": {
+              "information": 0.05025364684028728,
+              "subjects": 0.04373055031929755,
+              "values": 0.0443888281599515,
+              "constraints": 0.04802848201407916,
+              "relations": 0.04417256173315698
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 88,
+            "end": 185
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 88,
+            "end": 185
+          },
+          {
+            "start": 17,
+            "end": 21
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.45245998236828483,
+            "information_loss": 0.669522324060655,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 15,
+            "preserved": 0.0607383634927638,
+            "information_loss": 0.9383951024515136,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 9,
+            "end": 15,
+            "preserved": 0.053664408870648536,
+            "information_loss": 0.9466233312521366,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 17,
+            "end": 21,
+            "preserved": 0.7182130368412745,
+            "information_loss": 0.16644737155071954,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 21
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 17,
+            "end": 29,
+            "preserved": 0.7372130695424135,
+            "information_loss": 0.6599183900091069,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 29
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 21,
+            "end": 29,
+            "preserved": 0.27552522447092803,
+            "information_loss": 0.8450367464829933,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 21,
+                "end": 29
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 21,
+            "end": 38,
+            "preserved": 0.5156997548964721,
+            "information_loss": 0.6555655957630735,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 21,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 29,
+            "end": 38,
+            "preserved": 0.4088785948601966,
+            "information_loss": 0.6953560734491072,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 29,
+                "end": 38
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 29,
+            "end": 50,
+            "preserved": 0.17277033648289114,
+            "information_loss": 0.858468386686391,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 29,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 39,
+            "end": 49,
+            "preserved": 0.3641488106835957,
+            "information_loss": 0.7710348904819887,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 39,
+                "end": 49
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 39,
+            "end": 56,
+            "preserved": 0.04844015953707371,
+            "information_loss": 0.941743375786798,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 39,
+                "end": 56
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 50,
+            "end": 56,
+            "preserved": 0.06911314087387116,
+            "information_loss": 0.9249806456540592,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 56
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 50,
+            "end": 61,
+            "preserved": 0.06719501563080221,
+            "information_loss": 0.8862104526614506,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 61
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 58,
+            "end": 61,
+            "preserved": 0.34602331676507914,
+            "information_loss": 0.7424199780020337,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 61
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 58,
+            "end": 66,
+            "preserved": 0.09065621947397455,
+            "information_loss": 0.930483714860777,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 66
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 61,
+            "end": 66,
+            "preserved": 0.044127019597688,
+            "information_loss": 0.955531338837107,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 61,
+                "end": 66
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 68,
+            "end": 75,
+            "preserved": 0.3509287632329818,
+            "information_loss": 0.6495189053493554,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 68,
+                "end": 75
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 68,
+            "end": 86,
+            "preserved": 0.05304339176552422,
+            "information_loss": 0.9284942953589796,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 68,
+                "end": 86
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 75,
+            "end": 86,
+            "preserved": 0.0509865065749249,
+            "information_loss": 0.9313593589717403,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 75,
+                "end": 86
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 67,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9473197213610169,
+              "ancillary": 0.0368250499833044,
+              "under_discussion": 0.015855228655678608
+            },
+            "removed": false
+          },
+          {
+            "id": "r00002",
+            "start": 68,
+            "end": 87,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.8855404048609032,
+              "ancillary": 0.0521602034950805,
+              "under_discussion": 0.062299391644016225
+            },
+            "removed": false
+          },
+          {
+            "id": "r00003",
+            "start": 88,
+            "end": 185,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.14565172940963303,
+              "ancillary": 0.8246508703985193,
+              "under_discussion": 0.029697400191847734
+            },
+            "removed": true
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 88,
+            "candidate_count": 19,
+            "scores": 44
+          }
+        }
+      }
+    },
+    {
+      "id": "original-george-message",
+      "mode": "words",
+      "text": " My name is George and I have my application broken, help",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 12,
+      "removed_filler_words": 12,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 4.1381257000612095,
+      "requests": 5,
+      "model_input_tokens": 8711,
+      "model_output_tokens": 54,
+      "reference_input_tokens": 27,
+      "reference_output_tokens": 12,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.5365853658536586,
+      "audit": {
+        "prompt_version": "staged-roles-v1",
+        "word_count": 24,
+        "candidate_count": 23,
+        "scored_questions": 58,
+        "checks": [
+          {
+            "passed": true,
+            "candidate_ids": [
+              "e00011_1"
+            ],
+            "preserved": 0.8368295861067337,
+            "information_loss": 0.1803465828059842,
+            "loss_checks": {
+              "information": 0.1803465828059842,
+              "subjects": 0.1842117875809359,
+              "values": 0.11449641167091516,
+              "constraints": 0.2034978661190405,
+              "relations": 0.14722668148002635
+            }
+          }
+        ],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 59
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 59
+          },
+          {
+            "start": 112,
+            "end": 119
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 60,
+            "end": 63,
+            "preserved": 0.12176322913461937,
+            "information_loss": 0.8893421250784254,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 60,
+            "end": 68,
+            "preserved": 0.23571656413020156,
+            "information_loss": 0.8598547125812435,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 68
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 63,
+            "end": 68,
+            "preserved": 0.07707315240164112,
+            "information_loss": 0.9052052887987128,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 68
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 63,
+            "end": 71,
+            "preserved": 0.0933459879961633,
+            "information_loss": 0.9041031132071421,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 68,
+            "end": 71,
+            "preserved": 0.37200836858768754,
+            "information_loss": 0.6774656816522494,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 68,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 68,
+            "end": 78,
+            "preserved": 0.06282321808185067,
+            "information_loss": 0.9455434602908197,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 68,
+                "end": 78
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 71,
+            "end": 78,
+            "preserved": 0.038907571870162694,
+            "information_loss": 0.9614499045069238,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 71,
+                "end": 78
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 71,
+            "end": 82,
+            "preserved": 0.06354683283240281,
+            "information_loss": 0.9442023041104879,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 71,
+                "end": 82
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 78,
+            "end": 82,
+            "preserved": 0.5629970529928879,
+            "information_loss": 0.6084293661743331,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 82
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 78,
+            "end": 84,
+            "preserved": 0.3883361163762509,
+            "information_loss": 0.7679352400113337,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 84
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 82,
+            "end": 84,
+            "preserved": 0.15082556049112592,
+            "information_loss": 0.8772949029673615,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 82,
+                "end": 84
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 82,
+            "end": 89,
+            "preserved": 0.2398305988197428,
+            "information_loss": 0.7973866080345423,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 82,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 84,
+            "end": 89,
+            "preserved": 0.11260402895436827,
+            "information_loss": 0.8723002818568335,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 84,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 84,
+            "end": 92,
+            "preserved": 0.14588637031598423,
+            "information_loss": 0.8701067798433703,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 84,
+                "end": 92
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 89,
+            "end": 92,
+            "preserved": 0.32911225032933306,
+            "information_loss": 0.6527858046190337,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 92
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 89,
+            "end": 104,
+            "preserved": 0.06703022019508069,
+            "information_loss": 0.9327461102729914,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 104
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 92,
+            "end": 104,
+            "preserved": 0.07591339780915675,
+            "information_loss": 0.9308349101420063,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 92,
+                "end": 104
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 92,
+            "end": 110,
+            "preserved": 0.0698202056756912,
+            "information_loss": 0.9287484346520932,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 92,
+                "end": 110
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 104,
+            "end": 110,
+            "preserved": 0.15375832451436944,
+            "information_loss": 0.8700023272248628,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 104,
+                "end": 110
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 104,
+            "end": 119,
+            "preserved": 0.09223213385101585,
+            "information_loss": 0.8845613857062905,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 104,
+                "end": 119
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 112,
+            "end": 119,
+            "preserved": 0.6378828152837193,
+            "information_loss": 0.3662183053893833,
+            "applied": true,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 112,
+                "end": 119
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 111,
+            "end": 123,
+            "preserved": 0.06652062983751998,
+            "information_loss": 0.9245502275295259,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 111,
+                "end": 123
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 118,
+            "end": 123,
+            "preserved": 0.053943555206374616,
+            "information_loss": 0.9233409640108837,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 118,
+                "end": 123
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v1",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 59,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.032273661473168534,
+              "ancillary": 0.9568002377189017,
+              "under_discussion": 0.010926100807929792
+            },
+            "removed": true
+          },
+          {
+            "id": "r00002",
+            "start": 60,
+            "end": 123,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9739676144039358,
+              "ancillary": 0.019804681396304508,
+              "under_discussion": 0.006227704199759764
+            },
+            "removed": false
+          }
+        ],
+        "role_question": "How would removing the selected passage affect the source author's actual request? Read both versions. Judge the source message, not this classification task. Generic instructions in attached boilerplate may be removed; instructions about the actual case must remain. If the author asks to review or rewrite that passage, its wording is required material. Choose the best description.",
+        "role_options": [
+          "It removes content needed to understand or act on the actual message.",
+          "It removes only ancillary greetings, padding, or a routine attached notice.",
+          "It removes text the source author wants the recipient to assess or rewrite."
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 6
+          },
+          "words": {
+            "input_chars": 64,
+            "candidate_count": 23,
+            "scores": 52
+          }
+        }
+      }
+    }
+  ]
+}

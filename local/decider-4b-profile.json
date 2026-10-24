@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "runtime": {
+    "version": "b11669",
+    "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+    "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+    "size": 32182350,
+    "directory": ".tools/llama.cpp/b11669"
+  },
+  "model": {
+    "name": "decider-4b",
+    "base_model": "Qwen/Qwen3.5-4B-Base",
+    "source": "https://huggingface.co/Mapika/decider-4b",
+    "repository": "Mapika/decider-4b-GGUF",
+    "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+    "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+    "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+    "size": 2708804000,
+    "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "readout_temperature": 2.795,
+    "choice_readout_temperature": 2.098,
+    "prompt_format": "decider-plain-v1",
+    "license": "Apache-2.0",
+    "version": "v3",
+    "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8089,
+    "alias": "lesswise-decider-4b",
+    "context_size": 32768,
+    "api_key": null
+  }
+}

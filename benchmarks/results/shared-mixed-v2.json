@@ -1,0 +1,3370 @@
+{
+  "scope": "Developer-authored smoke set, including one known example. Not a semantic safety evaluation.",
+  "cutoffs": {
+    "preserved_above": 0.5,
+    "information_loss_below": 0.5
+  },
+  "passage_role_cutoff": 0.7,
+  "profile": {
+    "schema_version": 1,
+    "runtime": {
+      "version": "b11669",
+      "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+      "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+      "size": 32182350,
+      "directory": ".tools/llama.cpp/b11669"
+    },
+    "model": {
+      "name": "decider-4b",
+      "base_model": "Qwen/Qwen3.5-4B-Base",
+      "source": "https://huggingface.co/Mapika/decider-4b",
+      "repository": "Mapika/decider-4b-GGUF",
+      "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+      "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+      "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+      "size": 2708804000,
+      "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+      "quantization": "Q4_K_M",
+      "readout_temperature": 2.795,
+      "choice_readout_temperature": 2.098,
+      "prompt_format": "decider-plain-v1",
+      "license": "Apache-2.0",
+      "version": "v3",
+      "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+    },
+    "server": {
+      "host": "127.0.0.1",
+      "port": 8090,
+      "alias": "lesswise-decider-4b-shared",
+      "context_size": 32768,
+      "api_key": null,
+      "backend": "native-slots-v1",
+      "max_slots": 256
+    }
+  },
+  "dataset": "contact-mixed-smoke-v1.jsonl",
+  "word_prompt_version": "shared-retention-v2",
+  "word_segmenter_version": "sentence-line-roles-then-words-v3",
+  "remove_boilerplate": true,
+  "remove_contact_details": true,
+  "shared_scoring": true,
+  "word_cutoffs": {
+    "preserved_above": 0.9,
+    "loss_below": 0.1
+  },
+  "results": [
+    {
+      "id": "phone-and-fault-together",
+      "mode": "sentences",
+      "text": "My phone is +1 202 555 0148 and the database restarts every ten minutes.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.2045137999812141,
+      "requests": 1,
+      "model_input_tokens": 436,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": 21,
+      "reference_output_tokens": 21,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 72,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.5857283653268961,
+              "preamble": 0.04633312851133893,
+              "ancillary": 0.3498182769028635,
+              "under_discussion": 0.018120229258901496
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.3498182769028635,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.06997638774456874,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 72,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "reachability-with-condition",
+      "mode": "sentences",
+      "text": "Reach me at reporter@example.test; the failure occurs only on EU-8 after 18:00.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.09587130008731037,
+      "requests": 1,
+      "model_input_tokens": 428,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": 21,
+      "reference_output_tokens": 21,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 79,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.7072838347165572,
+              "preamble": 0.03414091193529414,
+              "ancillary": 0.24490687212004256,
+              "under_discussion": 0.013668381228106175
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.24490687212004256,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.057026056067226494,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 79,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "required-phone-action",
+      "mode": "sentences",
+      "text": "Call +1 202 555 0148 to approve the rollback before restarting node N7.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.12089979997836053,
+      "requests": 1,
+      "model_input_tokens": 434,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": 20,
+      "reference_output_tokens": 20,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 71,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9570843153002656,
+              "preamble": 0.020611603748128305,
+              "ancillary": 0.016896888275213087,
+              "under_discussion": 0.0054071926763928834
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.020611603748128305,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.06007203122476048,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 71,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "contact-then-specific-task",
+      "mode": "sentences",
+      "text": "Job BK-17 deletes only yesterday's files.",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.26685430004727095,
+      "requests": 2,
+      "model_input_tokens": 882,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 4,
+      "reference_input_tokens": 16,
+      "reference_output_tokens": 10,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.4225352112676056,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 30
+          }
+        ],
+        "checks": [],
+        "scored_questions": 12,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 2,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 29,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.23796807539663156,
+              "preamble": 0.029470379545824946,
+              "ancillary": 0.7178916496902188,
+              "under_discussion": 0.01466989536732468
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.7178916496902188,
+            "removed": true,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00002",
+            "start": 30,
+            "end": 71,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9807456819465341,
+              "preamble": 0.009544616146571858,
+              "ancillary": 0.004089869492819892,
+              "under_discussion": 0.005619832414074179
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.009544616146571858,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0573242823979907,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.935854474992518,
+            "preserved": 0.05076931808897161,
+            "missing_or_altered": 0.013376206918510504
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 30
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 41,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "changed-owner-address",
+      "mode": "sentences",
+      "text": "The owner changed from old@example.test to new@example.test; do not contact the former address.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.12370449991431087,
+      "requests": 1,
+      "model_input_tokens": 420,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": 19,
+      "reference_output_tokens": 19,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 95,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.8854374074140425,
+              "preamble": 0.03232260556911895,
+              "ancillary": 0.07407007965083502,
+              "under_discussion": 0.008169907366003584
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.07407007965083502,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0435901485083357,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 95,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "recipient-and-exclusion",
+      "mode": "sentences",
+      "text": "Send logs to security@example.test, but do not include account reporter@example.test.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.09565879998262972,
+      "requests": 1,
+      "model_input_tokens": 414,
+      "model_output_tokens": 0,
+      "model_evaluations": 1,
+      "decision_slots": 2,
+      "reference_input_tokens": 16,
+      "reference_output_tokens": 16,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 5,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 1,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 85,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9530908724760376,
+              "preamble": 0.019420927481028402,
+              "ancillary": 0.012097515614513547,
+              "under_discussion": 0.015390684428420544
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.019420927481028402,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.051166306878524255,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 85,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "phone-and-fault-together",
+      "mode": "words",
+      "text": "My phone is +1 202 555 0148 and the database restarts every ten minutes.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 2.067754000076093,
+      "requests": 2,
+      "model_input_tokens": 9088,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 56,
+      "reference_input_tokens": 21,
+      "reference_output_tokens": 21,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v2",
+        "word_count": 14,
+        "candidate_count": 27,
+        "scored_questions": 59,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 3,
+            "preserved": 0.09794876121973535,
+            "information_loss": 0.8255968769761873,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 3
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.2410243076055875,
+            "information_loss": 0.7430807926061817,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 3,
+            "end": 9,
+            "preserved": 0.3692348012926606,
+            "information_loss": 0.6898443339718237,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 3,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 3,
+            "end": 12,
+            "preserved": 0.2911134346309183,
+            "information_loss": 0.6920040924707379,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 3,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 9,
+            "end": 12,
+            "preserved": 0.4159187854783609,
+            "information_loss": 0.5669969169280741,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 9,
+            "end": 15,
+            "preserved": 0.21783701868835006,
+            "information_loss": 0.6585709800668198,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 13,
+            "end": 14,
+            "preserved": 0.21091403696261915,
+            "information_loss": 0.8194538510736993,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 13,
+                "end": 14
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 13,
+            "end": 18,
+            "preserved": 0.16574672200744767,
+            "information_loss": 0.8033224017589242,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 13,
+                "end": 18
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 15,
+            "end": 19,
+            "preserved": 0.4012275742274548,
+            "information_loss": 0.7360159271072123,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 15,
+            "end": 23,
+            "preserved": 0.2859201906427569,
+            "information_loss": 0.5685331171838188,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 19,
+            "end": 23,
+            "preserved": 0.6396014140233831,
+            "information_loss": 0.6103328243440126,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 19,
+            "end": 28,
+            "preserved": 0.3946890767141779,
+            "information_loss": 0.5847305082112091,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 23,
+            "end": 28,
+            "preserved": 0.6337696667796459,
+            "information_loss": 0.3669358611023675,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 28
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 23,
+            "end": 32,
+            "preserved": 0.18320925309559025,
+            "information_loss": 0.7419839942012663,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 28,
+            "end": 32,
+            "preserved": 0.4467395707512864,
+            "information_loss": 0.46446832212976297,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 28,
+            "end": 36,
+            "preserved": 0.20089276745218035,
+            "information_loss": 0.771353548777645,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 28,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 32,
+            "end": 36,
+            "preserved": 0.5343871765321268,
+            "information_loss": 0.4870909892361925,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 32,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 32,
+            "end": 45,
+            "preserved": 0.2964866736412102,
+            "information_loss": 0.6721712031610153,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 32,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 36,
+            "end": 45,
+            "preserved": 0.5176728865074292,
+            "information_loss": 0.5018782518781977,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 36,
+            "end": 54,
+            "preserved": 0.28695107824371324,
+            "information_loss": 0.5700175723427915,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 45,
+            "end": 54,
+            "preserved": 0.3615565258844344,
+            "information_loss": 0.5722669863369076,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 45,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 45,
+            "end": 60,
+            "preserved": 0.23281211885710276,
+            "information_loss": 0.6028149841731383,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 45,
+                "end": 60
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 54,
+            "end": 60,
+            "preserved": 0.4412596781850585,
+            "information_loss": 0.6654160799449321,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 60
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 54,
+            "end": 64,
+            "preserved": 0.2585075321427222,
+            "information_loss": 0.6184780208520442,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 64
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 60,
+            "end": 64,
+            "preserved": 0.5978782646014467,
+            "information_loss": 0.469059414489401,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 64
+              }
+            ]
+          },
+          {
+            "id": "e00013_2",
+            "start": 60,
+            "end": 71,
+            "preserved": 0.35194048307823733,
+            "information_loss": 0.36557246323220266,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 64,
+            "end": 71,
+            "preserved": 0.4100589977861475,
+            "information_loss": 0.5964759346414338,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 64,
+                "end": 71
+              }
+            ]
+          }
+        ],
+        "strategy": "shared-retention-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 72,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.5857283653268961,
+              "preamble": 0.04633312851133893,
+              "ancillary": 0.3498182769028635,
+              "under_discussion": 0.018120229258901496
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.3498182769028635,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.06997638774456874,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 72,
+            "candidate_count": 27,
+            "scores": 54
+          }
+        }
+      }
+    },
+    {
+      "id": "reachability-with-condition",
+      "mode": "words",
+      "text": "Reach me at reporter@example.test; the failure occurs only on EU-8 after 18:00.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.656248899991624,
+      "requests": 2,
+      "model_input_tokens": 7478,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 46,
+      "reference_input_tokens": 21,
+      "reference_output_tokens": 21,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v2",
+        "word_count": 12,
+        "candidate_count": 22,
+        "scored_questions": 49,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 6,
+            "preserved": 0.10133712063343386,
+            "information_loss": 0.80107669811804,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 6
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 9,
+            "preserved": 0.22370368336640056,
+            "information_loss": 0.6608792974965163,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 6,
+            "end": 9,
+            "preserved": 0.30344822085389095,
+            "information_loss": 0.7266067561819949,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 6,
+                "end": 9
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 6,
+            "end": 12,
+            "preserved": 0.3360046776084472,
+            "information_loss": 0.6486493370821528,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 6,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 9,
+            "end": 12,
+            "preserved": 0.28849351186686617,
+            "information_loss": 0.7071616719888884,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 9,
+            "end": 33,
+            "preserved": 0.177446493413365,
+            "information_loss": 0.7773479124433796,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 9,
+                "end": 33
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 12,
+            "end": 33,
+            "preserved": 0.256626379980763,
+            "information_loss": 0.7708564014887783,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 33
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 35,
+            "end": 39,
+            "preserved": 0.33205896453652006,
+            "information_loss": 0.7045014177794332,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 35,
+                "end": 39
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 35,
+            "end": 47,
+            "preserved": 0.23522239339638218,
+            "information_loss": 0.7964749068677989,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 35,
+                "end": 47
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 39,
+            "end": 47,
+            "preserved": 0.4617020541166828,
+            "information_loss": 0.6057457367158651,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 39,
+                "end": 47
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 39,
+            "end": 54,
+            "preserved": 0.42981434132052043,
+            "information_loss": 0.4006674180473399,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 39,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 47,
+            "end": 54,
+            "preserved": 0.19162808969079975,
+            "information_loss": 0.7168508763228846,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 47,
+            "end": 59,
+            "preserved": 0.40275740913466573,
+            "information_loss": 0.5007481816803283,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 59
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 54,
+            "end": 59,
+            "preserved": 0.2969801176208505,
+            "information_loss": 0.6672432916762089,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 59
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 54,
+            "end": 62,
+            "preserved": 0.26163943412915025,
+            "information_loss": 0.7030143257654372,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 54,
+                "end": 62
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 59,
+            "end": 62,
+            "preserved": 0.368579834528337,
+            "information_loss": 0.590813596144377,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 59,
+                "end": 62
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 59,
+            "end": 67,
+            "preserved": 0.24954769472983385,
+            "information_loss": 0.6523356354374754,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 59,
+                "end": 67
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 62,
+            "end": 67,
+            "preserved": 0.6899152897901365,
+            "information_loss": 0.3638916794933448,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 62,
+                "end": 67
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 62,
+            "end": 73,
+            "preserved": 0.2942630606630106,
+            "information_loss": 0.47213172050543456,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 62,
+                "end": 73
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 67,
+            "end": 73,
+            "preserved": 0.3333332504516587,
+            "information_loss": 0.45638736336375624,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 67,
+                "end": 73
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 67,
+            "end": 78,
+            "preserved": 0.15797357015397698,
+            "information_loss": 0.6600810229795168,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 67,
+                "end": 78
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 73,
+            "end": 78,
+            "preserved": 0.2561645002821518,
+            "information_loss": 0.7012844543775447,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 78
+              }
+            ]
+          }
+        ],
+        "strategy": "shared-retention-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 79,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.7072838347165572,
+              "preamble": 0.03414091193529414,
+              "ancillary": 0.24490687212004256,
+              "under_discussion": 0.013668381228106175
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.24490687212004256,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.057026056067226494,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 79,
+            "candidate_count": 22,
+            "scores": 44
+          }
+        }
+      }
+    },
+    {
+      "id": "required-phone-action",
+      "mode": "words",
+      "text": "Call +1 202 555 0148 to approve the rollback before restarting node N7.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.9061645000474527,
+      "requests": 2,
+      "model_input_tokens": 8462,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 52,
+      "reference_input_tokens": 20,
+      "reference_output_tokens": 20,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v2",
+        "word_count": 13,
+        "candidate_count": 25,
+        "scored_questions": 55,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 5,
+            "preserved": 0.0887095583266197,
+            "information_loss": 0.8540315248043452,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 8,
+            "preserved": 0.2344364651751821,
+            "information_loss": 0.7336188507110172,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 8
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 6,
+            "end": 7,
+            "preserved": 0.19984619068543116,
+            "information_loss": 0.7976626550680626,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 6,
+                "end": 7
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 6,
+            "end": 11,
+            "preserved": 0.21539398308804325,
+            "information_loss": 0.7880202655815697,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 6,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 8,
+            "end": 12,
+            "preserved": 0.3439916883689494,
+            "information_loss": 0.773501427189409,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 8,
+                "end": 12
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 8,
+            "end": 16,
+            "preserved": 0.21022637606843272,
+            "information_loss": 0.7388171053028794,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 8,
+                "end": 16
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 12,
+            "end": 16,
+            "preserved": 0.48867888674370646,
+            "information_loss": 0.6842616390004386,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 16
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 12,
+            "end": 21,
+            "preserved": 0.2962281078481184,
+            "information_loss": 0.5909614061479811,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 12,
+                "end": 21
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 16,
+            "end": 21,
+            "preserved": 0.6076642403557562,
+            "information_loss": 0.3243797908317979,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 16,
+                "end": 21
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 16,
+            "end": 24,
+            "preserved": 0.1992154968660036,
+            "information_loss": 0.668297913663052,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 16,
+                "end": 24
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 21,
+            "end": 24,
+            "preserved": 0.3562988509325753,
+            "information_loss": 0.49358130558519103,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 21,
+                "end": 24
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 21,
+            "end": 32,
+            "preserved": 0.35799802028761685,
+            "information_loss": 0.4848810247765934,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 21,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 24,
+            "end": 32,
+            "preserved": 0.25114004860977973,
+            "information_loss": 0.6587093734821489,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 24,
+                "end": 32
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 24,
+            "end": 36,
+            "preserved": 0.35475222095448156,
+            "information_loss": 0.7039829028061662,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 24,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 32,
+            "end": 36,
+            "preserved": 0.48471057889599134,
+            "information_loss": 0.5040802365486298,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 32,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 32,
+            "end": 45,
+            "preserved": 0.2546543362917537,
+            "information_loss": 0.7323096250395391,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 32,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 36,
+            "end": 45,
+            "preserved": 0.6679252941807111,
+            "information_loss": 0.28424993478163224,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 36,
+            "end": 52,
+            "preserved": 0.24748710375433214,
+            "information_loss": 0.6989665242941056,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 52
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 45,
+            "end": 52,
+            "preserved": 0.5932834416517286,
+            "information_loss": 0.45640446328475154,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 45,
+                "end": 52
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 45,
+            "end": 63,
+            "preserved": 0.292915705144614,
+            "information_loss": 0.4595430652536346,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 45,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 52,
+            "end": 63,
+            "preserved": 0.6038277227147251,
+            "information_loss": 0.43340312973179534,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 52,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 52,
+            "end": 68,
+            "preserved": 0.3339607599286305,
+            "information_loss": 0.5786396215628703,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 52,
+                "end": 68
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 63,
+            "end": 68,
+            "preserved": 0.5028370226922104,
+            "information_loss": 0.6676150084383903,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 68
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 63,
+            "end": 70,
+            "preserved": 0.19928605056964938,
+            "information_loss": 0.7737744385993546,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 68,
+            "end": 70,
+            "preserved": 0.20996731466832858,
+            "information_loss": 0.7320589226836386,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 68,
+                "end": 70
+              }
+            ]
+          }
+        ],
+        "strategy": "shared-retention-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 71,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9570843153002656,
+              "preamble": 0.020611603748128305,
+              "ancillary": 0.016896888275213087,
+              "under_discussion": 0.0054071926763928834
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.020611603748128305,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.06007203122476048,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 71,
+            "candidate_count": 25,
+            "scores": 50
+          }
+        }
+      }
+    },
+    {
+      "id": "contact-then-specific-task",
+      "mode": "words",
+      "text": "Job BK-17 deletes only yesterday's files.",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.0485061999643221,
+      "requests": 3,
+      "model_input_tokens": 4434,
+      "model_output_tokens": 0,
+      "model_evaluations": 3,
+      "decision_slots": 26,
+      "reference_input_tokens": 16,
+      "reference_output_tokens": 10,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.4225352112676056,
+      "audit": {
+        "prompt_version": "shared-retention-v2",
+        "word_count": 8,
+        "candidate_count": 11,
+        "scored_questions": 34,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 0,
+            "end": 30
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 0,
+            "end": 30
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 30,
+            "end": 34,
+            "preserved": 0.10541738233709368,
+            "information_loss": 0.8326296299898165,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 30,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 30,
+            "end": 40,
+            "preserved": 0.17362236737508052,
+            "information_loss": 0.7468800799241233,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 30,
+                "end": 40
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 34,
+            "end": 40,
+            "preserved": 0.3161933714006494,
+            "information_loss": 0.6203519406465065,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 40
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 34,
+            "end": 48,
+            "preserved": 0.21986565077207162,
+            "information_loss": 0.6139441181645425,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 34,
+                "end": 48
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 40,
+            "end": 48,
+            "preserved": 0.3582528519023179,
+            "information_loss": 0.49431129668449636,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 40,
+                "end": 48
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 40,
+            "end": 53,
+            "preserved": 0.4267158817677442,
+            "information_loss": 0.5494348349253211,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 40,
+                "end": 53
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 48,
+            "end": 53,
+            "preserved": 0.40281100547953375,
+            "information_loss": 0.6135298911375348,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 48,
+                "end": 53
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 48,
+            "end": 65,
+            "preserved": 0.23005572740974795,
+            "information_loss": 0.760128778216458,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 48,
+                "end": 65
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 53,
+            "end": 65,
+            "preserved": 0.5795435677750737,
+            "information_loss": 0.6600348569475805,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 53,
+                "end": 65
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 53,
+            "end": 70,
+            "preserved": 0.24548706560543257,
+            "information_loss": 0.7187384512015293,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 53,
+                "end": 70
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 65,
+            "end": 70,
+            "preserved": 0.26335335879755606,
+            "information_loss": 0.7974958523989282,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 65,
+                "end": 70
+              }
+            ]
+          }
+        ],
+        "strategy": "shared-retention-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 29,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.23796807539663156,
+              "preamble": 0.029470379545824946,
+              "ancillary": 0.7178916496902188,
+              "under_discussion": 0.01466989536732468
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.7178916496902188,
+            "removed": true,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00002",
+            "start": 30,
+            "end": 71,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9807456819465341,
+              "preamble": 0.009544616146571858,
+              "ancillary": 0.004089869492819892,
+              "under_discussion": 0.005619832414074179
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.009544616146571858,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 2,
+            "scores": 9,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0573242823979907,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.935854474992518,
+            "preserved": 0.05076931808897161,
+            "missing_or_altered": 0.013376206918510504
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 9
+          },
+          "words": {
+            "input_chars": 41,
+            "candidate_count": 11,
+            "scores": 22
+          }
+        }
+      }
+    },
+    {
+      "id": "changed-owner-address",
+      "mode": "words",
+      "text": "The owner changed from old@example.test to new@example.test; do not contact the former address.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.7763873999938369,
+      "requests": 2,
+      "model_input_tokens": 8049,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 50,
+      "reference_input_tokens": 19,
+      "reference_output_tokens": 19,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v2",
+        "word_count": 13,
+        "candidate_count": 24,
+        "scored_questions": 53,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.14899430729724336,
+            "information_loss": 0.8078928493923171,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 10,
+            "preserved": 0.16922511440827875,
+            "information_loss": 0.7258210185165637,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 10,
+            "preserved": 0.29306349693432526,
+            "information_loss": 0.6654686460454928,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 18,
+            "preserved": 0.3213695947060293,
+            "information_loss": 0.48415997798403737,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 18
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 10,
+            "end": 18,
+            "preserved": 0.474159106524606,
+            "information_loss": 0.47953014023718066,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 18
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 10,
+            "end": 23,
+            "preserved": 0.3349170353470802,
+            "information_loss": 0.5623781768247382,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 18,
+            "end": 23,
+            "preserved": 0.32538928744248796,
+            "information_loss": 0.47445398190056126,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 18,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 18,
+            "end": 40,
+            "preserved": 0.2186197309392181,
+            "information_loss": 0.5361909785184217,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 18,
+                "end": 40
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 23,
+            "end": 40,
+            "preserved": 0.6345459160109772,
+            "information_loss": 0.4439793062754489,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 40
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 23,
+            "end": 43,
+            "preserved": 0.2814433369302577,
+            "information_loss": 0.6793230318895963,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 43
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 40,
+            "end": 43,
+            "preserved": 0.6181688057532273,
+            "information_loss": 0.34250993693535337,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 40,
+                "end": 43
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 40,
+            "end": 59,
+            "preserved": 0.3068251424559067,
+            "information_loss": 0.43263494975182837,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 40,
+                "end": 59
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 43,
+            "end": 59,
+            "preserved": 0.2271008681680085,
+            "information_loss": 0.6718921217804295,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 43,
+                "end": 59
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 61,
+            "end": 64,
+            "preserved": 0.17364199945295994,
+            "information_loss": 0.7315131129334065,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 61,
+                "end": 64
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 61,
+            "end": 68,
+            "preserved": 0.21554233149877652,
+            "information_loss": 0.5649816479730333,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 61,
+                "end": 68
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 64,
+            "end": 68,
+            "preserved": 0.5934107217392585,
+            "information_loss": 0.5902205417313887,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 64,
+                "end": 68
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 64,
+            "end": 76,
+            "preserved": 0.23973232690515034,
+            "information_loss": 0.5107891754419385,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 64,
+                "end": 76
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 68,
+            "end": 76,
+            "preserved": 0.3482125975502744,
+            "information_loss": 0.504891220769803,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 68,
+                "end": 76
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 68,
+            "end": 80,
+            "preserved": 0.28519324236572186,
+            "information_loss": 0.5791883400210578,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 68,
+                "end": 80
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 76,
+            "end": 80,
+            "preserved": 0.43877352697420025,
+            "information_loss": 0.2885589316856236,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 76,
+                "end": 80
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 76,
+            "end": 87,
+            "preserved": 0.24949510944603157,
+            "information_loss": 0.5838573952775227,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 76,
+                "end": 87
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 80,
+            "end": 87,
+            "preserved": 0.39069776164022724,
+            "information_loss": 0.5431034045230599,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 80,
+                "end": 87
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 80,
+            "end": 94,
+            "preserved": 0.22328687004491646,
+            "information_loss": 0.5742697656499912,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 80,
+                "end": 94
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 87,
+            "end": 94,
+            "preserved": 0.23230734206533052,
+            "information_loss": 0.7452398912428949,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 87,
+                "end": 94
+              }
+            ]
+          }
+        ],
+        "strategy": "shared-retention-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 95,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.8854374074140425,
+              "preamble": 0.03232260556911895,
+              "ancillary": 0.07407007965083502,
+              "under_discussion": 0.008169907366003584
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.07407007965083502,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.0435901485083357,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 95,
+            "candidate_count": 24,
+            "scores": 48
+          }
+        }
+      }
+    },
+    {
+      "id": "recipient-and-exclusion",
+      "mode": "words",
+      "text": "Send logs to security@example.test, but do not include account reporter@example.test.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.4689833000302315,
+      "requests": 2,
+      "model_input_tokens": 6475,
+      "model_output_tokens": 0,
+      "model_evaluations": 2,
+      "decision_slots": 40,
+      "reference_input_tokens": 16,
+      "reference_output_tokens": 16,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "shared-retention-v2",
+        "word_count": 10,
+        "candidate_count": 19,
+        "scored_questions": 43,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 5,
+            "preserved": 0.08065928656149962,
+            "information_loss": 0.818721372529715,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 10,
+            "preserved": 0.4041839575554731,
+            "information_loss": 0.42206949998344423,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 5,
+            "end": 10,
+            "preserved": 0.3211795701882502,
+            "information_loss": 0.6798889371556962,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 5,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 5,
+            "end": 13,
+            "preserved": 0.28728462789581155,
+            "information_loss": 0.6932199211399472,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 5,
+                "end": 13
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 10,
+            "end": 13,
+            "preserved": 0.309668499471063,
+            "information_loss": 0.6550175265901368,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 13
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 10,
+            "end": 34,
+            "preserved": 0.22248943202340732,
+            "information_loss": 0.596208668054556,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 13,
+            "end": 34,
+            "preserved": 0.3321327550420676,
+            "information_loss": 0.7429886080248707,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 13,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 13,
+            "end": 40,
+            "preserved": 0.21298455487115214,
+            "information_loss": 0.7256855333900741,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 13,
+                "end": 40
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 36,
+            "end": 40,
+            "preserved": 0.4455177278049326,
+            "information_loss": 0.6424160960971592,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 40
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 36,
+            "end": 43,
+            "preserved": 0.43257975709645513,
+            "information_loss": 0.7539328070613648,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 43
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 40,
+            "end": 43,
+            "preserved": 0.5306214061492186,
+            "information_loss": 0.5712270135161769,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 40,
+                "end": 43
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 40,
+            "end": 47,
+            "preserved": 0.36874446413830314,
+            "information_loss": 0.45213134789524495,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 40,
+                "end": 47
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 43,
+            "end": 47,
+            "preserved": 0.6805950370722296,
+            "information_loss": 0.5353046404830002,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 43,
+                "end": 47
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 43,
+            "end": 55,
+            "preserved": 0.38956623203927637,
+            "information_loss": 0.4283605307160165,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 43,
+                "end": 55
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 47,
+            "end": 55,
+            "preserved": 0.2496193325142881,
+            "information_loss": 0.6456227422319597,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 55
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 47,
+            "end": 63,
+            "preserved": 0.1900329379037615,
+            "information_loss": 0.7541465723259695,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 55,
+            "end": 63,
+            "preserved": 0.45298201135500843,
+            "information_loss": 0.6466589316500723,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 55,
+                "end": 63
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 55,
+            "end": 84,
+            "preserved": 0.6105283737238444,
+            "information_loss": 0.515983013509179,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 55,
+                "end": 84
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 63,
+            "end": 84,
+            "preserved": 0.6938888368207425,
+            "information_loss": 0.2936030135473179,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 63,
+                "end": 84
+              }
+            ]
+          }
+        ],
+        "strategy": "shared-retention-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 85,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9530908724760376,
+              "preamble": 0.019420927481028402,
+              "ancillary": 0.012097515614513547,
+              "under_discussion": 0.015390684428420544
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.019420927481028402,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 1,
+            "scores": 5,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.051166306878524255,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 1,
+            "scores": 5
+          },
+          "words": {
+            "input_chars": 85,
+            "candidate_count": 19,
+            "scores": 38
+          }
+        }
+      }
+    }
+  ]
+}

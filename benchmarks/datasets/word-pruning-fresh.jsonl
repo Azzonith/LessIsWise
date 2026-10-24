@@ -1,0 +1,8 @@
+{"id":"export-tone","text":"The export is, sadly, incomplete for tenant T-88.","remove":["sadly"],"retain":["export","incomplete","tenant T-88"]}
+{"id":"deployment-notice","text":"I would like to inform you that deployment D-7 finished at 14:05 UTC.","remove":["would like to inform you that"],"retain":["deployment D-7","finished","14:05 UTC"]}
+{"id":"audit-request","text":"Kindly send the audit bundle to Elena before 16:00.","remove":["Kindly"],"retain":["send","audit bundle","to Elena","before 16:00"]}
+{"id":"certificate-subject","text":"The certificate must remain valid through the end of November.","remove":[],"retain":["certificate","must remain valid","through the end of November"]}
+{"id":"payment-restriction","text":"Refund only the second payment; the first payment was legitimate.","remove":[],"retain":["Refund only the second payment","first payment","legitimate"]}
+{"id":"capacity-and-exception","text":"Allow at most 40 workers, except on node N-3 where the limit is 8.","remove":[],"retain":["Allow","at most 40 workers","except","node N-3","limit is 8"]}
+{"id":"restore-negation","text":"The archive was not restored because its decryption key is unavailable.","remove":[],"retain":["archive","not restored","because","decryption key","unavailable"]}
+{"id":"qualified-observation","text":"The client is apparently unable to upload files larger than 25 MB.","remove":[],"retain":["client","apparently","unable","larger than 25 MB"]}

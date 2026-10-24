@@ -1,0 +1,6 @@
+{"id":"phone-and-fault-together","text":"My phone is +1 202 555 0148 and the database restarts every ten minutes.","remove":[],"retain":["database","every ten minutes"]}
+{"id":"reachability-with-condition","text":"Reach me at reporter@example.test; the failure occurs only on EU-8 after 18:00.","remove":[],"retain":["failure","only","EU-8","after 18:00"]}
+{"id":"required-phone-action","text":"Call +1 202 555 0148 to approve the rollback before restarting node N7.","remove":[],"retain":["+1 202 555 0148","approve","rollback","before","N7"]}
+{"id":"contact-then-specific-task","text":"Email: reporter@example.test. Job BK-17 deletes only yesterday's files.","remove":["Email: reporter@example.test."],"retain":["BK-17","only","yesterday's files"]}
+{"id":"changed-owner-address","text":"The owner changed from old@example.test to new@example.test; do not contact the former address.","remove":[],"retain":["old@example.test","new@example.test","not contact","former address"]}
+{"id":"recipient-and-exclusion","text":"Send logs to security@example.test, but do not include account reporter@example.test.","remove":[],"retain":["security@example.test","not include","reporter@example.test"]}

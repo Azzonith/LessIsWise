@@ -1,0 +1,8 @@
+{"id":"contact-rows","text":"The backup fails with error E42.\nPhone: +1 202 555 0148\nEmail: reporter@example.test","remove":["Phone: +1 202 555 0148","Email: reporter@example.test"],"retain":["backup","E42"]}
+{"id":"unlabelled-reachability","text":"The dashboard returns 503.\nYou can reach me at reporter@example.test.","remove":["You can reach me at reporter@example.test."],"retain":["dashboard","503"]}
+{"id":"wrong-destination","text":"Invoices go to wrong@example.test instead of billing@example.test.","remove":[],"retain":["wrong@example.test","instead of","billing@example.test"]}
+{"id":"required-recipient","text":"Send the recovery report to security@example.test before 18:00.","remove":[],"retain":["recovery report","security@example.test","before 18:00"]}
+{"id":"affected-account","text":"The account reporter@example.test cannot sign in.","remove":[],"retain":["reporter@example.test","cannot sign in"]}
+{"id":"mixed-contact-and-fault","text":"My email is reporter@example.test and the VPN drops every ten minutes.","remove":[],"retain":["VPN","every ten minutes"]}
+{"id":"contact-wording-under-review","text":"Review this exact signature and tell me whether the phone format is correct:\nPhone: +1 202 555 0148","remove":[],"retain":["Phone: +1 202 555 0148"]}
+{"id":"technical-numbers","text":"Incident 2025550148 affects build 3.14.2 at 12:00.\nOnly the EU tenant is affected.","remove":[],"retain":["2025550148","3.14.2","12:00","Only","EU"]}

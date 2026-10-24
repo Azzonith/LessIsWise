@@ -1,0 +1,4135 @@
+{
+  "scope": "Developer-authored smoke set, including one known example. Not a semantic safety evaluation.",
+  "cutoffs": {
+    "preserved_above": 0.5,
+    "information_loss_below": 0.5
+  },
+  "passage_role_cutoff": 0.7,
+  "profile": {
+    "schema_version": 1,
+    "runtime": {
+      "version": "b11669",
+      "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+      "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+      "size": 32182350,
+      "directory": ".tools/llama.cpp/b11669"
+    },
+    "model": {
+      "name": "decider-4b",
+      "base_model": "Qwen/Qwen3.5-4B-Base",
+      "source": "https://huggingface.co/Mapika/decider-4b",
+      "repository": "Mapika/decider-4b-GGUF",
+      "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+      "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+      "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+      "size": 2708804000,
+      "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+      "quantization": "Q4_K_M",
+      "readout_temperature": 2.795,
+      "choice_readout_temperature": 2.098,
+      "prompt_format": "decider-plain-v1",
+      "license": "Apache-2.0",
+      "version": "v3",
+      "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+    },
+    "server": {
+      "host": "127.0.0.1",
+      "port": 8089,
+      "alias": "lesswise-decider-4b",
+      "context_size": 32768,
+      "api_key": null
+    }
+  },
+  "dataset": "contact-footer-scope-v1.jsonl",
+  "word_prompt_version": "staged-contact-roles-v3",
+  "word_segmenter_version": "sentence-line-roles-then-words-v3",
+  "remove_boilerplate": true,
+  "remove_contact_details": true,
+  "word_cutoffs": {
+    "preserved_above": 0.9,
+    "loss_below": 0.1
+  },
+  "results": [
+    {
+      "id": "confidential-footer-and-contacts",
+      "mode": "sentences",
+      "text": "The worker freezes at midnight with error E42.\nUrgency is critical.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 22,
+      "removed_filler_words": 22,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 2.7064627000363544,
+      "requests": 6,
+      "model_input_tokens": 4821,
+      "model_output_tokens": 14,
+      "reference_input_tokens": 53,
+      "reference_output_tokens": 15,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.6866359447004609,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "checks": [],
+        "scored_questions": 43,
+        "validation_limit_reached": false,
+        "strategy": "sentence-roles-v1",
+        "prompt_version": "sentence-contact-roles-v3",
+        "word_count": 5,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9768251792005076,
+              "preamble": 0.011680049617130714,
+              "ancillary": 0.004184340481236517,
+              "under_discussion": 0.002580051610370896,
+              "redundant_contact": 0.004730379090754248
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.004730379090754248,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 46,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9756601295023082,
+                "preamble": 0.017354887578379784,
+                "ancillary": 0.004301849411943956,
+                "under_discussion": 0.0026831335073680303
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.017354887578379784,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9721959936790647,
+              "preamble": 0.013584682339382228,
+              "ancillary": 0.006106852464478085,
+              "under_discussion": 0.0032672819226578207,
+              "redundant_contact": 0.004845189594417126
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.004845189594417126,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 47,
+              "end": 67,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9763156495982972,
+                "preamble": 0.016965988009302952,
+                "ancillary": 0.004387196644798768,
+                "under_discussion": 0.0023311657476010592
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.016965988009302952,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.04823924960756543,
+              "preamble": 0.012867145785890044,
+              "ancillary": 0.005235388132860689,
+              "under_discussion": 0.00293434780567471,
+              "redundant_contact": 0.930723868668009
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.930723868668009,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00003",
+              "start": 68,
+              "end": 90,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9315538627351636,
+                "preamble": 0.0517159927717891,
+                "ancillary": 0.013471866378736161,
+                "under_discussion": 0.003258278114311248
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.0517159927717891,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.09625973991421108,
+              "preamble": 0.018172021534947597,
+              "ancillary": 0.007843902797957908,
+              "under_discussion": 0.004167376919138753,
+              "redundant_contact": 0.8735569588337446
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.8735569588337446,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00004",
+              "start": 91,
+              "end": 119,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9213227550240085,
+                "preamble": 0.06066625622572822,
+                "ancillary": 0.014520885679936077,
+                "under_discussion": 0.0034901030703271972
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.06066625622572822,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.03608197765309538,
+              "preamble": 0.07689370951991292,
+              "ancillary": 0.880930215298295,
+              "under_discussion": 0.006094097528696733
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.880930215298295,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 5,
+            "scores": 20,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 4,
+            "scores": 20,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9657169029860069,
+            "preserved": 0.018796192492818362,
+            "missing_or_altered": 0.015486904521174724
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 40
+          },
+          "words": {
+            "input_chars": 68,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "printing-notice-and-contact",
+      "mode": "sentences",
+      "text": "The cache fails on cluster EU-8.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 12,
+      "removed_filler_words": 12,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.9572027999674901,
+      "requests": 3,
+      "model_input_tokens": 1739,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 29,
+      "reference_output_tokens": 9,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.7,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 110
+          }
+        ],
+        "checks": [],
+        "scored_questions": 25,
+        "validation_limit_reached": false,
+        "strategy": "sentence-roles-v1",
+        "prompt_version": "sentence-contact-roles-v3",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 32,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9424197813948307,
+              "preamble": 0.025357273090543402,
+              "ancillary": 0.011204124331833662,
+              "under_discussion": 0.005139897902231608,
+              "redundant_contact": 0.015878923280560602
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.015878923280560602,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 32,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9682547287436691,
+                "preamble": 0.02250034290138072,
+                "ancillary": 0.004542610622780042,
+                "under_discussion": 0.0047023177321700894
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.02250034290138072,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 33,
+            "end": 55,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.04182907996080059,
+              "preamble": 0.014186735320398982,
+              "ancillary": 0.003894157330192097,
+              "under_discussion": 0.002837416064009621,
+              "redundant_contact": 0.9372526113245987
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.9372526113245987,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 33,
+              "end": 55,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9044865848278026,
+                "preamble": 0.08194324045002115,
+                "ancillary": 0.009138276447225849,
+                "under_discussion": 0.004431898274950464
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.08194324045002115,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 110,
+            "role": "preamble",
+            "probabilities": {
+              "substantive": 0.04816519158413355,
+              "preamble": 0.8795824019338572,
+              "ancillary": 0.057159971944337626,
+              "under_discussion": 0.0150924345376717
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.8795824019338572,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 2,
+            "scores": 10,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9718502608757033,
+            "preserved": 0.025568740135760392,
+            "missing_or_altered": 0.002580998988536387
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 110
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 22
+          },
+          "words": {
+            "input_chars": 33,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "recipient-notice-and-contact",
+      "mode": "sentences",
+      "text": "Backup job BK-17 fails every night.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 18,
+      "removed_filler_words": 18,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.9589971000095829,
+      "requests": 3,
+      "model_input_tokens": 1740,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 34,
+      "reference_output_tokens": 9,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.7647058823529411,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "checks": [],
+        "scored_questions": 25,
+        "validation_limit_reached": false,
+        "strategy": "sentence-roles-v1",
+        "prompt_version": "sentence-contact-roles-v3",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 35,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9689820771258056,
+              "preamble": 0.016514763213606704,
+              "ancillary": 0.007154326932335116,
+              "under_discussion": 0.0030034262079607606,
+              "redundant_contact": 0.004345406520291888
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.004345406520291888,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 35,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9755795693551703,
+                "preamble": 0.016623781827035358,
+                "ancillary": 0.004991048326799214,
+                "under_discussion": 0.002805600490995081
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.016623781827035358,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 36,
+            "end": 64,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.06378400119077396,
+              "preamble": 0.016400144735767952,
+              "ancillary": 0.006174108279270341,
+              "under_discussion": 0.003174286834590187,
+              "redundant_contact": 0.9104674589595976
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.9104674589595976,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 36,
+              "end": 64,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.8361088246875993,
+                "preamble": 0.10982793472577732,
+                "ancillary": 0.04926303063563038,
+                "under_discussion": 0.004800209950993087
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.10982793472577732,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 65,
+            "end": 153,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.01677086018958944,
+              "preamble": 0.2556984996385469,
+              "ancillary": 0.7218239300623664,
+              "under_discussion": 0.005706710109497205
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.7218239300623664,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 2,
+            "scores": 10,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9754372735401708,
+            "preserved": 0.021479978794412827,
+            "missing_or_altered": 0.0030827476654162094
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 22
+          },
+          "words": {
+            "input_chars": 36,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "case-specific-deletion-order",
+      "mode": "sentences",
+      "text": "The migration is complete.\nEmail: reporter@example.test\nFor incident INC-702, delete the exported customer file only after the audit finishes.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 2,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.9263254000106826,
+      "requests": 3,
+      "model_input_tokens": 1694,
+      "model_output_tokens": 6,
+      "reference_input_tokens": 28,
+      "reference_output_tokens": 28,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 25,
+        "validation_limit_reached": false,
+        "strategy": "sentence-roles-v1",
+        "prompt_version": "sentence-contact-roles-v3",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 26,
+            "role": "preamble",
+            "probabilities": {
+              "substantive": 0.07847777003213234,
+              "preamble": 0.8737409875533231,
+              "ancillary": 0.03709841401097228,
+              "under_discussion": 0.010682828403572377
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.8737409875533231,
+            "removed": false,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00002",
+            "start": 27,
+            "end": 55,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.028784482917430333,
+              "preamble": 0.032398733852285554,
+              "ancillary": 0.00699785276987435,
+              "under_discussion": 0.0035824964552642327,
+              "redundant_contact": 0.9282364340051455
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.9282364340051455,
+            "removed": false,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 27,
+              "end": 55,
+              "role": "uncertain",
+              "probabilities": {
+                "substantive": 0.13270021322319847,
+                "preamble": 0.6975828812711486,
+                "ancillary": 0.15780403663263531,
+                "under_discussion": 0.011912868873017518
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.6975828812711486,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 142,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9477451013529453,
+              "preamble": 0.03179429355027595,
+              "ancillary": 0.006422443330090762,
+              "under_discussion": 0.008257818493753354,
+              "redundant_contact": 0.005780343272934682
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.005780343272934682,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00003",
+              "start": 56,
+              "end": 142,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9622435030825409,
+                "preamble": 0.027844808090337906,
+                "ancillary": 0.005222575136119014,
+                "under_discussion": 0.004689113691002263
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.027844808090337906,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 2,
+            "scores": 10,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": false,
+          "probabilities": {
+            "not_requested": 0.46982422715630245,
+            "preserved": 0.04886824388250649,
+            "missing_or_altered": 0.481307528961191
+          }
+        },
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 22
+          },
+          "words": {
+            "input_chars": 86,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "confidential-text-for-review",
+      "mode": "sentences",
+      "text": "Review the exact disclaimer below and explain whether its deletion request is clear:\nEmail is confidential, if you believe you received it by mistake - please delete it immediatelly.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.2887352999532595,
+      "requests": 1,
+      "model_input_tokens": 512,
+      "model_output_tokens": 2,
+      "reference_input_tokens": 34,
+      "reference_output_tokens": 34,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 8,
+        "validation_limit_reached": false,
+        "strategy": "sentence-roles-v1",
+        "prompt_version": "sentence-contact-roles-v3",
+        "word_count": 2,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 84,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.08384666768626214,
+              "preamble": 0.17632123130130176,
+              "ancillary": 0.049119615977007335,
+              "under_discussion": 0.6907124850354287
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.17632123130130176,
+            "removed": false,
+            "word_editing": "protected_review_material"
+          },
+          {
+            "id": "r00002",
+            "start": 85,
+            "end": 182,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.3753902600559863,
+              "preamble": 0.10561436591315125,
+              "ancillary": 0.32861438230369483,
+              "under_discussion": 0.1903809917271676
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.32861438230369483,
+            "removed": false,
+            "word_editing": "protected_review_material"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 2,
+            "scores": 8,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 0,
+            "scores": 0,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [
+          {
+            "start": 0,
+            "end": 84
+          },
+          {
+            "start": 85,
+            "end": 182
+          }
+        ],
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 8
+          },
+          "words": {
+            "input_chars": 182,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "wrong-recipient-incident",
+      "mode": "sentences",
+      "text": "The export was sent to wrong@example.test instead of audit@example.test.\nOnly delete the leaked copy after security approves.\n",
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 1.1085397000424564,
+      "requests": 3,
+      "model_input_tokens": 2074,
+      "model_output_tokens": 7,
+      "reference_input_tokens": 28,
+      "reference_output_tokens": 23,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.18181818181818177,
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 126,
+            "end": 154
+          }
+        ],
+        "checks": [],
+        "scored_questions": 30,
+        "validation_limit_reached": false,
+        "strategy": "sentence-roles-v1",
+        "prompt_version": "sentence-contact-roles-v3",
+        "word_count": 3,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 72,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9255784350490732,
+              "preamble": 0.04626463191230771,
+              "ancillary": 0.012314152305573183,
+              "under_discussion": 0.0076500665056865695,
+              "redundant_contact": 0.008192714227359243
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.008192714227359243,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 72,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9378785962213861,
+                "preamble": 0.04459127782542532,
+                "ancillary": 0.012109610019714235,
+                "under_discussion": 0.005420515933474285
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.04459127782542532,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 73,
+            "end": 125,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.8866720513213799,
+              "preamble": 0.04637697633513702,
+              "ancillary": 0.050043358554716075,
+              "under_discussion": 0.00916564702869738,
+              "redundant_contact": 0.007741966760069526
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.007741966760069526,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 73,
+              "end": 125,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.8428936665146446,
+                "preamble": 0.059432223684124874,
+                "ancillary": 0.08902791039467686,
+                "under_discussion": 0.00864619940655363
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.08902791039467686,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 126,
+            "end": 154,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.06518214776528082,
+              "preamble": 0.02964110234778857,
+              "ancillary": 0.005897414871258764,
+              "under_discussion": 0.004778656129357695,
+              "redundant_contact": 0.8945006788863142
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.8945006788863142,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00003",
+              "start": 126,
+              "end": 154,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.8006459978706639,
+                "preamble": 0.15767753224947506,
+                "ancillary": 0.03339890410285156,
+                "under_discussion": 0.008277565777009459
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.15767753224947506,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 3,
+            "scores": 15,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9899938098261551,
+            "preserved": 0.008079615576891507,
+            "missing_or_altered": 0.0019265745969532365
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 126,
+            "end": 154
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 27
+          },
+          "words": {
+            "input_chars": 126,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "confidential-footer-and-contacts",
+      "mode": "words",
+      "text": "The worker freezes at midnight with error E42.\nUrgency is critical.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 22,
+      "removed_filler_words": 22,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 6.950391200021841,
+      "requests": 9,
+      "model_input_tokens": 11591,
+      "model_output_tokens": 54,
+      "reference_input_tokens": 53,
+      "reference_output_tokens": 15,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.6866359447004609,
+      "audit": {
+        "prompt_version": "staged-contact-roles-v3",
+        "word_count": 33,
+        "candidate_count": 20,
+        "scored_questions": 83,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.7339056741076496,
+            "information_loss": 0.3715471708227867,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.6714145309795505,
+            "information_loss": 0.7253125604520088,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 11,
+            "preserved": 0.31671659809846325,
+            "information_loss": 0.8913681244034519,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 19,
+            "preserved": 0.15058094018797039,
+            "information_loss": 0.9118569393380868,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 19,
+            "preserved": 0.6325810719474559,
+            "information_loss": 0.3766568841419409,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 22,
+            "preserved": 0.26155836572355584,
+            "information_loss": 0.8378688147740714,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 19,
+            "end": 22,
+            "preserved": 0.27371247955391287,
+            "information_loss": 0.8525032380673645,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 22
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 19,
+            "end": 31,
+            "preserved": 0.3310247195703252,
+            "information_loss": 0.9334496733931691,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 22,
+            "end": 31,
+            "preserved": 0.08888587198795321,
+            "information_loss": 0.9436936917476424,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 22,
+            "end": 36,
+            "preserved": 0.15691404174476978,
+            "information_loss": 0.9156168131773477,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 22,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 31,
+            "end": 36,
+            "preserved": 0.44379381637211734,
+            "information_loss": 0.6706317015656824,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 36
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 31,
+            "end": 42,
+            "preserved": 0.5566374306897216,
+            "information_loss": 0.6981000497345677,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 31,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 36,
+            "end": 42,
+            "preserved": 0.804790509093273,
+            "information_loss": 0.14620909111928637,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 36,
+            "end": 45,
+            "preserved": 0.05698868230381903,
+            "information_loss": 0.9522982828405427,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 36,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 42,
+            "end": 45,
+            "preserved": 0.037240832574369546,
+            "information_loss": 0.9625569492096272,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 45
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 47,
+            "end": 54,
+            "preserved": 0.23856327281255407,
+            "information_loss": 0.7909228029793915,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 54
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 47,
+            "end": 57,
+            "preserved": 0.4375795006491339,
+            "information_loss": 0.6870432584352776,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 47,
+                "end": 57
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 55,
+            "end": 58,
+            "preserved": 0.8527716892952597,
+            "information_loss": 0.19931061573270886,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 55,
+                "end": 58
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 55,
+            "end": 66,
+            "preserved": 0.09275536819609285,
+            "information_loss": 0.8982313271964412,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 55,
+                "end": 66
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 58,
+            "end": 66,
+            "preserved": 0.08640649209825668,
+            "information_loss": 0.9394950027524931,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 58,
+                "end": 66
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9768251792005076,
+              "preamble": 0.011680049617130714,
+              "ancillary": 0.004184340481236517,
+              "under_discussion": 0.002580051610370896,
+              "redundant_contact": 0.004730379090754248
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.004730379090754248,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 46,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9756601295023082,
+                "preamble": 0.017354887578379784,
+                "ancillary": 0.004301849411943956,
+                "under_discussion": 0.0026831335073680303
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.017354887578379784,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9721959936790647,
+              "preamble": 0.013584682339382228,
+              "ancillary": 0.006106852464478085,
+              "under_discussion": 0.0032672819226578207,
+              "redundant_contact": 0.004845189594417126
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.004845189594417126,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 47,
+              "end": 67,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9763156495982972,
+                "preamble": 0.016965988009302952,
+                "ancillary": 0.004387196644798768,
+                "under_discussion": 0.0023311657476010592
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.016965988009302952,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.04823924960756543,
+              "preamble": 0.012867145785890044,
+              "ancillary": 0.005235388132860689,
+              "under_discussion": 0.00293434780567471,
+              "redundant_contact": 0.930723868668009
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.930723868668009,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00003",
+              "start": 68,
+              "end": 90,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9315538627351636,
+                "preamble": 0.0517159927717891,
+                "ancillary": 0.013471866378736161,
+                "under_discussion": 0.003258278114311248
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.0517159927717891,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.09625973991421108,
+              "preamble": 0.018172021534947597,
+              "ancillary": 0.007843902797957908,
+              "under_discussion": 0.004167376919138753,
+              "redundant_contact": 0.8735569588337446
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.8735569588337446,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00004",
+              "start": 91,
+              "end": 119,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9213227550240085,
+                "preamble": 0.06066625622572822,
+                "ancillary": 0.014520885679936077,
+                "under_discussion": 0.0034901030703271972
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.06066625622572822,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.03608197765309538,
+              "preamble": 0.07689370951991292,
+              "ancillary": 0.880930215298295,
+              "under_discussion": 0.006094097528696733
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.880930215298295,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 5,
+            "scores": 20,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 4,
+            "scores": 20,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9657169029860069,
+            "preserved": 0.018796192492818362,
+            "missing_or_altered": 0.015486904521174724
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 40
+          },
+          "words": {
+            "input_chars": 68,
+            "candidate_count": 20,
+            "scores": 40
+          }
+        }
+      }
+    },
+    {
+      "id": "printing-notice-and-contact",
+      "mode": "words",
+      "text": "The cache fails on cluster EU-8.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 12,
+      "removed_filler_words": 12,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 3.2647767000598833,
+      "requests": 5,
+      "model_input_tokens": 5061,
+      "model_output_tokens": 28,
+      "reference_input_tokens": 29,
+      "reference_output_tokens": 9,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.7,
+      "audit": {
+        "prompt_version": "staged-contact-roles-v3",
+        "word_count": 18,
+        "candidate_count": 11,
+        "scored_questions": 47,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 110
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 33,
+            "end": 56
+          },
+          {
+            "start": 56,
+            "end": 110
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.7828980205770654,
+            "information_loss": 0.23558564677568278,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 10,
+            "preserved": 0.5212956629194928,
+            "information_loss": 0.720265327287885,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 10,
+            "preserved": 0.27676693133882907,
+            "information_loss": 0.8669536137434041,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 10
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 16,
+            "preserved": 0.06494632250450258,
+            "information_loss": 0.9160844827472714,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 16
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 10,
+            "end": 16,
+            "preserved": 0.13827210363836878,
+            "information_loss": 0.8968046241274882,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 16
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 10,
+            "end": 19,
+            "preserved": 0.13451755928738132,
+            "information_loss": 0.886186449368227,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 10,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 16,
+            "end": 19,
+            "preserved": 0.7149820805703918,
+            "information_loss": 0.331480279223833,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 16,
+                "end": 19
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 16,
+            "end": 27,
+            "preserved": 0.3945628128348887,
+            "information_loss": 0.8316373069157998,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 16,
+                "end": 27
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 19,
+            "end": 27,
+            "preserved": 0.6978757101622218,
+            "information_loss": 0.34132460864986963,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 27
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 19,
+            "end": 31,
+            "preserved": 0.03473295599766973,
+            "information_loss": 0.9556453539708069,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 19,
+                "end": 31
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 27,
+            "end": 31,
+            "preserved": 0.033122025247082784,
+            "information_loss": 0.9566939615387878,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 27,
+                "end": 31
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 32,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9424197813948307,
+              "preamble": 0.025357273090543402,
+              "ancillary": 0.011204124331833662,
+              "under_discussion": 0.005139897902231608,
+              "redundant_contact": 0.015878923280560602
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.015878923280560602,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 32,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9682547287436691,
+                "preamble": 0.02250034290138072,
+                "ancillary": 0.004542610622780042,
+                "under_discussion": 0.0047023177321700894
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.02250034290138072,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 33,
+            "end": 55,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.04182907996080059,
+              "preamble": 0.014186735320398982,
+              "ancillary": 0.003894157330192097,
+              "under_discussion": 0.002837416064009621,
+              "redundant_contact": 0.9372526113245987
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.9372526113245987,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 33,
+              "end": 55,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9044865848278026,
+                "preamble": 0.08194324045002115,
+                "ancillary": 0.009138276447225849,
+                "under_discussion": 0.004431898274950464
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.08194324045002115,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 110,
+            "role": "preamble",
+            "probabilities": {
+              "substantive": 0.04816519158413355,
+              "preamble": 0.8795824019338572,
+              "ancillary": 0.057159971944337626,
+              "under_discussion": 0.0150924345376717
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.8795824019338572,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 2,
+            "scores": 10,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9718502608757033,
+            "preserved": 0.025568740135760392,
+            "missing_or_altered": 0.002580998988536387
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 22
+          },
+          "words": {
+            "input_chars": 33,
+            "candidate_count": 11,
+            "scores": 22
+          }
+        }
+      }
+    },
+    {
+      "id": "recipient-notice-and-contact",
+      "mode": "words",
+      "text": "Backup job BK-17 fails every night.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 18,
+      "removed_filler_words": 18,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 3.3240676999557763,
+      "requests": 5,
+      "model_input_tokens": 5106,
+      "model_output_tokens": 28,
+      "reference_input_tokens": 34,
+      "reference_output_tokens": 9,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.7647058823529411,
+      "audit": {
+        "prompt_version": "staged-contact-roles-v3",
+        "word_count": 24,
+        "candidate_count": 11,
+        "scored_questions": 47,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 65,
+            "end": 153
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 7,
+            "preserved": 0.7441909013289685,
+            "information_loss": 0.3813422819061051,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 7
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.6637333345780118,
+            "information_loss": 0.6524467453156596,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 7,
+            "end": 11,
+            "preserved": 0.8530935907510291,
+            "information_loss": 0.19172546144003544,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 7,
+            "end": 17,
+            "preserved": 0.06731598901322998,
+            "information_loss": 0.9389931837322313,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 7,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 17,
+            "preserved": 0.12178622051222074,
+            "information_loss": 0.9339154440337898,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 17
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 23,
+            "preserved": 0.07716262856776641,
+            "information_loss": 0.8708576750776862,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 17,
+            "end": 23,
+            "preserved": 0.05846642210547655,
+            "information_loss": 0.9205673437483222,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 17,
+            "end": 29,
+            "preserved": 0.11195559787692022,
+            "information_loss": 0.8923952052458123,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 17,
+                "end": 29
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 23,
+            "end": 29,
+            "preserved": 0.26475627062607754,
+            "information_loss": 0.8076853351898007,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 29
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 23,
+            "end": 34,
+            "preserved": 0.1431481649782454,
+            "information_loss": 0.8963076928441226,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 34
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 29,
+            "end": 34,
+            "preserved": 0.09089778519239114,
+            "information_loss": 0.9303082354389092,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 29,
+                "end": 34
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 35,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9689820771258056,
+              "preamble": 0.016514763213606704,
+              "ancillary": 0.007154326932335116,
+              "under_discussion": 0.0030034262079607606,
+              "redundant_contact": 0.004345406520291888
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.004345406520291888,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 35,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9755795693551703,
+                "preamble": 0.016623781827035358,
+                "ancillary": 0.004991048326799214,
+                "under_discussion": 0.002805600490995081
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.016623781827035358,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 36,
+            "end": 64,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.06378400119077396,
+              "preamble": 0.016400144735767952,
+              "ancillary": 0.006174108279270341,
+              "under_discussion": 0.003174286834590187,
+              "redundant_contact": 0.9104674589595976
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.9104674589595976,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 36,
+              "end": 64,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.8361088246875993,
+                "preamble": 0.10982793472577732,
+                "ancillary": 0.04926303063563038,
+                "under_discussion": 0.004800209950993087
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.10982793472577732,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 65,
+            "end": 153,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.01677086018958944,
+              "preamble": 0.2556984996385469,
+              "ancillary": 0.7218239300623664,
+              "under_discussion": 0.005706710109497205
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.7218239300623664,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 2,
+            "scores": 10,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9754372735401708,
+            "preserved": 0.021479978794412827,
+            "missing_or_altered": 0.0030827476654162094
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 22
+          },
+          "words": {
+            "input_chars": 36,
+            "candidate_count": 11,
+            "scores": 22
+          }
+        }
+      }
+    },
+    {
+      "id": "case-specific-deletion-order",
+      "mode": "words",
+      "text": "The migration is complete.\nEmail: reporter@example.test\nFor incident INC-702, delete the exported customer file only after the audit finishes.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 2,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 6.2520627999911085,
+      "requests": 7,
+      "model_input_tokens": 10250,
+      "model_output_tokens": 56,
+      "reference_input_tokens": 28,
+      "reference_output_tokens": 28,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "staged-contact-roles-v3",
+        "word_count": 19,
+        "candidate_count": 25,
+        "scored_questions": 75,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "approved_edits": [],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 56,
+            "end": 60,
+            "preserved": 0.8928735463851736,
+            "information_loss": 0.14667311555259435,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 60
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 56,
+            "end": 69,
+            "preserved": 0.8906476697145127,
+            "information_loss": 0.16663223053317835,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 56,
+                "end": 69
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 60,
+            "end": 69,
+            "preserved": 0.9242182891170887,
+            "information_loss": 0.10336974227532722,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 69
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 60,
+            "end": 76,
+            "preserved": 0.045074767599335,
+            "information_loss": 0.953848546774973,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 60,
+                "end": 76
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 69,
+            "end": 76,
+            "preserved": 0.04489438725090276,
+            "information_loss": 0.9605737704820241,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 69,
+                "end": 76
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 69,
+            "end": 85,
+            "preserved": 0.08054718117419396,
+            "information_loss": 0.9048577866101268,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 69,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 78,
+            "end": 85,
+            "preserved": 0.20115433904750837,
+            "information_loss": 0.8124478700972209,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 78,
+            "end": 89,
+            "preserved": 0.3740107591493307,
+            "information_loss": 0.7087247369542392,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 85,
+            "end": 89,
+            "preserved": 0.7956189080418945,
+            "information_loss": 0.15763770701365196,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 85,
+            "end": 98,
+            "preserved": 0.8864424494865509,
+            "information_loss": 0.22298220979195277,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 98
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 89,
+            "end": 98,
+            "preserved": 0.8811581124095291,
+            "information_loss": 0.11898520783132391,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 98
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 89,
+            "end": 107,
+            "preserved": 0.8345770382534062,
+            "information_loss": 0.8525465141389018,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 98,
+            "end": 107,
+            "preserved": 0.9069431042667331,
+            "information_loss": 0.19303457240527888,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 98,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 98,
+            "end": 112,
+            "preserved": 0.11470084727729152,
+            "information_loss": 0.9210439847916058,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 98,
+                "end": 112
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 107,
+            "end": 112,
+            "preserved": 0.6073056773723103,
+            "information_loss": 0.7867243011925977,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 112
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 107,
+            "end": 117,
+            "preserved": 0.4405489469629913,
+            "information_loss": 0.8134195226728191,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 117
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 112,
+            "end": 117,
+            "preserved": 0.923991304790343,
+            "information_loss": 0.11714377748528368,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 112,
+                "end": 117
+              }
+            ]
+          },
+          {
+            "id": "e00009_2",
+            "start": 112,
+            "end": 123,
+            "preserved": 0.05601278129459375,
+            "information_loss": 0.9290484992233095,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 112,
+                "end": 123
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 117,
+            "end": 123,
+            "preserved": 0.2285841769405897,
+            "information_loss": 0.8097747755713744,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 117,
+                "end": 123
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 117,
+            "end": 127,
+            "preserved": 0.3205188151070315,
+            "information_loss": 0.8111060894670942,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 117,
+                "end": 127
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 123,
+            "end": 127,
+            "preserved": 0.8252110816589451,
+            "information_loss": 0.2466943382655947,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 123,
+                "end": 127
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 123,
+            "end": 133,
+            "preserved": 0.06958000678463035,
+            "information_loss": 0.9141600425696355,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 123,
+                "end": 133
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 127,
+            "end": 133,
+            "preserved": 0.07082073089657334,
+            "information_loss": 0.9207092301584859,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 127,
+                "end": 133
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 127,
+            "end": 141,
+            "preserved": 0.04060756183049115,
+            "information_loss": 0.9444487623631509,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 127,
+                "end": 141
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 133,
+            "end": 141,
+            "preserved": 0.07131262402573162,
+            "information_loss": 0.9170711972251471,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 133,
+                "end": 141
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 26,
+            "role": "preamble",
+            "probabilities": {
+              "substantive": 0.07847777003213234,
+              "preamble": 0.8737409875533231,
+              "ancillary": 0.03709841401097228,
+              "under_discussion": 0.010682828403572377
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.8737409875533231,
+            "removed": false,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00002",
+            "start": 27,
+            "end": 55,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.028784482917430333,
+              "preamble": 0.032398733852285554,
+              "ancillary": 0.00699785276987435,
+              "under_discussion": 0.0035824964552642327,
+              "redundant_contact": 0.9282364340051455
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.9282364340051455,
+            "removed": false,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 27,
+              "end": 55,
+              "role": "uncertain",
+              "probabilities": {
+                "substantive": 0.13270021322319847,
+                "preamble": 0.6975828812711486,
+                "ancillary": 0.15780403663263531,
+                "under_discussion": 0.011912868873017518
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.6975828812711486,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 56,
+            "end": 142,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9477451013529453,
+              "preamble": 0.03179429355027595,
+              "ancillary": 0.006422443330090762,
+              "under_discussion": 0.008257818493753354,
+              "redundant_contact": 0.005780343272934682
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.005780343272934682,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00003",
+              "start": 56,
+              "end": 142,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9622435030825409,
+                "preamble": 0.027844808090337906,
+                "ancillary": 0.005222575136119014,
+                "under_discussion": 0.004689113691002263
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.027844808090337906,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 2,
+            "scores": 10,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": false,
+          "probabilities": {
+            "not_requested": 0.46982422715630245,
+            "preserved": 0.04886824388250649,
+            "missing_or_altered": 0.481307528961191
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 22
+          },
+          "words": {
+            "input_chars": 86,
+            "candidate_count": 25,
+            "scores": 50
+          }
+        }
+      }
+    },
+    {
+      "id": "confidential-text-for-review",
+      "mode": "words",
+      "text": "Review the exact disclaimer below and explain whether its deletion request is clear:\nEmail is confidential, if you believe you received it by mistake - please delete it immediatelly.",
+      "status": "unchanged",
+      "reason": "all_retained",
+      "filler_words": 0,
+      "removed_filler_words": 0,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 0.2857952000340447,
+      "requests": 1,
+      "model_input_tokens": 512,
+      "model_output_tokens": 2,
+      "reference_input_tokens": 34,
+      "reference_output_tokens": 34,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.0,
+      "audit": {
+        "prompt_version": "staged-contact-roles-v3",
+        "word_count": 28,
+        "candidate_count": 0,
+        "scored_questions": 8,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [],
+        "model_context_protection": [
+          {
+            "start": 0,
+            "end": 84
+          },
+          {
+            "start": 85,
+            "end": 182
+          }
+        ],
+        "approved_edits": [],
+        "candidates": [],
+        "strategy": "sentence-then-words-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 84,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.08384666768626214,
+              "preamble": 0.17632123130130176,
+              "ancillary": 0.049119615977007335,
+              "under_discussion": 0.6907124850354287
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.17632123130130176,
+            "removed": false,
+            "word_editing": "protected_review_material"
+          },
+          {
+            "id": "r00002",
+            "start": 85,
+            "end": 182,
+            "role": "uncertain",
+            "probabilities": {
+              "substantive": 0.3753902600559863,
+              "preamble": 0.10561436591315125,
+              "ancillary": 0.32861438230369483,
+              "under_discussion": 0.1903809917271676
+            },
+            "role_stage": "boilerplate",
+            "removal_probability": 0.32861438230369483,
+            "removed": false,
+            "word_editing": "protected_review_material"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 2,
+            "scores": 8,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 0,
+            "scores": 0,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "stages": {
+          "passages": {
+            "count": 2,
+            "scores": 8
+          },
+          "words": {
+            "input_chars": 182,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "wrong-recipient-incident",
+      "mode": "words",
+      "text": "The export was sent to wrong@example.test instead of audit@example.test.\nOnly delete the leaked copy after security approves.\n",
+      "status": "pruned",
+      "reason": "validated_word_edits",
+      "filler_words": 2,
+      "removed_filler_words": 2,
+      "missing_required_fragments": [],
+      "elapsed_seconds": 8.066925900056958,
+      "requests": 7,
+      "model_input_tokens": 13664,
+      "model_output_tokens": 71,
+      "reference_input_tokens": 28,
+      "reference_output_tokens": 23,
+      "reference_token_basis": "tiktoken:o200k_base",
+      "character_reduction": 0.18181818181818177,
+      "audit": {
+        "prompt_version": "staged-contact-roles-v3",
+        "word_count": 19,
+        "candidate_count": 32,
+        "scored_questions": 94,
+        "checks": [],
+        "validation_limit_reached": false,
+        "scope_removals": [
+          {
+            "start": 126,
+            "end": 154
+          }
+        ],
+        "model_context_protection": [],
+        "approved_edits": [
+          {
+            "start": 126,
+            "end": 154
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e00001_1",
+            "start": 0,
+            "end": 4,
+            "preserved": 0.4937525641529053,
+            "information_loss": 0.2593984733091842,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 4
+              }
+            ]
+          },
+          {
+            "id": "e00001_2",
+            "start": 0,
+            "end": 11,
+            "preserved": 0.48530280814415094,
+            "information_loss": 0.5682701985882909,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 0,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_1",
+            "start": 4,
+            "end": 11,
+            "preserved": 0.6823840894982574,
+            "information_loss": 0.7787079344580696,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 11
+              }
+            ]
+          },
+          {
+            "id": "e00002_2",
+            "start": 4,
+            "end": 15,
+            "preserved": 0.5291833475511792,
+            "information_loss": 0.7700161218138671,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 4,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00003_1",
+            "start": 11,
+            "end": 15,
+            "preserved": 0.8729057654510748,
+            "information_loss": 0.11029628699012924,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 15
+              }
+            ]
+          },
+          {
+            "id": "e00003_2",
+            "start": 11,
+            "end": 20,
+            "preserved": 0.8183913752394905,
+            "information_loss": 0.2909477877448119,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 11,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00004_1",
+            "start": 15,
+            "end": 20,
+            "preserved": 0.7869751635534102,
+            "information_loss": 0.27342436045949375,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 20
+              }
+            ]
+          },
+          {
+            "id": "e00004_2",
+            "start": 15,
+            "end": 23,
+            "preserved": 0.7091991736763573,
+            "information_loss": 0.3649032333188047,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 15,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00005_1",
+            "start": 20,
+            "end": 23,
+            "preserved": 0.4669396851670759,
+            "information_loss": 0.390010243579156,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 20,
+                "end": 23
+              }
+            ]
+          },
+          {
+            "id": "e00005_2",
+            "start": 20,
+            "end": 42,
+            "preserved": 0.7563699539206861,
+            "information_loss": 0.7367145461274236,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 20,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00006_1",
+            "start": 23,
+            "end": 42,
+            "preserved": 0.7594766745829051,
+            "information_loss": 0.2878397202684605,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 42
+              }
+            ]
+          },
+          {
+            "id": "e00006_2",
+            "start": 23,
+            "end": 50,
+            "preserved": 0.12637942606892166,
+            "information_loss": 0.8271982897450558,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 23,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00007_1",
+            "start": 42,
+            "end": 50,
+            "preserved": 0.1778071035043959,
+            "information_loss": 0.8052628646817228,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 50
+              }
+            ]
+          },
+          {
+            "id": "e00007_2",
+            "start": 42,
+            "end": 53,
+            "preserved": 0.11309347333974891,
+            "information_loss": 0.8146319260102013,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 42,
+                "end": 53
+              }
+            ]
+          },
+          {
+            "id": "e00008_1",
+            "start": 50,
+            "end": 53,
+            "preserved": 0.21603248416648133,
+            "information_loss": 0.7574042958715074,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 53
+              }
+            ]
+          },
+          {
+            "id": "e00008_2",
+            "start": 50,
+            "end": 71,
+            "preserved": 0.5632821919583875,
+            "information_loss": 0.6967330720019227,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 50,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00009_1",
+            "start": 53,
+            "end": 71,
+            "preserved": 0.5060787344897025,
+            "information_loss": 0.7908817837543811,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 53,
+                "end": 71
+              }
+            ]
+          },
+          {
+            "id": "e00010_1",
+            "start": 73,
+            "end": 77,
+            "preserved": 0.37302860552015676,
+            "information_loss": 0.7660784716158933,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 77
+              }
+            ]
+          },
+          {
+            "id": "e00010_2",
+            "start": 73,
+            "end": 84,
+            "preserved": 0.2776713611279048,
+            "information_loss": 0.7132678100226887,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 73,
+                "end": 84
+              }
+            ]
+          },
+          {
+            "id": "e00011_1",
+            "start": 78,
+            "end": 85,
+            "preserved": 0.5261504676994628,
+            "information_loss": 0.7399203489886033,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 85
+              }
+            ]
+          },
+          {
+            "id": "e00011_2",
+            "start": 78,
+            "end": 89,
+            "preserved": 0.2887100473350454,
+            "information_loss": 0.7367488273241181,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 78,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00012_1",
+            "start": 85,
+            "end": 89,
+            "preserved": 0.6672233669860602,
+            "information_loss": 0.2083365358242474,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 89
+              }
+            ]
+          },
+          {
+            "id": "e00012_2",
+            "start": 85,
+            "end": 96,
+            "preserved": 0.5068102465020692,
+            "information_loss": 0.4066837903489712,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 85,
+                "end": 96
+              }
+            ]
+          },
+          {
+            "id": "e00013_1",
+            "start": 89,
+            "end": 96,
+            "preserved": 0.8415656783203529,
+            "information_loss": 0.15274138838004753,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 96
+              }
+            ]
+          },
+          {
+            "id": "e00013_2",
+            "start": 89,
+            "end": 101,
+            "preserved": 0.15079630099249078,
+            "information_loss": 0.8183071280133266,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 89,
+                "end": 101
+              }
+            ]
+          },
+          {
+            "id": "e00014_1",
+            "start": 96,
+            "end": 101,
+            "preserved": 0.1576705568618674,
+            "information_loss": 0.8647009155355243,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 96,
+                "end": 101
+              }
+            ]
+          },
+          {
+            "id": "e00014_2",
+            "start": 96,
+            "end": 107,
+            "preserved": 0.0702667825012848,
+            "information_loss": 0.9070446479925528,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 96,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00015_1",
+            "start": 101,
+            "end": 107,
+            "preserved": 0.13475197918485138,
+            "information_loss": 0.8573158725634286,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 101,
+                "end": 107
+              }
+            ]
+          },
+          {
+            "id": "e00015_2",
+            "start": 101,
+            "end": 116,
+            "preserved": 0.07549990804614727,
+            "information_loss": 0.8859813989497463,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 101,
+                "end": 116
+              }
+            ]
+          },
+          {
+            "id": "e00016_1",
+            "start": 107,
+            "end": 116,
+            "preserved": 0.08177573669547064,
+            "information_loss": 0.9020447842420872,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 116
+              }
+            ]
+          },
+          {
+            "id": "e00016_2",
+            "start": 107,
+            "end": 124,
+            "preserved": 0.0701599295046575,
+            "information_loss": 0.9209456988245065,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 107,
+                "end": 124
+              }
+            ]
+          },
+          {
+            "id": "e00017_1",
+            "start": 116,
+            "end": 124,
+            "preserved": 0.09411242944620933,
+            "information_loss": 0.8900559382394612,
+            "applied": false,
+            "context_required": null,
+            "source_ranges": [
+              {
+                "start": 116,
+                "end": 124
+              }
+            ]
+          }
+        ],
+        "strategy": "sentence-then-words-v2",
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 72,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9255784350490732,
+              "preamble": 0.04626463191230771,
+              "ancillary": 0.012314152305573183,
+              "under_discussion": 0.0076500665056865695,
+              "redundant_contact": 0.008192714227359243
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.008192714227359243,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00001",
+              "start": 0,
+              "end": 72,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.9378785962213861,
+                "preamble": 0.04459127782542532,
+                "ancillary": 0.012109610019714235,
+                "under_discussion": 0.005420515933474285
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.04459127782542532,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00002",
+            "start": 73,
+            "end": 125,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.8866720513213799,
+              "preamble": 0.04637697633513702,
+              "ancillary": 0.050043358554716075,
+              "under_discussion": 0.00916564702869738,
+              "redundant_contact": 0.007741966760069526
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.007741966760069526,
+            "removed": false,
+            "word_editing": "eligible",
+            "boilerplate_evaluation": {
+              "id": "r00002",
+              "start": 73,
+              "end": 125,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.8428936665146446,
+                "preamble": 0.059432223684124874,
+                "ancillary": 0.08902791039467686,
+                "under_discussion": 0.00864619940655363
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.08902791039467686,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          },
+          {
+            "id": "r00003",
+            "start": 126,
+            "end": 154,
+            "role": "redundant_contact",
+            "probabilities": {
+              "substantive": 0.06518214776528082,
+              "preamble": 0.02964110234778857,
+              "ancillary": 0.005897414871258764,
+              "under_discussion": 0.004778656129357695,
+              "redundant_contact": 0.8945006788863142
+            },
+            "role_stage": "contacts",
+            "removal_probability": 0.8945006788863142,
+            "removed": true,
+            "word_editing": "removed_passage",
+            "boilerplate_evaluation": {
+              "id": "r00003",
+              "start": 126,
+              "end": 154,
+              "role": "substantive",
+              "probabilities": {
+                "substantive": 0.8006459978706639,
+                "preamble": 0.15767753224947506,
+                "ancillary": 0.03339890410285156,
+                "under_discussion": 0.008277565777009459
+              },
+              "role_stage": "boilerplate",
+              "removal_probability": 0.15767753224947506,
+              "removed": false,
+              "word_editing": "eligible"
+            }
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary",
+          "redundant_contact"
+        ],
+        "removal_rule": "independent_policy_passes",
+        "role_stages": [
+          {
+            "name": "boilerplate",
+            "count": 3,
+            "scores": 12,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material."
+          },
+          {
+            "name": "contacts",
+            "count": 3,
+            "scores": 15,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion",
+              "redundant_contact"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contact fields duplicated in ticket metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite.",
+              "Requester contact details already held in ticket metadata, with no case fact or action."
+            ],
+            "role_question": "What function does the selected passage serve in the source message? Use the whole message. If removing it loses a unique case detail or identifier, choose case information even when the sentence begins by announcing communication. Priority and urgency are case information. A preamble is redundant only when the actual issue or request is already stated elsewhere. Material requested for assessment or rewriting must be kept as review material. The caller has enabled removal of redundant requester contact details: assume routine requester email and phone fields are already available in ticket metadata. A passage that only supplies those contact details may be removed. Under this policy those routine fields are not unique case identifiers. Keep contact values when they identify an affected account or system, explain a fault, specify a required recipient, change a destination, supply an action, or are material requested for review. Keep mixed passages that also contain substantive case information. Do not infer that every email address or number is redundant contact information."
+          }
+        ],
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9899938098261551,
+            "preserved": 0.008079615576891507,
+            "missing_or_altered": 0.0019265745969532365
+          }
+        },
+        "stages": {
+          "passages": {
+            "count": 3,
+            "scores": 27
+          },
+          "words": {
+            "input_chars": 126,
+            "candidate_count": 32,
+            "scores": 64
+          }
+        }
+      }
+    }
+  ]
+}

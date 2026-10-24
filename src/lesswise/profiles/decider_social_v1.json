@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "decider-social-v1",
+  "scope_version": "social-cues-request-guard-v2",
+  "filler_question": "Is this passage only a greeting, thanks, or social pleasantry?",
+  "information_question": "Does this passage contain any names, identifiers, concrete facts, technical details, requirements, or actionable requests?",
+  "delete_threshold": 0.5,
+  "retain_threshold": 0.125,
+  "temperature": 1.03,
+  "model": "lesswise-decider-0.8b",
+  "model_sha256": "aa40eca91f41e475b7c20a10af4247e8ae5b623f386b5c24501971909199496b",
+  "probabilities_calibrated": false,
+  "evaluation_scope": "Small developer-authored synthetic social-cleanup examples; not representative customer validation.",
+  "evaluation": {
+    "development": {
+      "cases": 48,
+      "pure_social_removed": 16,
+      "required_kept": 32
+    },
+    "first_validation": {
+      "cases": 48,
+      "false_deletions": 1,
+      "used_for_revision": true
+    },
+    "fresh_confirmation": {
+      "cases": 48,
+      "pure_social_removed": 14,
+      "pure_social_total": 16,
+      "required_kept": 32,
+      "required_total": 32,
+      "false_deletions": 0
+    },
+    "confirmation_dataset_sha256": "f540f7244c17dbd1995eefcfdd1c319efa9a34ad120560a6e60165c36b892f6e"
+  }
+}

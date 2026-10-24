@@ -1,0 +1,190 @@
+{
+  "source_sha256": "08a9dea5fef054916da41816185709945dce0d32ca60c55e6059b589185951f6",
+  "source_characters": 360,
+  "rows": [
+    {
+      "repeat": 1,
+      "backend": "legacy",
+      "mode": "passages",
+      "seconds": 2.9409115000162274,
+      "input_tokens": 7563,
+      "model_evaluations": null,
+      "completion_prompts": 18,
+      "requests": 6,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 1,
+      "backend": "shared",
+      "mode": "passages",
+      "seconds": 0.7209620999637991,
+      "input_tokens": 2881,
+      "model_evaluations": 2,
+      "completion_prompts": null,
+      "requests": 2,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 1,
+      "backend": "legacy",
+      "mode": "words",
+      "seconds": 11.289636500063352,
+      "input_tokens": 27017,
+      "model_evaluations": null,
+      "completion_prompts": 112,
+      "requests": 12,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 1,
+      "backend": "shared",
+      "mode": "words",
+      "seconds": 4.463044499978423,
+      "input_tokens": 17857,
+      "model_evaluations": 4,
+      "completion_prompts": null,
+      "requests": 4,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 2,
+      "backend": "shared",
+      "mode": "passages",
+      "seconds": 0.6684820000082254,
+      "input_tokens": 2881,
+      "model_evaluations": 2,
+      "completion_prompts": null,
+      "requests": 2,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 2,
+      "backend": "legacy",
+      "mode": "passages",
+      "seconds": 2.7610567999072373,
+      "input_tokens": 7563,
+      "model_evaluations": null,
+      "completion_prompts": 18,
+      "requests": 6,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 2,
+      "backend": "shared",
+      "mode": "words",
+      "seconds": 4.310559200006537,
+      "input_tokens": 17857,
+      "model_evaluations": 4,
+      "completion_prompts": null,
+      "requests": 4,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 2,
+      "backend": "legacy",
+      "mode": "words",
+      "seconds": 10.853805900085717,
+      "input_tokens": 27017,
+      "model_evaluations": null,
+      "completion_prompts": 112,
+      "requests": 12,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 3,
+      "backend": "legacy",
+      "mode": "passages",
+      "seconds": 2.6981872000033036,
+      "input_tokens": 7563,
+      "model_evaluations": null,
+      "completion_prompts": 18,
+      "requests": 6,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 3,
+      "backend": "shared",
+      "mode": "passages",
+      "seconds": 0.6959069999866188,
+      "input_tokens": 2881,
+      "model_evaluations": 2,
+      "completion_prompts": null,
+      "requests": 2,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 3,
+      "backend": "legacy",
+      "mode": "words",
+      "seconds": 10.656893200008199,
+      "input_tokens": 27017,
+      "model_evaluations": null,
+      "completion_prompts": 112,
+      "requests": 12,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    },
+    {
+      "repeat": 3,
+      "backend": "shared",
+      "mode": "words",
+      "seconds": 4.296081899898127,
+      "input_tokens": 17857,
+      "model_evaluations": 4,
+      "completion_prompts": null,
+      "requests": 4,
+      "output_sha256": "5ce893e81f94c7554c8f0d9317e04a1a0ea0c0a0c951d8c6fc9358a75a8ec8e8",
+      "output_characters": 129,
+      "status": "pruned"
+    }
+  ],
+  "summary": [
+    {
+      "mode": "passages",
+      "backend": "legacy",
+      "median_seconds": 2.7610567999072373,
+      "median_input_tokens": 7563
+    },
+    {
+      "mode": "passages",
+      "backend": "shared",
+      "median_seconds": 0.6959069999866188,
+      "median_input_tokens": 2881
+    },
+    {
+      "mode": "words",
+      "backend": "legacy",
+      "median_seconds": 10.853805900085717,
+      "median_input_tokens": 27017
+    },
+    {
+      "mode": "words",
+      "backend": "shared",
+      "median_seconds": 4.310559200006537,
+      "median_input_tokens": 17857
+    }
+  ],
+  "identical_output": true,
+  "scope": "One already-known private example, warm local models, paired modes, three repeats by default. Not an independent quality benchmark or general throughput claim."
+}

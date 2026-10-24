@@ -1,0 +1,717 @@
+{
+  "dataset": "contact-footer-scope-v1.jsonl:first case",
+  "scope": "Known synthetic regression, checkbox independence smoke check, not held out.",
+  "rows": [
+    {
+      "boilerplate": false,
+      "contacts": false,
+      "text": "The worker freezes at midnight with error E42.\nUrgency is critical.\nPhone: +1 202 555 0148\nEmail: reporter@example.test\nEmail is confidential, if you believe you received it by mistake - please delete it immediatelly.",
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 21,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 5,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9817045576677429,
+              "preamble": 0.011393743937587693,
+              "ancillary": 0.0041003334558060295,
+              "under_discussion": 0.0028013649388633917
+            },
+            "role_stage": "joint",
+            "removal_probability": 0,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9757150781687743,
+              "preamble": 0.015883803166018694,
+              "ancillary": 0.004743026617013895,
+              "under_discussion": 0.003658092048193088
+            },
+            "role_stage": "joint",
+            "removal_probability": 0,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9659008733295494,
+              "preamble": 0.016421692194735094,
+              "ancillary": 0.013572393561673172,
+              "under_discussion": 0.00410504091404227
+            },
+            "role_stage": "joint",
+            "removal_probability": 0,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9652695166883851,
+              "preamble": 0.01360161954463321,
+              "ancillary": 0.016083654290668863,
+              "under_discussion": 0.005045209476312792
+            },
+            "role_stage": "joint",
+            "removal_probability": 0,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.02303800546134009,
+              "preamble": 0.022055719115799267,
+              "ancillary": 0.950153247993292,
+              "under_discussion": 0.004753027429568689
+            },
+            "role_stage": "joint",
+            "removal_probability": 0,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information.  Requester email and phone values must be retained. Boilerplate removal is disabled; retain notices, greetings and preambles.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 5,
+            "scores": 21,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information.  Requester email and phone values must be retained. Boilerplate removal is disabled; retain notices, greetings and preambles."
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.058301424334444005,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": null,
+        "scope_removals": [],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 21
+          },
+          "words": {
+            "input_chars": 217,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      },
+      "model_evaluations": 1
+    },
+    {
+      "boilerplate": false,
+      "contacts": true,
+      "text": "The worker freezes at midnight with error E42.\nUrgency is critical.\nEmail is confidential, if you believe you received it by mistake - please delete it immediatelly.",
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          }
+        ],
+        "checks": [],
+        "scored_questions": 24,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 5,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9806111117592495,
+              "preamble": 0.012567297700667756,
+              "ancillary": 0.004311134623766644,
+              "under_discussion": 0.002510455916316032
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.004311134623766644,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9739099027933728,
+              "preamble": 0.01817915886468443,
+              "ancillary": 0.004167389002098844,
+              "under_discussion": 0.003743549339844041
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.004167389002098844,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.11053384966431005,
+              "preamble": 0.01728252172610563,
+              "ancillary": 0.8640525939554343,
+              "under_discussion": 0.008131034654150082
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.8640525939554343,
+            "removed": true,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.09781161076457025,
+              "preamble": 0.01652569038100621,
+              "ancillary": 0.8769557091598181,
+              "under_discussion": 0.008706989694605403
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.8769557091598181,
+            "removed": true,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "preamble",
+            "probabilities": {
+              "substantive": 0.09433297347680149,
+              "preamble": 0.7042273541330287,
+              "ancillary": 0.18401476922966278,
+              "under_discussion": 0.01742490316050695
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.18401476922966278,
+            "removed": false,
+            "word_editing": "eligible"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information.  Boilerplate removal is disabled; retain notices, greetings and preambles.",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "Only redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 5,
+            "scores": 21,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "Only redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information.  Boilerplate removal is disabled; retain notices, greetings and preambles."
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.056190973009506234,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9673203968825678,
+            "preserved": 0.021097572575172804,
+            "missing_or_altered": 0.011582030542259453
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 21
+          },
+          "words": {
+            "input_chars": 165,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      },
+      "model_evaluations": 2
+    },
+    {
+      "boilerplate": true,
+      "contacts": false,
+      "text": "The worker freezes at midnight with error E42.\nUrgency is critical.\nPhone: +1 202 555 0148\nEmail: reporter@example.test\n",
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "checks": [],
+        "scored_questions": 24,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 5,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.981449608177908,
+              "preamble": 0.010442945617408288,
+              "ancillary": 0.0055525030393202305,
+              "under_discussion": 0.0025549431653634587
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.010442945617408288,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9737965854911177,
+              "preamble": 0.015791485580008917,
+              "ancillary": 0.006382124205388915,
+              "under_discussion": 0.004029804723484548
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.015791485580008917,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9604871512034413,
+              "preamble": 0.0182053211055044,
+              "ancillary": 0.01671333841038694,
+              "under_discussion": 0.004594189280667234
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.0182053211055044,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9555959840437155,
+              "preamble": 0.019147237813399887,
+              "ancillary": 0.01992084876962985,
+              "under_discussion": 0.005335929373254889
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.01992084876962985,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.020098207774918123,
+              "preamble": 0.030430090135728203,
+              "ancillary": 0.9444976328967509,
+              "under_discussion": 0.004974069192602763
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.9444976328967509,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information.  Requester email and phone values must be retained.Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 5,
+            "scores": 21,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, or other ancillary social wording.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information.  Requester email and phone values must be retained.Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.06433467208184276,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9688897664818865,
+            "preserved": 0.01745428350405769,
+            "missing_or_altered": 0.01365595001405588
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 21
+          },
+          "words": {
+            "input_chars": 120,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      },
+      "model_evaluations": 2
+    },
+    {
+      "boilerplate": true,
+      "contacts": true,
+      "text": "The worker freezes at midnight with error E42.\nUrgency is critical.\n",
+      "audit": {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "checks": [],
+        "scored_questions": 24,
+        "validation_limit_reached": false,
+        "strategy": "shared-retention-v2",
+        "prompt_version": "shared-retention-v2",
+        "word_count": 5,
+        "role_passages": [
+          {
+            "id": "r00001",
+            "start": 0,
+            "end": 46,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9789557906661842,
+              "preamble": 0.011278560494912791,
+              "ancillary": 0.007118518485997489,
+              "under_discussion": 0.0026471303529055994
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.011278560494912791,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00002",
+            "start": 47,
+            "end": 67,
+            "role": "substantive",
+            "probabilities": {
+              "substantive": 0.9721192973246331,
+              "preamble": 0.014634310612282032,
+              "ancillary": 0.009186531693179267,
+              "under_discussion": 0.00405986036990558
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.014634310612282032,
+            "removed": false,
+            "word_editing": "eligible"
+          },
+          {
+            "id": "r00003",
+            "start": 68,
+            "end": 90,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.07300210593050789,
+              "preamble": 0.014914548290289383,
+              "ancillary": 0.9058386851271042,
+              "under_discussion": 0.006244660652098533
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.9058386851271042,
+            "removed": true,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00004",
+            "start": 91,
+            "end": 119,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.072951198760925,
+              "preamble": 0.0181894838063403,
+              "ancillary": 0.9001968268838589,
+              "under_discussion": 0.008662490548875808
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.9001968268838589,
+            "removed": true,
+            "word_editing": "removed_passage"
+          },
+          {
+            "id": "r00005",
+            "start": 120,
+            "end": 217,
+            "role": "ancillary",
+            "probabilities": {
+              "substantive": 0.019712699564967164,
+              "preamble": 0.06355008255041857,
+              "ancillary": 0.9083102120519035,
+              "under_discussion": 0.008427005832710598
+            },
+            "role_stage": "joint",
+            "removal_probability": 0.9083102120519035,
+            "removed": true,
+            "word_editing": "removed_passage"
+          }
+        ],
+        "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. ",
+        "role_names": [
+          "substantive",
+          "preamble",
+          "ancillary",
+          "under_discussion"
+        ],
+        "role_options": [
+          "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+          "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+          "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+          "Material the source author asks the recipient to assess or rewrite."
+        ],
+        "removable_roles": [
+          "preamble",
+          "ancillary"
+        ],
+        "removal_rule": "joint_action",
+        "role_stages": [
+          {
+            "name": "joint",
+            "count": 5,
+            "scores": 21,
+            "role_names": [
+              "substantive",
+              "preamble",
+              "ancillary",
+              "under_discussion"
+            ],
+            "role_options": [
+              "Case information: issue details, facts, identifiers, priority, constraints, history, or required actions. Excludes routine requester contacts already in metadata.",
+              "A redundant announcement of writing or speaking, whose removal loses no issue detail, identifier, priority, or action.",
+              "A routine notice, disclaimer, greeting, ancillary social wording, or redundant requester contact details already in ticket metadata.",
+              "Material the source author asks the recipient to assess or rewrite."
+            ],
+            "role_question": "What function does the selected passage serve in the full source message? Case information includes unique issue facts, affected systems or accounts, priority, constraints, history, timing, and required operational actions. A passage containing any such case information must stay. A communication announcement is a redundant preamble only when its issue or request is already stated elsewhere. Material explicitly requested for assessment or rewriting is review material. Ordinary help requests are case information. Routine requester contact fields, including email and phone, are already held in ticket metadata: classify pure reachability information as ancillary, not as a unique case identifier. Keep contact values when they identify an affected account, explain a fault, specify an operational recipient, or are wording under review. Mixed contact-and-issue passages are case information. Routine reusable notices and greetings are ancillary even when they contain generic statements or instructions; case-specific instructions must stay. "
+          }
+        ],
+        "review_task_check": {
+          "probability": 0.061581919036529646,
+          "protected_document": false
+        },
+        "role_threshold": 0.7,
+        "word_thresholds": {
+          "delete": 0.9,
+          "retain": 0.1
+        },
+        "final_material_check": {
+          "passed": true,
+          "probabilities": {
+            "not_requested": 0.9549482290683396,
+            "preserved": 0.020320565603161502,
+            "missing_or_altered": 0.024731205328498894
+          }
+        },
+        "scope_removals": [
+          {
+            "start": 68,
+            "end": 91
+          },
+          {
+            "start": 91,
+            "end": 120
+          },
+          {
+            "start": 120,
+            "end": 217
+          }
+        ],
+        "model_context_protection": [],
+        "stages": {
+          "passages": {
+            "count": 5,
+            "scores": 21
+          },
+          "words": {
+            "input_chars": 68,
+            "candidate_count": 0,
+            "scores": 0
+          }
+        }
+      },
+      "model_evaluations": 2
+    }
+  ]
+}

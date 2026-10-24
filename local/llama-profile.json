@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "runtime": {
+    "version": "b11669",
+    "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+    "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+    "size": 32182350,
+    "directory": ".tools/llama.cpp/b11669"
+  },
+  "model": {
+    "name": "decider-0.8b",
+    "base_model": "Qwen/Qwen3.5-0.8B-Base",
+    "source": "https://huggingface.co/Mapika/decider-0.8b",
+    "repository": "mindchain/decider-0.8b-GGUF",
+    "revision": "754c9ead4495c7c032293d4f47f07fca65bfec07",
+    "url": "https://huggingface.co/mindchain/decider-0.8b-GGUF/resolve/754c9ead4495c7c032293d4f47f07fca65bfec07/decider-0.8b.Q4_K_M.gguf?download=true",
+    "sha256": "aa40eca91f41e475b7c20a10af4247e8ae5b623f386b5c24501971909199496b",
+    "size": 529297440,
+    "path": ".tools/models/decider-0.8b.Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "prepared_path": ".tools/models/decider-0.8b.Q4_K_M.lesswise.gguf",
+    "readout_temperature": 1.03,
+    "prompt_format": "decider-plain-v1",
+    "license": "Apache-2.0"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8087,
+    "alias": "lesswise-decider-0.8b",
+    "context_size": 32768,
+    "api_key": null
+  }
+}
+

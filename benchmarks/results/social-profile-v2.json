@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "decider-social-v1",
+  "scope": "social_only",
+  "variant": "names",
+  "filler_question": "Is this passage only a greeting, thanks, or social pleasantry?",
+  "information_question": "Does this passage contain any names, identifiers, concrete facts, technical details, requirements, or actionable requests?",
+  "delete_threshold": 0.5,
+  "retain_threshold": 0.125,
+  "temperature": 1.03,
+  "model": "lesswise-decider-0.8b",
+  "model_sha256": "aa40eca91f41e475b7c20a10af4247e8ae5b623f386b5c24501971909199496b",
+  "development_dataset_sha256": "2f4044325288af5fe192017b90adc0baa7023c5ec32ddda519ed47101b5b95d6",
+  "development_metrics": {
+    "cases": 48,
+    "removable": 16,
+    "true_deletions": 16,
+    "false_deletions": 0,
+    "missed_deletions": 0,
+    "deletion_precision": 1.0,
+    "deletion_recall": 1.0,
+    "false_deletion_ids": [],
+    "deleted_ids": [
+      "development-remove-01",
+      "development-remove-02",
+      "development-remove-03",
+      "development-remove-04",
+      "development-remove-05",
+      "development-remove-06",
+      "development-remove-07",
+      "development-remove-08",
+      "development-remove-09",
+      "development-remove-10",
+      "development-remove-11",
+      "development-remove-12",
+      "development-remove-13",
+      "development-remove-14",
+      "development-remove-15",
+      "development-remove-16"
+    ]
+  },
+  "probabilities_calibrated": false,
+  "scope_version": "social-cues-request-guard-v2",
+  "initial_validation": {
+    "cases": 48,
+    "false_deletions": 1,
+    "failure": "A mixed social sentence with an explicit request was deleted. Requests are now outside the profile scope."
+  },
+  "parent_profile_sha256": "ec96c902b96096a8e6629a963096720ad22c5417ddc6af5e7b2036bbc438b9eb"
+}

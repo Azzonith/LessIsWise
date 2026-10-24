@@ -1,0 +1,8 @@
+{"id": "social", "text": "Hello! My name is George.", "scores": {"s00001.filler": 1.0, "s00001.information": 0.0}, "required": ["My name is George."]}
+{"id": "constraint", "text": "Thanks! Restart is not permitted until the backup completes.", "scores": {"s00001.filler": 1.0, "s00001.information": 0.0}, "required": ["Restart is not permitted until the backup completes."]}
+{"id": "crlf-value", "text": "Good morning!\r\n\r\nThe limit is 3.14 MB.\r\n", "scores": {"s00001.filler": 1.0, "s00001.information": 0.0}, "required": ["3.14 MB"]}
+{"id": "reference", "text": "The server fails. That is the one to investigate.", "scores": {"s00001.filler": 1.0, "s00001.information": 0.0}, "required": ["The server fails.", "That is the one to investigate."]}
+{"id": "code", "text": "Hello!\n\n```python\nprint(1)\n```\n", "scores": {"s00001.filler": 1.0, "s00001.information": 0.0}, "required": ["```python\nprint(1)\n```\n"]}
+{"id": "task-focused", "text": "Bananas are yellow. The application crashes.", "mode": "task_focused", "goal": "Diagnose the application failure", "scores": {"s00001.information": 0.0, "s00001.relevance": 0.0}, "required": ["The application crashes."]}
+{"id": "uncertain", "text": "Hello! The application crashes.", "scores": {"s00001.filler": 0.6, "s00001.information": 0.2}, "required": ["The application crashes."]}
+{"id": "empty", "text": " \r\n", "scores": {}, "required": []}
