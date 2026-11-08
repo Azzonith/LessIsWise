@@ -1,6 +1,6 @@
 # Active engineering tasks
 
-Updated 2026-11-08. Work proceeds in the order below. Evidence, changes, and remaining work are recorded here as each task finishes.
+Updated 2026-11-09. Work proceeds in the order below. Evidence, changes, and remaining work are recorded here as each task finishes.
 
 Quality objective (2026-11-08): remove expendable material without a target removal percentage. A message consisting almost entirely of important details should remain mostly intact, apart from routine greetings and sign-offs. The earlier roughly 45% reduction is an accepted example of cleanup, not a minimum or target. See [encoder feasibility and calibration](ENCODER_COMPRESSION.md).
 
@@ -16,7 +16,7 @@ Quality objective (2026-11-08): remove expendable material without a target remo
 | 8 | Assess a smaller trained encoder and record the user-approved quality reference | Complete (research) |
 | 9 | Test PPLX Decider Flash through Hugging Face GGUF and llama.cpp on the local GPU | Complete |
 | 10 | Implement block-first passage decisions and refine mixed blocks | Complete |
-| 11 | Measure larger isolated GPU question groups with unchanged semantic policy | Planned follow-up |
+| 11 | Measure larger isolated GPU question groups with unchanged semantic policy | Complete; keep eight |
 | 12 | Resolve remaining input/pipeline scope before the real-message pilot | Planned follow-up |
 | 13 | Focused real-message pilot and tuning | Deferred until engineering work is complete |
 
@@ -99,7 +99,9 @@ Validation: 412 tests pass; Ruff lint/format and source mypy pass. Live browser 
 
 ## 11–13. Remaining work and deferred pilot
 
-The next runtime experiment is larger isolated native question groups (16/32 versus eight), with paired scores, output decisions, memory and timing checks. It is planned separately and has not been run. Automatic document chunking remains absent; existing oversize-input preservation behavior is documented in [input limits](INPUT_LIMITS.md). Before the real-message pilot, finish the selected engineering scope and make any retained product limits explicit. Do not treat synthetic passing cases as a completed real-message evaluation. [Current milestone sequence](NEXT_MILESTONE.md).
+Completed 2026-11-09: [native group configuration, measurements and decision](NATIVE_GROUPS.md). Groups 8/16/32 were measured with identical prompts and all three strategies, using the supplied email, a list workload and 128 synthetic cases. The 16/32 settings preserve baseline text/maps in all cases but are slower and use more GPU memory. Guarded email medians are 3.936/4.104/4.364 seconds in-process; no HTTP speedup is claimed. Keep eight as the default. Numeric score drift is recorded explicitly. 426 tests pass; full repository lint/format, source types, package build and live loopback checks pass. The owned shared worker is restored.
+
+The next priority is input preflight and clear processing limits. Automatic document chunking remains absent; existing oversize-input preservation behavior is documented in [input limits](INPUT_LIMITS.md). Before the real-message pilot, finish the selected engineering scope and make any retained product limits explicit. Do not treat synthetic passing cases as a completed real-message evaluation. [Project review, priorities and acceptance criteria](IMPROVEMENT_PLAN.md) defines the next work; [current milestone sequence](NEXT_MILESTONE.md) preserves the pilot timing.
 
 ## Validation for tasks 1–3
 

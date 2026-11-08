@@ -1,6 +1,6 @@
 # Current intent and implementation
 
-Updated 2026-11-08. This page describes the active application. Earlier design scopes and raw experiment reports are retained as history.
+Updated 2026-11-09. This page describes the active application. Earlier design scopes and raw experiment reports are retained as history.
 
 ## Intent
 
@@ -14,6 +14,7 @@ Optional contact cleanup removes redundant requester email/phone information ass
 
 - Python 3.14; Decider 4B v3 Q4_K_M, the same pinned decision checkpoint already installed.
 - **Decider 4B · shared scoring**, served on loopback port 8090 by a native worker using the existing llama.cpp b11669 DLL and Vulkan GPU.
+- Native question concurrency is configurable through `server.parallel_questions` (1–32, capped by slots), with **eight** kept as the explicit default. Larger 16/32 groups were slower on both tested inputs and consumed more memory; their outputs/maps matched eight on 128 synthetic cases across all three strategies. [Scheduling evidence](NATIVE_GROUPS.md) records numeric score drift and limits. [Project review and next priorities](IMPROVEMENT_PLAN.md) covers input preflight, semantic acceptance and deferred pilot readiness.
 - **Passages · fast** is the UI default. All enabled cleanup policies share one passage scoring phase. There is no separate contact phase.
 - **Passages · faster** is now an optional shared-model mode. It uses one deletion-loss/keep score per span and a conditional binary keep veto, with reference-aware clause grouping. The supplied Markdown email retains all declared details, including the secondary request and relocation, at 57 questions and 3.38 seconds median versus 82 and 4.04 for the guarded mode. [Faster mode and limits](FASTER_PASSAGES.md). Existing defaults remain unchanged.
 - **Group paragraphs and lists first** is an optional shared-model checkbox for ordinary passages and passage/word mode. Larger blocks get a keep/remove/refine decision; mixed or uncertain blocks get guarded finer questions, while small blocks use direct span questions. Whole-block deletion requires stronger evidence and both preservation checks. The email output matches guarded exactly, with 73 questions and 3.82 seconds versus 82 and 4.04. The 128 synthetic cases have no required/exact-fragment misses, but retain more labelled filler than guarded. [Block-first implementation and limitations](BLOCK_FIRST.md). It remains optional; the real-message pilot is deferred until engineering improvements are complete.

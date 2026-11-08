@@ -1,6 +1,8 @@
 # Next milestone with the current model
 
-Updated 2026-11-08. Keep the installed Decider 4B checkpoint. The user authorized block-first passage selection first and deferred the focused real-message pilot until the engineering improvements are complete and only real-data tuning remains. This replaces the earlier pilot-first proposal.
+Updated 2026-11-09. Keep the installed Decider 4B checkpoint. The user authorized block-first passage selection first and deferred the focused real-message pilot until the engineering improvements are complete and only real-data tuning remains. This replaces the earlier pilot-first proposal.
+
+The subsequent [project review and improvement plan](IMPROVEMENT_PLAN.md) records current priorities, acceptance criteria and work in progress. The saved block-first baseline is commit `a97b2c1` on `origin/main`.
 
 ## Outcome to prove
 
@@ -11,7 +13,7 @@ The existing extraction, source maps, protected ranges, rendering, diff, provide
 ## Authorized work and remaining sequence
 
 1. **Implemented: block-first passage selection.** The optional strategy keeps whole useful blocks and refines mixed/uncertain blocks into guarded smaller spans. Small blocks go directly to existing span scoring. Protections, budgets, final review, diff, source maps and passage-to-word handoff are preserved. On the supplied email it gives identical guarded output in 3.82 versus 4.04 seconds, with 73 versus 82 questions. A separate list workload improved by about 4%. The 128 synthetic cases show no required/exact-fragment misses, but less filler removal than guarded. This is a modest improvement, not a subsecond solution. See [implementation and evidence](BLOCK_FIRST.md).
-2. **Separate runtime follow-up:** measure larger isolated GPU question groups, such as 16 and 32 instead of eight, with unchanged prompts and thresholds. Record memory, latency, score drift and decisions. No group-size change or speed gain is claimed yet.
+2. **Completed runtime comparison:** groups 16/32 are slower and use more GPU memory than eight on both measured inputs. All three strategies preserve baseline outputs/maps on 128 synthetic cases; score drift is recorded. The setting is configurable, but the default remains eight. [Native group experiment](NATIVE_GROUPS.md). Input preflight and processing-limit clarity are next in the [improvement plan](IMPROVEMENT_PLAN.md).
 3. **Resolve remaining pipeline work before the pilot.** Explicit long-document processing remains an engineering gap, and fine word/pair scoring remains expensive. Choose and finish the intended pilot scope rather than treating undocumented limits or an optional prototype as complete production behavior. The current task does not implement document windows or undertake new model training.
 4. **Deferred: focused real-message pilot.** Once engineering work is complete, establish a varied set with reviewed useful content and expendable material. Twenty to thirty messages is a proposed pilot size, not evidence of statistical sufficiency. Include mostly important detail, mixed-topic messages, incidental contacts, action-recipient contacts, lists, quoted material and genuine secondary requests. Reserve unseen messages before real-data tuning. Judge meaningful omissions and readable cleanup, not just substring matches. Evaluate a downstream task against unpruned input and measure net latency/cost, including downstream cache behavior. Human-reviewed usefulness and profitable automatic preprocessing are separate outcomes.
 

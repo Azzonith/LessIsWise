@@ -12,6 +12,8 @@ The native adapter prefills a readable document prefix once per scoring request.
 
 The worker uses `llama_memory_seq_cp` / `llama_memory_seq_rm`, unified KV memory, and separate sequence IDs. It marks requested positions in `llama_batch.logits`, calls `llama_decode`, and reads exact A–Z option logits through `llama_get_logits_ith`. It never generates or inserts answer letters. Category readouts from one distribution share an answer slot. Temperatures remain 2.098 for Choice and 2.795 for binary readouts on 4B; these are not pruning-specific calibration.
 
+Eight is the current default concurrency, configurable through `server.parallel_questions` (1–32, capped by request slots). The [8/16/32 comparison](NATIVE_GROUPS.md) found larger groups slower and more memory-intensive on both tested inputs. Keep eight unless a new paired measurement supports a change. Worker `/props` and native timing diagnostics identify the actual setting; it does not increase context capacity.
+
 Sources: [Decider GGUF model card](https://huggingface.co/Mapika/decider-4b-GGUF), [upstream GGUF readout](https://github.com/Mapika/decider/blob/main/decider/engine_gguf.py), [pinned llama.cpp header](https://github.com/ggml-org/llama.cpp/blob/b11669/include/llama.h).
 
 ## Policy and execution

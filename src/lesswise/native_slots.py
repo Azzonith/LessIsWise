@@ -122,19 +122,22 @@ class NativeSlots:
         *,
         context_size: int = 8192,
         max_slots: int = 256,
+        parallel_questions: int = 8,
         device: str = "Vulkan0",
     ) -> None:
-        if os.name != "nt" or runtime.name != "b11669" or C.sizeof(C.c_void_p) != 8:
-            raise ConfigurationError("Native slots currently require Windows x64 and b11669.")
         if (
             type(context_size) is not int
             or not 512 <= context_size <= 32768
             or type(max_slots) is not int
             or not 1 <= max_slots <= 256
+            or type(parallel_questions) is not int
+            or not 1 <= parallel_questions <= 32
         ):
-            raise ConfigurationError("Invalid native context or slot limits.")
+            raise ConfigurationError("Invalid native context, slot or parallel-question limits.")
+        if os.name != "nt" or runtime.name != "b11669" or C.sizeof(C.c_void_p) != 8:
+            raise ConfigurationError("Native slots currently require Windows x64 and b11669.")
         self.context_size, self.max_slots = context_size, max_slots
-        self.parallel_questions = min(8, max_slots)
+        self.parallel_questions = min(parallel_questions, max_slots)
         self.last_profile: dict[str, float | int] = {}
         add_dll_directory = getattr(os, "add_dll_directory", None)
         if add_dll_directory is None:
@@ -339,6 +342,7 @@ class NativeSlots:
             "prefix_tokens": len(prefix),
             "question_tokens": sum(map(len, suffixes)),
             "question_groups": evaluations - 1,
+            "parallel_questions": self.parallel_questions,
         }
         return result, input_tokens, evaluations
 

@@ -76,12 +76,12 @@ The local result supports a subsecond expectation for an individual short decisi
 
 The [one keep-probability question trial](KEEP_PROBABILITY.md) now evaluates a simpler alternative to role classification and local guards: 49 questions and 2.43 seconds on the known sample, with less labelled filler removal across the aligned 90-case set. It is a benchmark prototype, not the active application policy.
 
-1. Measure larger isolated question groups (16/32 rather than eight), recording VRAM, scores, output parity, and latency. The current eight-branch limit is our runtime setting; increasing it is not guaranteed to improve this hybrid model. Keep the pinned ABI and isolation checks.
+1. **Completed 2026-11-09:** [groups of 8/16/32](NATIVE_GROUPS.md) were measured with unchanged semantic questions. The larger settings are slower and use more GPU memory on both inputs. Outputs/maps match across 128 cases and all three strategies, but numeric scores drift. Keep eight; the profile setting is now explicit and configurable. This experiment provides no speedup.
 2. Evaluate fewer/shorter passage judgments against the frozen semantic and downstream-QA sets. Repeated instructions dominate token volume. Combining checks or moving instructions changes the model's prompt and requires quality validation; an earlier instruction-lifting experiment already produced wrong decisions.
 3. Compare a cheaper fine-edit strategy against the current single-word-plus-pair proposals. Candidate scoring is the largest word-mode cost; global review alone is not the bottleneck. A dense token classifier would be a separate model/architecture project.
 4. Measure source-prefix reuse across requests after the first three items. Repeated source tokens are a smaller fraction of this particular workload than question suffixes. Reuse also needs correct invalidation when the retained text changes.
 
-These are proposed follow-ups, not implemented speed claims. Automatic document chunking is a separate gap described in [input limits](INPUT_LIMITS.md).
+The remaining items are proposed follow-ups, not implemented speed claims. Automatic document chunking is a separate gap described in [input limits](INPUT_LIMITS.md). [Current project priorities](IMPROVEMENT_PLAN.md) place input preflight and consolidated semantic acceptance before further optional pipeline expansion.
 
 ## Reproduce
 

@@ -23,6 +23,8 @@ old diff. Word mode also keeps its detailed word inspection view below the resul
 
 [ui-models.json](ui-models.json) is the explicit local allowlist and default selection. The browser submits a model ID; it cannot submit server URLs or profile file paths. Both decision checkpoints are installed in this checkout. Servers use 32,768 context positions and Vulkan GPU offload. The native worker accepts up to 256 isolated question slots per request: it evaluates the document prefix once, then question branches in groups of up to eight. The legacy servers use separate completion prompts. The launcher skips missing weights on other checkouts and shows those models as offline in the UI.
 
+The shared profile's `server.parallel_questions` setting accepts integers 1–32, capped by `max_slots`, and requires a worker restart. Keep the checked-in value of eight: [the 8/16/32 experiment](../docs/NATIVE_GROUPS.md) found the larger settings slower and more memory-intensive on both tested inputs. `/props` reports the running value. This setting does not increase the document token budget.
+
 The optional [QA reader profile](qa-reader-profile.json) is for the
 [downstream benchmark](../benchmarks/PASSAGE_QUALITY.md) only. It starts a
 generative stock Qwen3.5 4B model on port 8091 with an 8,192-token context, separate

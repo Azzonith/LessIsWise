@@ -77,6 +77,8 @@ The optional **Passages · faster** UI mode uses keep scoring with a conditional
 
 The shared model also offers **Group paragraphs and lists first** in **Passages · fast** and **Passages → words**. It keeps useful whole blocks and refines mixed/uncertain blocks; small blocks use direct span questions. Python/CLI callers choose `passage_strategy="block-first"` / `--passage-strategy block-first`. On the supplied email it produces the guarded output in 3.82 seconds versus 4.04, with 73 questions versus 82. Gains are modest and it leaves more filler on the synthetic checks, so it remains optional. See [block-first behavior, measurements and limits](docs/BLOCK_FIRST.md).
 
+[Project review and improvement plan](docs/IMPROVEMENT_PLAN.md) records the next priorities and acceptance criteria. The focused real-message pilot remains deferred until engineering work is complete.
+
 ## Legacy local HTTP adapter on Windows
 
 llama.cpp with Vulkan and the original Q4_K_M of Qwen3.5-based Decider 0.8B are installed in the ignored `.tools/` directory. `LlamaCppProvider` owns the Decider prompt and computes yes/no probabilities from exact option-token log-probabilities at `/completion`. No GGUF metadata modification or TypeSafe credentials are required. See [local setup and usage](local/README.md) for details. A standalone installation needs the optional `local` extra (`pip install 'lesswise[local]'`).

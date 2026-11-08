@@ -33,6 +33,7 @@
     "context_size": 32768,
     "api_key": null,
     "backend": "native-slots-v1",
-    "max_slots": 256
+    "max_slots": 256,
+    "parallel_questions": 8
   }
 }

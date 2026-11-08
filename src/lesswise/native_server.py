@@ -92,6 +92,7 @@ class SlotHandler(BaseHTTPRequestHandler):
                     "model_alias": self.server.model,
                     "backend": "native-slots-isolated-b11669",
                     "max_slots": self.server.engine.max_slots,
+                    "parallel_questions": self.server.engine.parallel_questions,
                     "default_generation_settings": {"n_ctx": self.server.engine.context_size},
                 },
             )
@@ -160,6 +161,7 @@ def main() -> None:
         Path(profile["model"]["path"]),
         context_size=profile["server"]["context_size"],
         max_slots=profile["server"].get("max_slots", 256),
+        parallel_questions=profile["server"].get("parallel_questions", 8),
     )
     try:
         with SlotServer(
