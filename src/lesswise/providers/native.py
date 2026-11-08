@@ -14,14 +14,22 @@ from .remote import probability
 
 def compact_edit(original: str, edited: str) -> dict[str, Any]:
     """One exact replacement hunk; no approximate diff or inferred deletion."""
-    start = 0
-    while start < min(len(original), len(edited)) and original[start] == edited[start]:
-        start += 1
-    tail = 0
-    while (
-        tail < min(len(original), len(edited)) - start and original[-1 - tail] == edited[-1 - tail]
-    ):
-        tail += 1
+    # Prefix/suffix comparisons run in C rather than scanning every character
+    # in Python for every growing request estimate. The resulting hunk is exact.
+    start, high = 0, min(len(original), len(edited))
+    while start < high:
+        middle = (start + high + 1) // 2
+        if original[:middle] == edited[:middle]:
+            start = middle
+        else:
+            high = middle - 1
+    tail, high = 0, min(len(original), len(edited)) - start
+    while tail < high:
+        middle = (tail + high + 1) // 2
+        if original[-middle:] == edited[-middle:]:
+            tail = middle
+        else:
+            high = middle - 1
     end = len(original) - tail
     replacement = edited[start : len(edited) - tail if tail else len(edited)]
     assert original[:start] + replacement + original[end:] == edited
@@ -96,7 +104,7 @@ class NativeSlotsProvider(LlamaCppProvider):
             index[entry["id"]] = {
                 "id": entry["id"],
                 "selected": entry.get("selected", ""),
-                "edit": compact_edit(state["original"], entry["after"]),
+                "after": entry["after"],
                 "parent_passage": entry.get("parent_passage", ""),
             }
         stripped = [
@@ -124,7 +132,10 @@ class NativeSlotsProvider(LlamaCppProvider):
                 seen[key] = len(slots)
                 local_edit = ""
                 if not passage_roles and len(edits) > 1:
-                    before, after = edit_excerpt(state["original"], index[q.unit_id]["edit"])
+                    before, after = edit_excerpt(
+                        state["original"],
+                        compact_edit(state["original"], index[q.unit_id]["after"]),
+                    )
                     local_edit = (
                         "\nExact local edit, independently applied to the original. "
                         "All text outside this excerpt stays unchanged.\nBefore: "

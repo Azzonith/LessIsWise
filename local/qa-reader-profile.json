@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "runtime": {
+    "version": "b11669",
+    "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+    "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+    "size": 32182350,
+    "directory": ".tools/llama.cpp/b11669"
+  },
+  "model": {
+    "name": "qwen3.5-4b",
+    "base_model": "Qwen/Qwen3.5-4B",
+    "source": "https://huggingface.co/Qwen/Qwen3.5-4B",
+    "repository": "unsloth/Qwen3.5-4B-GGUF",
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+    "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf?download=true",
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "size": 2740937888,
+    "path": ".tools/models/Qwen3.5-4B-Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "readout_temperature": 1.0,
+    "prompt_format": "qwen3.5-chat-v1",
+    "license": "Apache-2.0",
+    "source_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "readout_note": "Benchmark-only generative reader; temperature 0, thinking disabled per request. Not a pruning adapter or UI model."
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8091,
+    "alias": "lesswise-qa-reader-qwen3.5-4b",
+    "context_size": 8192,
+    "api_key": null
+  }
+}

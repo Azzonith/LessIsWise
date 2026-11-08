@@ -9,6 +9,7 @@ import ctypes as C
 import math
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -134,6 +135,7 @@ class NativeSlots:
             raise ConfigurationError("Invalid native context or slot limits.")
         self.context_size, self.max_slots = context_size, max_slots
         self.parallel_questions = min(8, max_slots)
+        self.last_profile: dict[str, float | int] = {}
         add_dll_directory = getattr(os, "add_dll_directory", None)
         if add_dll_directory is None:
             raise ConfigurationError("The Windows DLL search-path API is unavailable.")
@@ -246,6 +248,8 @@ class NativeSlots:
     def score(
         self, context: str, questions: list[dict[str, Any]]
     ) -> tuple[list[list[float]], int, int]:
+        started = time.perf_counter()
+        self.last_profile = {}
         if not 1 <= len(questions) <= self.max_slots:
             raise ConfigurationError("Native slot count exceeded.")
         prefix = self.tokenize("Context:\n" + context)
@@ -262,6 +266,7 @@ class NativeSlots:
         input_tokens = len(prefix) + sum(map(len, suffixes))
         if input_tokens > self.context_size:
             raise ConfigurationError("Native context limit exceeded; input was not truncated.")
+        tokenization_seconds = time.perf_counter() - started
         b = self.batch
         memory = self.lib.llama_get_memory(self.ctx)
         self.lib.llama_memory_clear(memory, True)
@@ -269,10 +274,13 @@ class NativeSlots:
             b.token[i], b.pos[i], b.n_seq_id[i] = token, i, 1
             b.seq_id[i][0], b.logits[i] = 0, False
         b.n_tokens = len(prefix)
+        decode_started = time.perf_counter()
         if self.lib.llama_decode(self.ctx, b) != 0:
             raise ResponseError("Native prefix evaluation failed.")
+        prefix_seconds = time.perf_counter() - decode_started
         result = []
         evaluations = 1
+        question_seconds = readout_seconds = 0.0
         for first in range(0, len(questions), self.parallel_questions):
             for sequence in range(1, self.parallel_questions + 1):
                 if not self.lib.llama_memory_seq_rm(memory, sequence, 0, -1):
@@ -293,9 +301,12 @@ class NativeSlots:
                 offset += len(tokens)
                 slots.append(offset - 1)
             b.n_tokens = offset
+            decode_started = time.perf_counter()
             if self.lib.llama_decode(self.ctx, b) != 0:
                 raise ResponseError("Native isolated question evaluation failed.")
+            question_seconds += time.perf_counter() - decode_started
             evaluations += 1
+            readout_started = time.perf_counter()
             for question, slot in zip(questions[first : first + len(group)], slots, strict=True):
                 logits = self.lib.llama_get_logits_ith(self.ctx, slot)
                 if not logits:
@@ -309,6 +320,26 @@ class NativeSlots:
                 weights = [math.exp((value - high) / question["temperature"]) for value in values]
                 total = sum(weights)
                 result.append([value / total for value in weights])
+            readout_seconds += time.perf_counter() - readout_started
+        total_seconds = time.perf_counter() - started
+        self.last_profile = {
+            "total_seconds": total_seconds,
+            "tokenization_seconds": tokenization_seconds,
+            "prefix_decode_seconds": prefix_seconds,
+            "question_decode_seconds": question_seconds,
+            "readout_seconds": readout_seconds,
+            "orchestration_seconds": max(
+                0.0,
+                total_seconds
+                - tokenization_seconds
+                - prefix_seconds
+                - question_seconds
+                - readout_seconds,
+            ),
+            "prefix_tokens": len(prefix),
+            "question_tokens": sum(map(len, suffixes)),
+            "question_groups": evaluations - 1,
+        }
         return result, input_tokens, evaluations
 
     def close(self) -> None:

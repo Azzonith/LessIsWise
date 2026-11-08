@@ -9,12 +9,13 @@ from .models import SourceRange, Unit
 from .word_pruning import WORDS
 
 SPAN_SEGMENTER = "english-source-clauses-v1"
+REFERENCE_SEGMENTER = "english-source-references-v1"
 
 _DEPENDENT_START = re.compile(r"(?i)^(?:if|unless|until|when|while|because|although|provided)\b")
 _STRUCTURED = re.compile(r"^(?:[-+*]\s|\d+[.)]\s|#{1,6}\s|[\w -]+:\s)")
 
 
-def _ranges(text: str, parent: Unit) -> list[SourceRange]:
+def _ranges(text: str, parent: Unit, preserve_references: bool = False) -> list[SourceRange]:
     start, end = parent.source.start, parent.source.end
     value = text[start:end]
     if (
@@ -55,10 +56,22 @@ def _ranges(text: str, parent: Unit) -> list[SourceRange]:
         if a < b:
             # Relative, contrastive and conditional continuations stay with
             # their antecedent; the relationship cannot survive independently.
-            if pieces and re.match(
-                r"(?i)^(?:which|that|who|whom|whose|where|but|although|though|however|yet|"
-                r"whereas|except|unless|until|provided|when|if|because)\b",
-                text[a:b],
+            reference_continuation = preserve_references and (
+                re.match(r"(?i)^so\b", text[a:b])
+                or (
+                    re.match(r"(?i)^(?:and|or)\b", text[a:b])
+                    and re.search(
+                        r"(?i)\b(?:it|its|they|them|their|he|him|his|she|her|hers)\b", text[a:b]
+                    )
+                )
+            )
+            if pieces and (
+                reference_continuation
+                or re.match(
+                    r"(?i)^(?:which|that|who|whom|whose|where|but|although|though|however|yet|"
+                    r"whereas|except|unless|until|provided|when|if|because)\b",
+                    text[a:b],
+                )
             ):
                 pieces[-1] = SourceRange(pieces[-1].start, b)
             else:
@@ -92,10 +105,12 @@ def _ranges(text: str, parent: Unit) -> list[SourceRange]:
     return groups if len(groups) > 1 else [parent.source]
 
 
-def partition_passages(text: str, parents: tuple[Unit, ...]) -> tuple[Unit, ...]:
+def partition_passages(
+    text: str, parents: tuple[Unit, ...], *, preserve_references: bool = False
+) -> tuple[Unit, ...]:
     units = []
     for parent in parents:
-        spans = _ranges(text, parent)
+        spans = _ranges(text, parent, preserve_references)
         if len(spans) == 1:
             units.append(parent)
         else:

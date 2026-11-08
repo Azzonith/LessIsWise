@@ -8,6 +8,13 @@ This Windows setup runs LessWise against llama.cpp on your AMD Radeon RX 9070 XT
 
 Double-click [Open LessWise.cmd](../Open%20LessWise.cmd) from the project root. It starts the installed model servers and UI at **http://127.0.0.1:8088**. Select a model, paste input, click **Clean text**, then read or copy the output. Expand **Inspect model decisions** to see every passage's removable/information scores. Model changes preserve input and clear output; a failed selection never silently uses another model.
 
+In **Passages · fast** and **Passages → words**, the result pane initially shows **Changes**: the original
+text with actual removals highlighted and crossed out. Uncheck **Show removals**
+to read or copy the cleaned text. The view uses the final source map, including
+deleted passages, individual words, clause punctuation and spacing; rejected edits are shown as retained.
+Pasted HTML is displayed as text. Editing input or changing settings clears the
+old diff. Word mode also keeps its detailed word inspection view below the result.
+
 | UI selection | Profile | Loopback port | Weight file |
 | --- | --- | ---: | ---: |
 | Decider 4B · shared scoring (default) | [decider-4b-shared-profile.json](decider-4b-shared-profile.json) | 8090 | Existing 2.71 GB Q4_K_M |
@@ -15,6 +22,16 @@ Double-click [Open LessWise.cmd](../Open%20LessWise.cmd) from the project root. 
 | Decider 0.8B · original | [llama-profile.json](llama-profile.json) | 8087 | 0.53 GB Q4_K_M |
 
 [ui-models.json](ui-models.json) is the explicit local allowlist and default selection. The browser submits a model ID; it cannot submit server URLs or profile file paths. Both decision checkpoints are installed in this checkout. Servers use 32,768 context positions and Vulkan GPU offload. The native worker accepts up to 256 isolated question slots per request: it evaluates the document prefix once, then question branches in groups of up to eight. The legacy servers use separate completion prompts. The launcher skips missing weights on other checkouts and shows those models as offline in the UI.
+
+The optional [QA reader profile](qa-reader-profile.json) is for the
+[downstream benchmark](../benchmarks/PASSAGE_QUALITY.md) only. It starts a
+generative stock Qwen3.5 4B model on port 8091 with an 8,192-token context, separate
+from the pruning workers. It reuses already installed weights in this checkout
+and is not in the UI registry. A fresh checkout can install its pinned runtime
+and weights with `scripts/install_local.py --profile local/qa-reader-profile.json`.
+Start it with `powershell -File scripts/local-server.ps1 -ProfilePath local/qa-reader-profile.json`;
+add `-Action Stop` when finished. The reader benchmark verifies the local weight
+hash and endpoint alias and sends documents only to the loopback address.
 
 ~~~powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -OpenBrowser
@@ -26,7 +43,7 @@ Stopping the UI leaves the models running. Stop the larger model with `scripts/l
 
 The UI defaults to **Passages · fast**, with joint passage decisions and a final supplied-material check. **Passages → words · experimental** additionally scores every eligible word/pair deletion on retained text using exact local before/after excerpts. Model choices distinguish dispensable wording, substantive content, and review material. Sliders expose the passage (70% default) and word (90% default) cutoffs; lower values allow more edits. Combined general preservation and separate subject/value/constraint/relation checks still apply. **The model can still misclassify content or lose distinctions; review the output.** [Current word design and evaluation](../docs/WORD_PRUNING.md) records the settings, improvements, and failures.
 
-Choose **Passages · fast** for `PruningPolicy.model_driven()` (`model-v1`). The shared model scores sentences and separable clauses using the complete document. Both modes use model judgments without the earlier social-scope rules, and both honor caller-protected ranges in the Python API. Cutoffs are uncalibrated; ties are retained. Word mode caps fine candidates at 512 and reserves up to eight combined reviews. Oversized originals defer fine planning until passage cleanup; if retained text still cannot fit, checked passage output is returned with an explicit word-stage skip notice. HTTP inference limits are 128 requests and a 180-second overall deadline; sync I/O can overrun that deadline before returning.
+Choose **Passages · fast** for `PruningPolicy.model_driven()` (`model-v1`). The shared model scores sentences and separable clauses using the complete document. Both modes use model judgments without the earlier social-scope rules, and both honor caller-protected ranges in the Python API. Cutoffs are uncalibrated; ties are retained. Word mode caps fine candidates at 512 and reserves up to eight combined reviews. All word runs defer fine planning until passage cleanup; if retained text still cannot fit, checked passage output is returned with an explicit word-stage skip notice. HTTP inference limits are 128 requests and a 180-second overall deadline; sync I/O can overrun that deadline before returning.
 
 **Remove routine boilerplate** is enabled in the UI. It lets the decision model discard whole ancillary passages even when they contain generic statements or instructions, such as a misdirected-email notice. Case-specific content and text-review requests are retention votes. Word-mode fine edits are checked against the remaining substantive message. Turn the checkbox off for the strict objective, or use `remove_boilerplate=True` / `--remove-boilerplate` to opt in from Python/CLI. The role scores are visible under **Inspect model decisions**. [Details and the reported footer regression](../docs/BOILERPLATE_SCOPE.md).
 

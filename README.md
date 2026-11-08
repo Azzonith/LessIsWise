@@ -10,6 +10,8 @@ On this configured Windows checkout, double-click **[Open LessWise.cmd](Open%20L
 
 **Remove routine boilerplate** is enabled; **Remove redundant contact details** is a separate opt-in checkbox. Both map the same substantive/ancillary/contact classifications to actions on sentences and separable clauses. Span-local information and request checks preserve useful context and real secondary topics without protecting neighbouring padding. There is no separate PII inference phase or contact regex detector. Document-review protection and a final supplied-material check remain. Inspect model decisions to see span scores, native decode batches, and actual usage.
 
+Passage and passage/word results open a **Changes** view with all final removals highlighted and crossed out in the original text. Uncheck **Show removals** to read or copy the cleaned text.
+
 **Passages → words · experimental** adds word/pair decisions with exact local before/after excerpts. The model distinguishes dispensable wording from substantive content and review material. The web UI exposes separate passage (70%) and word (90%) removal thresholds; lower settings allow more edits. Word candidates need strong deletion evidence, followed by combined preservation and information-loss checks. These are experimental operating cutoffs, not calibrated safety probabilities. Word mode costs additional evaluations and can still make semantic mistakes. There is no semantic stop-word or pleasantry list in the active path. See [word decisions and threshold controls](docs/WORD_PRUNING.md).
 
 See **[current intent and implementation](docs/CURRENT_STATE.md)** and **[shared scoring, measurements, and limits](docs/SHARED_SCORING.md)** for the active design. [Legacy staged pruning](docs/STAGED_PRUNING.md), [contact-policy history](docs/CONTACT_DETAILS.md), and raw failed reports remain available as history. The Python/CLI policy defaults remain explicit; use `shared_scoring=True` with `NativeSlotsProvider` or CLI `--shared-scoring` and the shared profile. Contact cleanup assumes requester email/phone are already in ticket metadata; it preserves identifiers and recipients needed for the issue and does not promise exhaustive PII removal.
@@ -70,6 +72,10 @@ with Pruner(
 ~~~
 
 Use `PruningPolicy.word_pruning(shared_scoring=True, ...)` for optional word compression. See [native startup, CLI, and runtime limits](docs/SHARED_SCORING.md).
+
+The optional **Passages · faster** UI mode uses keep scoring with a conditional preservation check. Python/CLI callers can choose `passage_strategy="keep-veto"` / `--passage-strategy keep-veto`. See [measurements and limits](docs/FASTER_PASSAGES.md); existing defaults remain unchanged.
+
+The shared model also offers **Group paragraphs and lists first** in **Passages · fast** and **Passages → words**. It keeps useful whole blocks and refines mixed/uncertain blocks; small blocks use direct span questions. Python/CLI callers choose `passage_strategy="block-first"` / `--passage-strategy block-first`. On the supplied email it produces the guarded output in 3.82 seconds versus 4.04, with 73 questions versus 82. Gains are modest and it leaves more filler on the synthetic checks, so it remains optional. See [block-first behavior, measurements and limits](docs/BLOCK_FIRST.md).
 
 ## Legacy local HTTP adapter on Windows
 
@@ -181,7 +187,7 @@ uv run python -m benchmarks.run --output benchmark-smoke.json
 
 Automated tests block live HTTP. They cover provenance properties, Unicode/CRLF, protected content, provider contracts, malformed answers, budgets/retries, cancellation, async parity, and CLI file handling.
 
-The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. Live selection runs are explicit via `--provider jev`, `--provider openai`, or `--provider local`. For example, `python -m benchmarks.run --provider local --output benchmark-results/local.json` evaluates the running local model. It does not yet run a downstream reader, compare all compression baselines, or establish quality/savings claims.
+The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. Live selection runs are explicit via `--provider jev`, `--provider openai`, or `--provider local`. For example, `python -m benchmarks.run --provider local --output benchmark-results/local.json` evaluates the running local model. The [initial LLMLingua-2 comparison](benchmarks/COMPETITOR_COMPARISON.md) measures wording retention. The newer [passage quality and downstream QA benchmark](benchmarks/PASSAGE_QUALITY.md) compares unpruned input, LessWise v2/v3, and LLMLingua-2 with a separate fixed local generative reader, 60 questions, paired answer changes, and raw outputs. V3 refines the useful-information question and improves filler removal in the known regression corpus. These synthetic tests do not establish representative production accuracy or monetary savings.
 
 CI is configured for standard CPython 3.14 on Windows, Linux, and macOS. Local verification uses Windows CPython 3.14.9; hosted CI results have not been observed.
 

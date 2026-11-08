@@ -1,0 +1,110 @@
+{
+  "scope": "Three sequential warm runs per mode before/after wire-construction optimization, one warmup per mode excluded. Source-free known-example performance check; not a semantic evaluation or isolated GPU benchmark.",
+  "source_sha256": "80d1fec4e38ba6939b77f6f4f9c657545ac3f442093ab64ca56cd82ee2df7360",
+  "source_characters": 2647,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 9800X3D",
+    "gpu": "AMD Radeon RX 9070 XT",
+    "runtime": "llama.cpp b11669 Vulkan",
+    "model": "Decider 4B v3 Q4_K_M"
+  },
+  "method": "Before follows the passage-to-word handoff fix. After changes only CPU hunk/wire construction. Both use identical native profiling instrumentation, prompts, thresholds, question grouping, and checkpoint.",
+  "rows": [
+    {
+      "mode": "passages",
+      "before_seconds": 6.716517399996519,
+      "after_seconds": 6.3201741999946535,
+      "before_application_seconds": 0.4703266998985782,
+      "after_application_seconds": 0.060919899959117174,
+      "native_seconds": 6.224313099985011,
+      "identical_output_before_after": true,
+      "output_characters": 1427,
+      "input_tokens": 23804,
+      "question_slots": 143,
+      "question_groups": 19,
+      "requests": 3,
+      "stages": {
+        "passages": {
+          "count": 47,
+          "scores": 236
+        },
+        "words": {
+          "input_chars": 1427,
+          "candidate_count": 0,
+          "scores": 0
+        }
+      },
+      "stage_totals": [
+        {
+          "stage": "passages",
+          "requests": 2,
+          "slots": 142,
+          "input_tokens": 22669,
+          "median_provider_seconds": 5.9873690999811515
+        },
+        {
+          "stage": "final_review",
+          "requests": 1,
+          "slots": 1,
+          "input_tokens": 1135,
+          "median_provider_seconds": 0.27003779995720834
+        }
+      ]
+    },
+    {
+      "mode": "words",
+      "before_seconds": 30.721988999983296,
+      "after_seconds": 29.39822269999422,
+      "before_application_seconds": 1.5893750003306195,
+      "after_application_seconds": 0.3447200997034088,
+      "native_seconds": 28.707347499905154,
+      "identical_output_before_after": true,
+      "output_characters": 1391,
+      "input_tokens": 136835,
+      "question_slots": 538,
+      "question_groups": 76,
+      "requests": 19,
+      "stages": {
+        "passages": {
+          "count": 47,
+          "scores": 236
+        },
+        "words": {
+          "input_chars": 1427,
+          "candidate_count": 355,
+          "scores": 1113
+        }
+      },
+      "stage_totals": [
+        {
+          "stage": "passages",
+          "requests": 2,
+          "slots": 142,
+          "input_tokens": 22669,
+          "median_provider_seconds": 6.034406000049785
+        },
+        {
+          "stage": "word_candidates",
+          "requests": 8,
+          "slots": 355,
+          "input_tokens": 99572,
+          "median_provider_seconds": 19.613968799938448
+        },
+        {
+          "stage": "word_review",
+          "requests": 8,
+          "slots": 40,
+          "input_tokens": 13465,
+          "median_provider_seconds": 3.121159700094722
+        },
+        {
+          "stage": "final_review",
+          "requests": 1,
+          "slots": 1,
+          "input_tokens": 1129,
+          "median_provider_seconds": 0.26668889995198697
+        }
+      ]
+    }
+  ]
+}

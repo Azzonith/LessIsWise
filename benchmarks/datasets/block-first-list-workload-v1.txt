@@ -1,0 +1,43 @@
+Hello support team!
+
+Backup environment:
+- Server: NODE-R6
+- Operating system: Windows Server 2022
+- Backup version: 12.1
+- Repository: STORE-K9
+- Connection timeout: 40 seconds
+- Retry count: 3
+- Encryption: enabled
+- Compression: disabled
+
+Observed failure:
+- First occurrence: 2026-10-29
+- Recurrence: daily
+- Start time: 02:30 UTC
+- Freeze duration: 18 minutes
+- Error code: B27
+- Failed jobs: 6
+- Last successful backup: 2026-10-28 at 23:10 UTC
+- Available recovery point: 2026-10-28 at 23:00 UTC
+
+Completed checks:
+- Backup service restart: no improvement
+- Operating system updates: installed
+- Repository capacity: 62 percent free
+- Network packet loss: 0 percent
+- Authentication check: passed
+- Storage health check: passed
+- Manual backup: failed with B27
+- Restore test from the previous recovery point: passed
+
+Required response:
+- Confirm the likely cause of error B27.
+- Provide diagnostics that can run during the next freeze.
+- Avoid restarting NODE-R6 during business hours.
+- Preserve the existing recovery points.
+- Do not disable encryption.
+- Include a rollback procedure for any proposed configuration change.
+- Explain whether the successful restore test changes the recommended next step.
+- Reply before 17:00 UTC on 2026-11-09.
+
+Thank you for your help!

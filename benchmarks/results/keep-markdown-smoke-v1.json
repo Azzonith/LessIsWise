@@ -1,0 +1,67 @@
+{
+  "scope": "Known supplied Markdown smoke test. Source/output remain in ignored local artifacts. One warmup and three measured runs per variant; fixed prompts and default thresholds. Manual checks were declared before inference; this is not held-out quality evidence.",
+  "source_sha256": "ecd4c606c660ba17df7a3d9d5fab1b3c27c23ecd11776df4ec6012f9114dd894",
+  "source_characters": 2761,
+  "binary_passage_count": 44,
+  "settings": {
+    "boilerplate": true,
+    "contact_cleanup": false,
+    "removal_threshold": 0.7
+  },
+  "variants": {
+    "binary": {
+      "median_seconds": 2.3551092999987304,
+      "output_characters": 1544,
+      "character_reduction": 0.4407823252444767,
+      "questions": [
+        46,
+        46,
+        46
+      ],
+      "input_tokens": [
+        8877,
+        8877,
+        8877
+      ],
+      "stable_output": true,
+      "source_map_valid": true,
+      "unremoved_targets": [
+        "chair aside",
+        "thanks"
+      ],
+      "missing_required_checks": [
+        "secondary keyboard request",
+        "keyboard fault"
+      ],
+      "quality_pass": false
+    },
+    "current": {
+      "median_seconds": 4.069709399947897,
+      "output_characters": 1538,
+      "character_reduction": 0.44295545092357846,
+      "questions": [
+        82,
+        82,
+        82
+      ],
+      "input_tokens": [
+        15358,
+        15358,
+        15358
+      ],
+      "stable_output": true,
+      "source_map_valid": true,
+      "unremoved_targets": [],
+      "missing_required_checks": [
+        "office relocation"
+      ],
+      "quality_pass": false
+    }
+  },
+  "binary_diagnostic_keep_probabilities": {
+    "secondary_request": 0.19827868911467578,
+    "secondary_issue_detail": 0.24749777955270266,
+    "unrelated_chair_aside": 0.34953264906784026,
+    "office_relocation": 0.8470934317924782
+  }
+}

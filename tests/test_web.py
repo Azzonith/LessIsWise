@@ -63,6 +63,93 @@ def test_ui_assets_and_model_status(local_ui):
     assert request("GET", "/missing")[0] == 404
 
 
+def test_fast_passage_endpoint_uses_keep_scores_and_conditional_checks(local_ui):
+    from test_keep_scoring import KeepProvider
+
+    application, request = local_ui
+    provider = KeepProvider(["Generic notice."])
+    application.provider_factory = lambda: provider
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps(
+            {
+                "text": "Keep this case.\nGeneric notice.",
+                "mode": "sentences-fast",
+                "remove_boilerplate": True,
+            }
+        ),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200 and data["text"] == "Keep this case.\n"
+    assert data["mode"] == "sentences" and data["passage_strategy"] == "keep-veto"
+    assert data["word_pruning"]["passage_execution"] == "loss-then-keep-veto-v1"
+    kept, removed = data["decisions"]
+    assert kept["scores"]["keep_probability"] == 0.99
+    assert kept["scores"]["keep_confirmation"] is None
+    assert removed["scores"]["keep_confirmation"] == 0.01
+    assert all(r["scores"]["author_request"] is None for r in data["decisions"])
+
+
+def test_fast_passage_endpoint_rejects_legacy_model_without_inference(local_ui):
+    _, request = local_ui
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": "Keep this case.", "mode": "sentences-fast"}),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 400 and "shared-scoring" in json.loads(body)["error"]
+
+
+@pytest.mark.parametrize("mode", ["sentences", "words"])
+def test_block_grouping_routes_to_hierarchy_and_retained_text_words(local_ui, mode):
+    from test_block_pruning import BlocksProvider
+
+    application, request = local_ui
+    text = "Generic notice.\n\nKeep this case."
+    provider = BlocksProvider(boilerplate=["Generic notice."], fine_after=["Keep case."])
+    application.provider_factory = lambda: provider
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": text, "mode": mode, "block_first": True, "remove_boilerplate": True}),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200 and data["passage_strategy"] == "block-first"
+    assert data["text"] == ("Keep case." if mode == "words" else "Keep this case.")
+    assert data["word_pruning"]["block_pruning"]["block_count"] == 2
+    assert data["source_map"]
+
+
+def test_block_grouping_rejects_legacy_model_without_inference(local_ui):
+    _, request = local_ui
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": "Keep this.", "block_first": True}),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 400 and "shared-scoring" in json.loads(body)["error"]
+
+
+@pytest.mark.parametrize(
+    "payload", [{"block_first": "yes"}, {"block_first": True, "mode": "sentences-fast"}]
+)
+def test_invalid_block_settings_fail_before_provider_access(local_ui, payload):
+    application, request = local_ui
+    application.provider_factory = lambda: pytest.fail("Invalid request reached the provider")
+    status, _, _ = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": "Keep this.", **payload}),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 400
+
+
 def test_clean_endpoint_returns_actual_model_decisions(local_ui):
     _, request = local_ui
     status, _, body = request(
@@ -75,9 +162,74 @@ def test_clean_endpoint_returns_actual_model_decisions(local_ui):
     assert status == 200
     assert data["profile"] == "model-v1"
     assert data["text"] == ""
+    assert data["source_map"] == []
     assert data["decisions"][0]["keep"] is False
     assert data["decisions"][0]["scores"]["removable"] > 0.99
     assert data["decisions"][0]["scores"]["information"] < 0.01
+
+
+def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui):
+    from test_boilerplate_scope import ScopedProvider
+
+    application, request = local_ui
+    original = (
+        "🙂 The system moved into another room, and frankly, the artwork looks rather pretty."
+    )
+    aside = "and frankly, the artwork looks rather pretty"
+    provider = ScopedProvider([aside])
+    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    application.provider_factory = lambda: provider
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": original, "remove_boilerplate": True}),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200
+    assert data["text"] == "🙂 The system moved into another room."
+    source_map = data["source_map"]
+    for entry in source_map:
+        assert entry["source"] is not None
+        source, output = entry["source"], entry["output"]
+        assert (
+            original[source["start"] : source["end"]]
+            == data["text"][output["start"] : output["end"]]
+        )
+    removed = original[source_map[0]["source"]["end"] : source_map[1]["source"]["start"]]
+    assert removed == ", " + aside
+    assert original[source_map[-1]["source"]["start"] :] == "."
+
+
+def test_passage_diff_uses_final_output_when_review_rejects_proposed_deletions(local_ui):
+    from test_boilerplate_scope import ScopedProvider
+
+    class RejectFinalReview(ScopedProvider):
+        def evaluate(self, request, **kwargs):
+            response = super().evaluate(request, **kwargs)
+            answers = dict(response.answers)
+            for question in request.questions:
+                if question.unit_id == "material_check":
+                    answers[question.name] = 0.98 if question.option_index == 2 else 0.01
+            return replace(response, answers=answers)
+
+    application, request = local_ui
+    original = "Hello there! Keep this supplied material."
+    provider = RejectFinalReview(["Hello there!"])
+    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    application.provider_factory = lambda: provider
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": original, "remove_boilerplate": True}),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200 and data["text"] == original
+    assert data["word_pruning"]["final_material_check"]["passed"] is False
+    assert data["source_map"] == [
+        {"output": {"start": 0, "end": len(original)}, "source": {"start": 0, "end": len(original)}}
+    ]
 
 
 @pytest.mark.parametrize(
@@ -202,11 +354,11 @@ def test_model_registry_loads_offline_and_rejects_invalid_configuration(tmp_path
 
 
 def test_word_mode_endpoint_exposes_per_word_scores_and_review_work(local_ui):
-    from test_word_pruning import EditProvider
+    from test_boilerplate_scope import ScopedProvider
 
     application, request = local_ui
     expected = "My app is not working."
-    application.provider_factory = lambda: EditProvider([expected])
+    application.provider_factory = lambda: ScopedProvider(fine_after=[expected])
     status, _, body = request(
         "POST",
         "/api/clean",
@@ -226,6 +378,39 @@ def test_word_mode_endpoint_exposes_per_word_scores_and_review_work(local_ui):
     assert data["work"]["questions"] > len(data["decisions"])
     assert data["work"]["model_input_tokens"] == 100 * data["work"]["requests"]
     assert any(row["passage"] == "unfortunately" and not row["keep"] for row in data["decisions"])
+
+
+def test_word_diff_map_composes_passage_and_word_removals_in_original_coordinates(local_ui):
+    from test_boilerplate_scope import ScopedProvider
+
+    application, request = local_ui
+    original = "🙂 Keep this case.\r\nGeneric notice.\r\nID: AB-42"
+    expected = "🙂 Keep case.\r\nID: AB-42"
+    provider = ScopedProvider(["Generic notice."], [expected])
+    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    application.provider_factory = lambda: provider
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": original, "mode": "words", "remove_boilerplate": True}),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200 and data["text"] == expected
+    assert data["word_pruning"]["scope_removals"]
+    assert any(row["passage"] == "this" and not row["keep"] for row in data["decisions"])
+    kept = set()
+    for entry in data["source_map"]:
+        source, output = entry["source"], entry["output"]
+        value = data["text"][output["start"] : output["end"]]
+        if source is None:
+            assert value.isspace()
+        else:
+            assert original[source["start"] : source["end"]] == value
+            kept.update(range(source["start"], source["end"]))
+    removed = "".join(char for index, char in enumerate(original) if index not in kept)
+    assert "this" in removed and "Generic notice." in removed
+    assert 0 in kept and "AB-42" not in removed
 
 
 @pytest.mark.parametrize("mode", ["characters", [], None])
@@ -343,8 +528,8 @@ def test_threshold_changes_actual_passage_decisions_and_is_reported(local_ui):
 
 
 @pytest.mark.parametrize("threshold,removed", [(0.8, True), (0.95, False), (1, False)])
-@pytest.mark.parametrize("staged", [False, True])
-def test_word_threshold_reaches_staged_and_direct_word_gates(local_ui, threshold, removed, staged):
+@pytest.mark.parametrize("shared", [False, True])
+def test_word_threshold_reaches_passage_first_word_gates(local_ui, threshold, removed, shared):
     from test_word_pruning import EditProvider
 
     application, request = local_ui
@@ -371,10 +556,9 @@ def test_word_threshold_reaches_staged_and_direct_word_gates(local_ui, threshold
             return replace(response, answers=answers)
 
     provider = StagedEditProvider([edited])
-    if staged:
-        provider.capabilities = replace(
-            provider.capabilities, supports_choice_readout=True, supports_shared_scoring=True
-        )
+    provider.capabilities = replace(
+        provider.capabilities, supports_choice_readout=True, supports_shared_scoring=shared
+    )
     application.provider_factory = lambda: provider
     status, _, body = request(
         "POST",
@@ -385,5 +569,6 @@ def test_word_threshold_reaches_staged_and_direct_word_gates(local_ui, threshold
     data = json.loads(body)
     assert status == 200 and data["text"] == (edited if removed else original)
     assert data["thresholds"]["word_loss"] == pytest.approx(1 - threshold)
-    if staged:
-        assert data["word_pruning"]["word_thresholds"]["delete"] == threshold
+    assert data["word_pruning"]["word_thresholds"]["delete"] == threshold
+    assert data["word_pruning"]["stages"]["passages"]["count"] > 0
+    assert provider.calls[0]["edits"][0]["assessment"] == "passage_role_edit"

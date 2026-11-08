@@ -114,13 +114,9 @@ def _edit_range(text: str, start: int, end: int) -> SourceRange:
     return SourceRange(start, end)
 
 
-def word_candidates(
-    text: str,
-    protected: tuple[SourceRange, ...],
-    *,
-    fine_only: bool = False,
-) -> tuple[tuple[Unit, ...], tuple[Edit, ...]]:
-    units = tuple(
+def word_units(text: str, protected: tuple[SourceRange, ...]) -> tuple[Unit, ...]:
+    """Index source words for audit without proposing or planning any edits."""
+    return tuple(
         Unit(
             f"w{i:05d}",
             SourceRange(m.start(), m.end()),
@@ -132,6 +128,15 @@ def word_candidates(
         )
         for i, m in enumerate(WORDS.finditer(text), 1)
     )
+
+
+def word_candidates(
+    text: str,
+    protected: tuple[SourceRange, ...],
+    *,
+    fine_only: bool = False,
+) -> tuple[tuple[Unit, ...], tuple[Edit, ...]]:
+    units = word_units(text, protected)
     edits = []
     for index, unit in enumerate(units):
         for width in (1, 2):

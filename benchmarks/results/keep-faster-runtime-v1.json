@@ -1,0 +1,97 @@
+{
+  "scope": "Final integrated, reference-aware faster mode against existing guarded mode. Known supplied Markdown; one warmup and three alternating measured runs per variant. Source/output remain ignored local artifacts; not a general quality or throughput claim.",
+  "source_sha256": "ecd4c606c660ba17df7a3d9d5fab1b3c27c23ecd11776df4ec6012f9114dd894",
+  "source_characters": 2761,
+  "settings": {
+    "boilerplate": true,
+    "contact_cleanup": false,
+    "removal_cutoff": 0.7
+  },
+  "rows": [
+    {
+      "strategy": "keep-veto",
+      "repeat": 1,
+      "seconds": 3.375416199909523,
+      "questions": 57,
+      "input_tokens": 13567,
+      "output_characters": 1779,
+      "output_sha256": "d2e767f5ced78902ff75721f7233f685e73b9ae6b9b4b35787278a8783825d0f"
+    },
+    {
+      "strategy": "guarded",
+      "repeat": 1,
+      "seconds": 4.0353178000077605,
+      "questions": 82,
+      "input_tokens": 15358,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5"
+    },
+    {
+      "strategy": "guarded",
+      "repeat": 2,
+      "seconds": 4.023686700034887,
+      "questions": 82,
+      "input_tokens": 15358,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5"
+    },
+    {
+      "strategy": "keep-veto",
+      "repeat": 2,
+      "seconds": 3.3668258000398055,
+      "questions": 57,
+      "input_tokens": 13567,
+      "output_characters": 1779,
+      "output_sha256": "d2e767f5ced78902ff75721f7233f685e73b9ae6b9b4b35787278a8783825d0f"
+    },
+    {
+      "strategy": "keep-veto",
+      "repeat": 3,
+      "seconds": 3.4027836000313982,
+      "questions": 57,
+      "input_tokens": 13567,
+      "output_characters": 1779,
+      "output_sha256": "d2e767f5ced78902ff75721f7233f685e73b9ae6b9b4b35787278a8783825d0f"
+    },
+    {
+      "strategy": "guarded",
+      "repeat": 3,
+      "seconds": 4.064930699998513,
+      "questions": 82,
+      "input_tokens": 15358,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5"
+    }
+  ],
+  "summary": [
+    {
+      "strategy": "keep-veto",
+      "median_seconds": 3.375416199909523,
+      "questions": 57,
+      "input_tokens": 13567,
+      "output_characters": 1779,
+      "stable_output": true,
+      "source_map_valid": true,
+      "missing_retention_checks": [],
+      "unremoved_targets": [
+        "communication preamble",
+        "thanks"
+      ],
+      "orphan_family_clause": false
+    },
+    {
+      "strategy": "guarded",
+      "median_seconds": 4.0353178000077605,
+      "questions": 82,
+      "input_tokens": 15358,
+      "output_characters": 1538,
+      "stable_output": true,
+      "source_map_valid": true,
+      "missing_retention_checks": [
+        "office relocation"
+      ],
+      "unremoved_targets": [],
+      "orphan_family_clause": false
+    }
+  ]
+}

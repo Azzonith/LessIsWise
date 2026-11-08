@@ -1,0 +1,111 @@
+{
+  "scope": "Known supplied Markdown. No target removal ratio. Three measured warm operations per variant after full-input warmup. In-process GPU pipelines; different model precision/protocol. Diagnostic labels are not a semantic score. Private source and output excluded.",
+  "source_sha256": "ecd4c606c660ba17df7a3d9d5fab1b3c27c23ecd11776df4ec6012f9114dd894",
+  "source_characters": 2761,
+  "settings": {
+    "boilerplate": true,
+    "contact_cleanup": false,
+    "removal_cutoff": 0.7
+  },
+  "summary": [
+    {
+      "title": "Current \u00b7 guarded",
+      "model": "current",
+      "policy": "guarded",
+      "report": "pplx-current-runtime-v1.json",
+      "median_seconds": 4.0194441999919945,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5",
+      "output_characters": 1538,
+      "observed_character_reduction": 0.44295545092357846,
+      "questions": 82,
+      "input_tokens": 15358,
+      "missing_diagnostic_labels": [
+        "office relocation"
+      ],
+      "unremoved_targets": [],
+      "source_map_valid": true
+    },
+    {
+      "title": "Current \u00b7 faster",
+      "model": "current",
+      "policy": "keep-veto",
+      "report": "pplx-current-runtime-v1.json",
+      "median_seconds": 3.2971446000010474,
+      "output_sha256": "d2e767f5ced78902ff75721f7233f685e73b9ae6b9b4b35787278a8783825d0f",
+      "output_characters": 1779,
+      "observed_character_reduction": 0.3556682361463238,
+      "questions": 57,
+      "input_tokens": 13567,
+      "missing_diagnostic_labels": [],
+      "unremoved_targets": [
+        "communication preamble",
+        "thanks"
+      ],
+      "source_map_valid": true
+    },
+    {
+      "title": "Current \u00b7 simple keep",
+      "model": "current",
+      "policy": "binary",
+      "report": "pplx-current-binary-matched-v1.json",
+      "median_seconds": 2.254862100002356,
+      "output_sha256": "eda73426a0c163365fd175491112536c0c7da1486e411a972332307ea01cf16d",
+      "output_characters": 1544,
+      "observed_character_reduction": 0.4407823252444767,
+      "questions": 46,
+      "input_tokens": 8877,
+      "missing_diagnostic_labels": [
+        "secondary keyboard request",
+        "keyboard fault"
+      ],
+      "unremoved_targets": [
+        "chair aside",
+        "thanks"
+      ],
+      "source_map_valid": true
+    },
+    {
+      "title": "PPLX \u00b7 joint questions",
+      "model": "pplx",
+      "policy": "binary",
+      "report": "pplx-joint-runtime-v2.json",
+      "median_seconds": 5.346621500008041,
+      "output_sha256": "7e6a2abad04d6c74e79a6edd514e1d821898703f45fb12d645e4233b844cd16f",
+      "output_characters": 1599,
+      "observed_character_reduction": 0.420862006519377,
+      "questions": 46,
+      "input_tokens": 9251,
+      "missing_diagnostic_labels": [
+        "office relocation",
+        "retained personal email policy"
+      ],
+      "unremoved_targets": [
+        "communication preamble",
+        "thanks"
+      ],
+      "source_map_valid": true
+    },
+    {
+      "title": "PPLX \u00b7 independent questions",
+      "model": "pplx",
+      "policy": "binary",
+      "report": "pplx-independent-runtime-v1.json",
+      "median_seconds": 9.683830699999817,
+      "output_sha256": "87f816bb036b32e7a9ada7c1015423b596e0cddaa8dfcf8ad25ff6abfa87355c",
+      "output_characters": 1506,
+      "observed_character_reduction": 0.4545454545454546,
+      "questions": 46,
+      "input_tokens": 40837,
+      "missing_diagnostic_labels": [
+        "office relocation",
+        "secondary keyboard request",
+        "keyboard fault"
+      ],
+      "unremoved_targets": [
+        "communication preamble"
+      ],
+      "source_map_valid": true
+    }
+  ],
+  "interpretation": "The developed production strategy and simple keep trial are different policies. Same-prompt comparison is Current simple keep versus PPLX joint questions. Current simple keep loses the keyboard request and retains the chair aside; PPLX joint keeps the request and removes the aside. Contact-field removal is not automatically semantic loss. Different weight precision and execution protocols remain uncontrolled."
+}

@@ -307,8 +307,10 @@ class _Engine:
                     "remove_boilerplate": run.policy.remove_boilerplate,
                     "remove_contact_details": run.policy.remove_contact_details,
                     "shared_scoring": run.policy.shared_scoring,
+                    "passage_strategy": run.policy.passage_strategy,
                     **(
                         {
+                            "passage_first": run.policy.passage_first,
                             "max_word_candidates": run.policy.max_word_candidates,
                             "max_validation_rounds": run.policy.max_validation_rounds,
                             "word_delete_threshold": run.policy.word_delete_threshold,

@@ -1,0 +1,14 @@
+{
+  "frozen_at": "2026-10-25T09:21:15.398780+00:00",
+  "base_commit": "911f534adc47504ba36a01f5ffc3b950970fb6dd",
+  "recipe": "shared-span-actions-v3",
+  "selected_on": "Existing 20-case competitor development set and 70-case regression corpus. No v3 inference or reader scoring on the 20-case QA evaluation set before this freeze.",
+  "changes": "Only contextual information question text changes; original role/request/review prompts, binary readout, cutoffs and rendering retained.",
+  "files": {
+    "src/lesswise/staged_pruning.py": "815a12d7bb5c4d91ed1d7e40d58876ad7ebf7c4d118ec0660f297ca3aebe1d72",
+    "src/lesswise/policy.py": "fafeb90fda49f1e448b09aa8b821f85b41e0373d26062a3f456ccbbabb0be497",
+    "benchmarks/reader_eval.py": "84f0d5c96b5d91ad4f6769181d02ef9adc72edcf55b9247cc8e86c1e2e2f46fd",
+    "benchmarks/datasets/passage-qa-evaluation-v1.jsonl": "47701af50baa41db29c1d65cf8df17aa945e789a2a0792166ad7041e7cb2eda5"
+  },
+  "post_freeze_nonbehavioral_repair": "Restored a Unicode source-map docstring after a Windows locale decoding error. All runtime prompt strings and pruning predictions are unchanged."
+}

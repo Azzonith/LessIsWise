@@ -1,0 +1,68 @@
+{
+  "runtime": "llama.cpp b11669 Vulkan",
+  "device": "AMD Radeon RX 9070 XT",
+  "metadata_noncausal": true,
+  "live_noncausal": true,
+  "reference_prompt_fixtures": 2,
+  "reference_prompt_text_tokens_markers_match": true,
+  "bf16_head_vs_q8_head": {
+    "tokens": 140,
+    "rows": [
+      {
+        "marker": 99,
+        "published_bf16_head": [
+          0.01873090484588017,
+          0.9812690951541199
+        ],
+        "gguf_q8_head": [
+          0.018636822660386538,
+          0.9813631773396134
+        ],
+        "max_abs_probability_difference": 9.408218549363315e-05
+      },
+      {
+        "marker": 130,
+        "published_bf16_head": [
+          0.9986703547016161,
+          0.0013296452983839262
+        ],
+        "gguf_q8_head": [
+          0.9986459027082635,
+          0.0013540972917364166
+        ],
+        "max_abs_probability_difference": 2.4451993352658796e-05
+      }
+    ]
+  },
+  "independent_batch_probabilities": [
+    [
+      0.0420577923860713,
+      0.9579422076139286
+    ],
+    [
+      0.008642021781763902,
+      0.9913579782182361
+    ],
+    [
+      0.9985467025097822,
+      0.0014532974902179347
+    ]
+  ],
+  "independent_single_probabilities": [
+    [
+      0.0420577923860713,
+      0.9579422076139286
+    ],
+    [
+      0.008489326187510773,
+      0.9915106738124893
+    ],
+    [
+      0.9985353007668185,
+      0.0014646992331815547
+    ]
+  ],
+  "max_abs_batch_vs_single": 0.0001526955942531289,
+  "max_abs_batch_vs_reordered": 0.0009095296124832508,
+  "scope": "Protocol/tokenization, hidden-state readout and question isolation verification. Not unquantized whole-model parity or pruning accuracy."
+}

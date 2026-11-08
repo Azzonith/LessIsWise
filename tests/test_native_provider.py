@@ -7,6 +7,8 @@ from pathlib import Path
 
 import httpx
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from test_boilerplate_scope import ScopedProvider
 
 from lesswise import AsyncPruner, ConfigurationError, Pruner, PruningPolicy, SourceRange
@@ -16,6 +18,27 @@ from lesswise.native_slots import NativeSlots
 from lesswise.providers import NativeSlotsProvider, local_provider_from_profile
 from lesswise.providers.native import compact_edit, edit_excerpt
 from lesswise.rendering import validate_mapping
+
+
+@given(st.text(max_size=100), st.text(max_size=100))
+def test_compact_hunk_matches_source_boundaries_and_reconstructs_unicode(original, edited):
+    hunk = compact_edit(original, edited)
+    start, end = hunk["start"], hunk["end"]
+    assert original[:start] + hunk["replacement"] + original[end:] == edited
+    assert hunk["deleted"] == original[start:end]
+    # Longest common prefix takes precedence over a repeated common suffix.
+    expected_start = 0
+    while expected_start < min(len(original), len(edited)):
+        if original[expected_start] != edited[expected_start]:
+            break
+        expected_start += 1
+    assert start == expected_start
+    tail = 0
+    while tail < min(len(original), len(edited)) - start:
+        if original[-1 - tail] != edited[-1 - tail]:
+            break
+        tail += 1
+    assert end == len(original) - tail
 
 
 def request():
@@ -174,7 +197,8 @@ def test_joint_policy_has_one_passage_stage_with_both_cleanup_options():
     assert len(audit["role_stages"]) == 1 and audit["role_stages"][0]["name"] == "joint"
     assert audit["role_names"] == ("keep", "remove", "redundant_contact")
     assert audit["removal_rule"] == "span_action_and_author_intent"
-    assert len(provider.calls) == 2  # One joint role batch, one final material check.
+    assert len(provider.calls) == 3  # Roles, guards for possible removals, final material check.
+    assert audit["role_stages"][0]["guarded_passages"] == 2
     validate_mapping(text, result.text, result.source_map)
 
 
@@ -248,7 +272,8 @@ def test_document_review_guard_overrides_bad_passage_labels_in_the_same_batch():
     assert audit["review_task_check"]["protected_document"]
     assert not audit["scope_removals"] and not audit["approved_edits"]
     assert audit["stages"]["words"]["candidate_count"] == 0
-    assert audit["role_passages"][0]["role"] == "remove"
+    assert audit["role_passages"][0]["removal_probability"] > 0.7
+    assert audit["role_passages"][0]["preservation_checks"] == "not_scored"
     assert not audit["role_passages"][0]["removed"]
 
 
@@ -288,26 +313,29 @@ def test_native_abi_guard_rejects_an_unpinned_runtime_before_loading_a_dll():
 def test_web_selects_shared_policy_and_reports_evaluations_without_fake_generated_tokens():
     from lesswise.web import WebApplication
 
+    batches = []
+
     def transport(req):
         if req.url.path == "/props":
             return httpx.Response(200, json=props())
         wire = json.loads(req.content)
-        assert len(wire["questions"]) == 4
+        batches.append(wire["questions"])
+        assert len(wire["questions"]) == 2
+        vectors = (
+            [[0.01, 0.98, 0.01], [0.99, 0.01]]
+            if len(batches) == 1
+            else [[0.99, 0.01], [0.01, 0.01, 0.98]]
+        )
         return httpx.Response(
             200,
             json={
                 "model": "test-slots",
-                "answers": {
-                    "slot0": [0.01, 0.98, 0.01],
-                    "slot1": [0.99, 0.01],
-                    "slot2": [0.01, 0.01, 0.98],
-                    "slot3": [0.99, 0.01],
-                },
+                "answers": {f"slot{i}": vector for i, vector in enumerate(vectors)},
                 "usage": {
                     "input_tokens": 123,
                     "output_tokens": 0,
                     "model_evaluations": 2,
-                    "decision_slots": 4,
+                    "decision_slots": 2,
                 },
             },
         )
@@ -321,7 +349,8 @@ def test_web_selects_shared_policy_and_reports_evaluations_without_fake_generate
             remove_contact_details=True,
         )
     assert result["shared_scoring"] and result["text"] == ""
-    assert result["work"]["model_evaluations"] == 2
+    assert len(batches) == 2
+    assert result["work"]["model_evaluations"] == 4
     assert result["work"]["decision_slots"] == 4
     assert result["work"]["model_prompts"] == 0
     assert len(result["word_pruning"]["role_stages"]) == 1

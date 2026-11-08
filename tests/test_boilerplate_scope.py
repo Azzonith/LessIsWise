@@ -123,14 +123,14 @@ def test_word_reviews_compare_the_remaining_substantive_baseline():
     text = "Keep this case.\n\nGeneric notice."
     provider = ScopedProvider(
         ["Generic notice."],
-        ["Keep case.\n\nGeneric notice.", "Keep case.\n\n"],
+        ["Keep case.\n\nGeneric notice.", "Keep case.\n"],
     )
     result = Pruner(provider, policy=PruningPolicy.word_pruning(remove_boilerplate=True)).prune(
         text
     )
-    assert result.text == "Keep case.\n\n"
+    assert result.text == "Keep case.\n"
     reviews = [c for c in provider.calls if c["edits"][0]["id"].startswith("review")]
-    assert reviews and all(c["original"] == "Keep this case.\n\n" for c in reviews)
+    assert reviews and all(c["original"] == "Keep this case.\n" for c in reviews)
     assert set(result.provenance["word_pruning"]["checks"][0]["loss_checks"]) == {
         "information",
         "subjects",
@@ -170,7 +170,7 @@ def test_review_protection_does_not_cover_an_unrelated_sentence_in_the_same_bloc
     result = Pruner(provider, policy=PruningPolicy.word_pruning(remove_boilerplate=True)).prune(
         text
     )
-    assert result.text == reviewed + " "
+    assert result.text == reviewed
     audit = result.provenance["word_pruning"]
     assert len(audit["scope_removals"]) == 1
     assert all(p["end"] <= len(reviewed) for p in audit["model_context_protection"])

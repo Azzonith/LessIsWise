@@ -103,6 +103,12 @@ def parser() -> argparse.ArgumentParser:
             help="Joint cleanup policy using the native multi-slot local adapter",
         )
         sub.add_argument(
+            "--passage-strategy",
+            choices=("guarded", "keep-veto", "block-first"),
+            default="guarded",
+            help="Shared passages: guarded spans, keep scoring, or block-first refinement",
+        )
+        sub.add_argument(
             "--strict", action="store_true", help="Raise provider failures instead of keeping"
         )
         sub.add_argument("--max-requests", type=int, default=16)
@@ -213,6 +219,11 @@ def main(argv: list[str] | None = None) -> int:
             args.max_word_candidates is not None or args.max_validation_rounds is not None
         ) and args.policy_profile != "word-v1":
             raise ConfigurationError("Word limits require --policy-profile word-v1.")
+        if args.passage_strategy != "guarded" and args.policy_profile not in (
+            "model-v1",
+            "word-v1",
+        ):
+            raise ConfigurationError("Keep-score passages require model-v1 or word-v1.")
         if args.policy_profile in ("model-v1", "word-v1"):
             factory = (
                 PruningPolicy.word_pruning
@@ -237,6 +248,7 @@ def main(argv: list[str] | None = None) -> int:
                 remove_boilerplate=args.remove_boilerplate,
                 remove_contact_details=args.remove_contact_details,
                 shared_scoring=args.shared_scoring,
+                passage_strategy=args.passage_strategy,
             )
             if args.policy_profile == "word-v1":
                 from dataclasses import replace

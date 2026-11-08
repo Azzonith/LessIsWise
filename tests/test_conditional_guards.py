@@ -1,0 +1,103 @@
+"""Skipped checks cannot authorize deletion; proposed removals keep both vetoes."""
+
+import asyncio
+from dataclasses import replace
+
+import pytest
+from test_boilerplate_scope import ScopedProvider
+
+from lesswise import AsyncPruner, ExecutionLimits, Pruner, PruningPolicy, SourceRange
+from lesswise import staged_pruning as staged
+
+
+class RecordingProvider(ScopedProvider):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.capabilities = replace(self.capabilities, supports_shared_scoring=True)
+        self.asked = []
+
+    def evaluate(self, request, **kwargs):
+        self.asked.append(request.questions)
+        return super().evaluate(request, **kwargs)
+
+
+def test_only_possible_removals_receive_both_preservation_checks():
+    text = "Keep this case.\nGeneric notice.\nRetain this ID."
+    provider = RecordingProvider(["Generic notice."])
+    result = Pruner(
+        provider,
+        policy=PruningPolicy.model_driven(shared_scoring=True, remove_boilerplate=True),
+    ).prune(text)
+    assert result.text == "Keep this case.\nRetain this ID."
+    assert all(not q.name.endswith((".information", ".author_intent")) for q in provider.asked[0])
+    guard_names = {
+        q.name
+        for batch in provider.asked
+        for q in batch
+        if q.name.endswith((".information", ".author_intent"))
+    }
+    assert guard_names == {"r00002.information", "r00002.author_intent"}
+    rows = result.provenance["word_pruning"]["role_passages"]
+    assert rows[0]["information_probability"] is None
+    assert rows[0]["author_intent_probability"] is None
+    assert rows[1]["preservation_checks"] == "checked" and rows[1]["removed"]
+    assert "information" not in dict(result.decisions[0].probabilities)
+
+
+@pytest.mark.parametrize("review,cleanup", [(True, True), (False, False)])
+def test_document_review_or_disabled_cleanup_needs_no_guards(review, cleanup):
+    text = "Generic notice."
+    provider = RecordingProvider([text], meta_review=review)
+    result = Pruner(
+        provider,
+        policy=PruningPolicy.model_driven(shared_scoring=True, remove_boilerplate=cleanup),
+    ).prune(text)
+    assert result.text == text and len(provider.asked) == 1
+    assert result.provenance["word_pruning"]["role_stages"][0]["preservation_scores"] == 0
+
+
+def test_missing_guard_scores_cannot_remove_a_high_removal_role():
+    unit = staged.role_units("Generic notice.", ())[0]
+    policy = PruningPolicy.model_driven(shared_scoring=True, remove_boilerplate=True)
+    row = staged.role_row(
+        unit,
+        {f"{unit.id}.keep": 0.01, f"{unit.id}.remove": 0.98, f"{unit.id}.redundant_contact": 0.01},
+        policy,
+    )
+    assert not row["removed"] and row["preservation_checks"] == "not_scored"
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize("contacts", [False, True])
+def test_conditional_and_full_schedules_have_identical_outputs_and_maps(
+    monkeypatch, asynchronous, contacts
+):
+    text = "🙂 Keep this case.\r\nGeneric notice.\r\nID: AB-42"
+    expected = "🙂 Keep case.\r\nID: AB-42"
+    policy = PruningPolicy.word_pruning(
+        shared_scoring=True, remove_boilerplate=True, remove_contact_details=contacts
+    )
+    protected = (SourceRange(text.index("AB-42"), len(text)),)
+
+    def run():
+        provider = RecordingProvider(["Generic notice."], [expected])
+        limits = ExecutionLimits(max_provider_requests=128)
+        if asynchronous:
+
+            async def exercise():
+                async with AsyncPruner(provider, policy=policy, limits=limits) as cleaner:
+                    return await cleaner.prune(text, protected_ranges=protected)
+
+            return asyncio.run(exercise())
+        with Pruner(provider, policy=policy, limits=limits) as cleaner:
+            return cleaner.prune(text, protected_ranges=protected)
+
+    conditional = run()
+    monkeypatch.setattr(staged, "classification_questions", staged.role_questions)
+    reference = run()
+    assert conditional.text == reference.text == expected
+    assert conditional.source_map == reference.source_map
+    assert (
+        conditional.provenance["word_pruning"]["scope_removals"]
+        == reference.provenance["word_pruning"]["scope_removals"]
+    )

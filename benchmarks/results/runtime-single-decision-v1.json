@@ -1,0 +1,104 @@
+{
+  "scope": "One independent binary question on the same full known message; one warmup excluded, five sequential local calls. No pruning or quality claim.",
+  "instructions": "Does the message report a technical problem?",
+  "source_sha256": "80d1fec4e38ba6939b77f6f4f9c657545ac3f442093ab64ca56cd82ee2df7360",
+  "source_characters": 2647,
+  "rows": [
+    {
+      "seconds": 0.1790618000086397,
+      "native": {
+        "total_seconds": 0.16005810000933707,
+        "tokenization_seconds": 0.0012107000220566988,
+        "prefix_decode_seconds": 0.006428100052289665,
+        "question_decode_seconds": 0.11575800005812198,
+        "readout_seconds": 0.017265799921005964,
+        "orchestration_seconds": 0.01939549995586276,
+        "prefix_tokens": 638,
+        "question_tokens": 35,
+        "question_groups": 1
+      },
+      "usage": {
+        "input_tokens": 673,
+        "output_tokens": 0,
+        "decision_slots": 1
+      }
+    },
+    {
+      "seconds": 0.18430770002305508,
+      "native": {
+        "total_seconds": 0.15926730004139245,
+        "tokenization_seconds": 0.000838099978864193,
+        "prefix_decode_seconds": 0.0061289999866858125,
+        "question_decode_seconds": 0.11566040001343936,
+        "readout_seconds": 0.01755099999718368,
+        "orchestration_seconds": 0.019088800065219402,
+        "prefix_tokens": 638,
+        "question_tokens": 35,
+        "question_groups": 1
+      },
+      "usage": {
+        "input_tokens": 673,
+        "output_tokens": 0,
+        "decision_slots": 1
+      }
+    },
+    {
+      "seconds": 0.19931699999142438,
+      "native": {
+        "total_seconds": 0.1589879000093788,
+        "tokenization_seconds": 0.0009212999138981104,
+        "prefix_decode_seconds": 0.00620189995970577,
+        "question_decode_seconds": 0.11541500000748783,
+        "readout_seconds": 0.017316400073468685,
+        "orchestration_seconds": 0.019133300054818392,
+        "prefix_tokens": 638,
+        "question_tokens": 35,
+        "question_groups": 1
+      },
+      "usage": {
+        "input_tokens": 673,
+        "output_tokens": 0,
+        "decision_slots": 1
+      }
+    },
+    {
+      "seconds": 0.17460240004584193,
+      "native": {
+        "total_seconds": 0.161040399922058,
+        "tokenization_seconds": 0.0009511999087408185,
+        "prefix_decode_seconds": 0.0068413999397307634,
+        "question_decode_seconds": 0.11637310008518398,
+        "readout_seconds": 0.01746369991451502,
+        "orchestration_seconds": 0.019411000073887408,
+        "prefix_tokens": 638,
+        "question_tokens": 35,
+        "question_groups": 1
+      },
+      "usage": {
+        "input_tokens": 673,
+        "output_tokens": 0,
+        "decision_slots": 1
+      }
+    },
+    {
+      "seconds": 0.18427169998176396,
+      "native": {
+        "total_seconds": 0.15975629992317408,
+        "tokenization_seconds": 0.0009958000155165792,
+        "prefix_decode_seconds": 0.006115900003351271,
+        "question_decode_seconds": 0.11607460002414882,
+        "readout_seconds": 0.01749909995123744,
+        "orchestration_seconds": 0.01907089992891997,
+        "prefix_tokens": 638,
+        "question_tokens": 35,
+        "question_groups": 1
+      },
+      "usage": {
+        "input_tokens": 673,
+        "output_tokens": 0,
+        "decision_slots": 1
+      }
+    }
+  ],
+  "median_seconds": 0.18427169998176396
+}

@@ -1,0 +1,26 @@
+{
+  "scope": "70 existing regressions with boilerplate/contact cleanup enabled, plus 20 predeclared evaluation cases with contact cleanup disabled to match their retention labels. This is a first fixed-prompt trial, not a calibrated or production policy.",
+  "cases": 90,
+  "sources": [
+    "keep-probability-quality-v1.json (regression rows only)",
+    "keep-probability-qa-v1.json"
+  ],
+  "variants": {
+    "current": {
+      "required_fragment_misses": 0,
+      "exact_fragment_misses": 0,
+      "filler_words": 494,
+      "removed_filler_words": 447,
+      "slots": 580,
+      "cases_missing_must_remove": 1
+    },
+    "binary": {
+      "required_fragment_misses": 0,
+      "exact_fragment_misses": 0,
+      "filler_words": 494,
+      "removed_filler_words": 287,
+      "slots": 400,
+      "cases_missing_must_remove": 1
+    }
+  }
+}

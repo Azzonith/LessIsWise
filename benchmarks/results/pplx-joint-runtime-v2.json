@@ -1,0 +1,120 @@
+{
+  "scope": "Known development/regression cases, plus explicitly authored detail-dense cases. Wording checks are diagnostics, not semantic accuracy. No target deletion percentage. Private source/output stay under ignored benchmark-results. GPU in-process calls for both models exclude model loading and HTTP; model precision, protocol and question interaction differ.",
+  "model": "pplx",
+  "weights": ".tools\\models\\decider-flash-v1.2-q8_0.gguf",
+  "runtime": "llama.cpp b11669 Vulkan, AMD Radeon RX 9070 XT",
+  "variants": [
+    "binary"
+  ],
+  "pplx_grouping": "joint",
+  "removal_cutoff": 0.7,
+  "rows": [
+    {
+      "output_sha256": "7e6a2abad04d6c74e79a6edd514e1d821898703f45fb12d645e4233b844cd16f",
+      "output_characters": 1599,
+      "seconds": 5.346621500008041,
+      "slots": 46,
+      "input_tokens": 9251,
+      "requests": 2,
+      "variant": "binary",
+      "contact_cleanup": false,
+      "source_map_valid": true,
+      "character_reduction": 0.420862006519377,
+      "repeat": 1,
+      "calls": [
+        {
+          "seconds": 4.978491500005475,
+          "encoding_seconds": 0.00023879999935161322,
+          "input_tokens": 7993,
+          "decision_slots": 45,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.3420478999905754,
+          "encoding_seconds": 1.5999990864656866e-05,
+          "input_tokens": 1258,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ]
+    },
+    {
+      "output_sha256": "7e6a2abad04d6c74e79a6edd514e1d821898703f45fb12d645e4233b844cd16f",
+      "output_characters": 1599,
+      "seconds": 5.36396319999767,
+      "slots": 46,
+      "input_tokens": 9251,
+      "requests": 2,
+      "variant": "binary",
+      "contact_cleanup": false,
+      "source_map_valid": true,
+      "character_reduction": 0.420862006519377,
+      "repeat": 2,
+      "calls": [
+        {
+          "seconds": 4.995283200012636,
+          "encoding_seconds": 0.00024110000231303275,
+          "input_tokens": 7993,
+          "decision_slots": 45,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.3332741000049282,
+          "encoding_seconds": 1.4500008546747267e-05,
+          "input_tokens": 1258,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ]
+    },
+    {
+      "output_sha256": "7e6a2abad04d6c74e79a6edd514e1d821898703f45fb12d645e4233b844cd16f",
+      "output_characters": 1599,
+      "seconds": 5.302654900006019,
+      "slots": 46,
+      "input_tokens": 9251,
+      "requests": 2,
+      "variant": "binary",
+      "contact_cleanup": false,
+      "source_map_valid": true,
+      "character_reduction": 0.420862006519377,
+      "repeat": 3,
+      "calls": [
+        {
+          "seconds": 4.948834399998304,
+          "encoding_seconds": 0.0004464999947231263,
+          "input_tokens": 7993,
+          "decision_slots": 45,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.3167762999946717,
+          "encoding_seconds": 3.139999171253294e-05,
+          "input_tokens": 1258,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ]
+    }
+  ],
+  "source_sha256": "ecd4c606c660ba17df7a3d9d5fab1b3c27c23ecd11776df4ec6012f9114dd894",
+  "source_characters": 2761,
+  "warmups": "one full-input operation per variant, excluded",
+  "summary": [
+    {
+      "variant": "binary",
+      "median_seconds": 5.346621500008041,
+      "output_stable": true,
+      "output_characters": [
+        1599,
+        1599,
+        1599
+      ],
+      "slots": [
+        46,
+        46,
+        46
+      ]
+    }
+  ]
+}

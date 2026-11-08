@@ -60,11 +60,26 @@ class WebApplication:
     def status(self, model: str | None = None) -> dict[str, Any]:
         key, factory = self._select(model)
         provider = factory()
+        supports_fast = provider.capabilities.supports_shared_scoring
         try:
             info = provider.check(timeout=3)
-            return {"ready": True, "model": info["model"], "selected": key}
+            return {
+                "ready": True,
+                "model": info["model"],
+                "selected": key,
+                "supports_fast_passages": supports_fast,
+                "supports_block_passages": supports_fast
+                and provider.capabilities.supports_choice_readout,
+            }
         except LessWiseError:
-            return {"ready": False, "model": provider.model, "selected": key}
+            return {
+                "ready": False,
+                "model": provider.model,
+                "selected": key,
+                "supports_fast_passages": supports_fast,
+                "supports_block_passages": supports_fast
+                and provider.capabilities.supports_choice_readout,
+            }
         finally:
             provider.close()
 
@@ -77,17 +92,22 @@ class WebApplication:
         remove_contact_details: bool = False,
         passage_threshold: float = 0.7,
         word_threshold: float = 0.9,
+        block_first: bool = False,
     ) -> dict[str, Any]:
         if not isinstance(text, str) or not text.strip():
             raise ValidationError("Paste some text to clean.")
         if len(text) > MAX_INPUT_CHARS:
             raise ValidationError("Please use at most 100,000 characters per run.")
-        if mode not in ("words", "sentences"):
+        if mode not in ("words", "sentences", "sentences-fast"):
             raise ValidationError("Choose Words/spans or Sentences.")
         if type(remove_boilerplate) is not bool:
             raise ValidationError("Boilerplate removal must be enabled or disabled.")
         if type(remove_contact_details) is not bool:
             raise ValidationError("Contact removal must be enabled or disabled.")
+        if type(block_first) is not bool:
+            raise ValidationError("Block grouping must be enabled or disabled.")
+        if block_first and mode == "sentences-fast":
+            raise ValidationError("Choose Passages or Passages to words for block grouping.")
         for label, value in (("Passage", passage_threshold), ("Word", word_threshold)):
             if type(value) not in (int, float) or not 0.5 <= value <= 1:
                 raise ValidationError(f"{label} threshold must be a number from 0.5 to 1.")
@@ -96,6 +116,18 @@ class WebApplication:
             raise ProviderError("ui_busy", billing_unknown=False)
         try:
             provider = factory()
+            fast_passages = mode == "sentences-fast"
+            if block_first and not (
+                provider.capabilities.supports_shared_scoring
+                and provider.capabilities.supports_choice_readout
+            ):
+                provider.close()
+                raise ValidationError("Choose the shared-scoring local model for block grouping.")
+            if fast_passages and not provider.capabilities.supports_shared_scoring:
+                provider.close()
+                raise ValidationError("Choose the shared-scoring local model for faster passages.")
+            if fast_passages:
+                mode = "sentences"
             policy_factory = (
                 PruningPolicy.word_pruning if mode == "words" else PruningPolicy.model_driven
             )
@@ -104,10 +136,16 @@ class WebApplication:
                 remove_boilerplate=remove_boilerplate,
                 remove_contact_details=remove_contact_details,
                 shared_scoring=provider.capabilities.supports_shared_scoring,
+                passage_strategy="block-first"
+                if block_first
+                else "keep-veto"
+                if fast_passages
+                else "guarded",
                 delete_threshold=passage_threshold,
             )
             policy = replace(
                 policy,
+                passage_first=mode == "words",
                 word_delete_threshold=word_threshold,
                 word_retain_threshold=1 - word_threshold,
             )
@@ -131,6 +169,7 @@ class WebApplication:
             slots = [item.decision_slots for item in result.stats.usage]
             return {
                 "text": result.text,
+                "source_map": report["source_map"],
                 "status": result.status,
                 "reason": result.reason,
                 "stats": report["stats"],
@@ -141,6 +180,7 @@ class WebApplication:
                 "remove_boilerplate": remove_boilerplate,
                 "remove_contact_details": remove_contact_details,
                 "shared_scoring": provider.capabilities.supports_shared_scoring,
+                "passage_strategy": policy.passage_strategy,
                 "thresholds": {
                     "passage": passage_threshold,
                     "word": word_threshold,
@@ -177,6 +217,8 @@ class WebApplication:
                             "information": dict(d.probabilities).get("information"),
                             "context_required": dict(d.probabilities).get("context_required"),
                             "author_request": dict(d.probabilities).get("author_intent"),
+                            "keep_probability": dict(d.probabilities).get("keep_probability"),
+                            "keep_confirmation": dict(d.probabilities).get("keep_confirmation"),
                         },
                     }
                     for d in result.decisions
@@ -311,6 +353,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                     data.get("remove_contact_details", False),
                     data.get("passage_threshold", 0.7),
                     data.get("word_threshold", 0.9),
+                    data.get("block_first", False),
                 ),
             )
         except ConfigurationError:

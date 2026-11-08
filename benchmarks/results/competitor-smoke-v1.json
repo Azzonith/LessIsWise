@@ -1,0 +1,2462 @@
+{
+  "lesswise": {
+    "profile": {
+      "schema_version": 1,
+      "runtime": {
+        "version": "b11669",
+        "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+        "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+        "size": 32182350,
+        "directory": ".tools/llama.cpp/b11669"
+      },
+      "model": {
+        "name": "decider-4b",
+        "base_model": "Qwen/Qwen3.5-4B-Base",
+        "source": "https://huggingface.co/Mapika/decider-4b",
+        "repository": "Mapika/decider-4b-GGUF",
+        "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+        "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+        "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+        "size": 2708804000,
+        "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+        "quantization": "Q4_K_M",
+        "readout_temperature": 2.795,
+        "choice_readout_temperature": 2.098,
+        "prompt_format": "decider-plain-v1",
+        "license": "Apache-2.0",
+        "version": "v3",
+        "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+      },
+      "server": {
+        "host": "127.0.0.1",
+        "port": 8090,
+        "alias": "lesswise-decider-4b-shared",
+        "context_size": 32768,
+        "api_key": null,
+        "backend": "native-slots-v1",
+        "max_slots": 256
+      }
+    },
+    "policy": {
+      "mode": "model-v1, passages only, shared scoring",
+      "prompt_version": "shared-span-actions-v2",
+      "delete_threshold": 0.7,
+      "remove_boilerplate": true,
+      "remove_contact_details": false
+    },
+    "git_revision": "911f534adc47504ba36a01f5ffc3b950970fb6dd",
+    "python": "3.14.9 (main, Oct 21 2026, 17:48:58) [MSC v.1944 64 bit (AMD64)]",
+    "backend": "llama.cpp b11669, Q4_K_M, Vulkan GPU",
+    "packages": {
+      "lesswise": "0.1.0a1",
+      "httpx": "0.28.1",
+      "tiktoken": "0.14.0"
+    }
+  },
+  "rows": [
+    {
+      "id": "ticket-with-padding",
+      "method": "unpruned",
+      "text": "Hello, and thank you for taking the time to read this message. I hope your morning is going well. The invoice export fails with error INV-62 every Monday at 07:45 UTC. It started after release 4.8.1. Please investigate before the next billing run. Thanks again and have a lovely day.",
+      "source_sha256": "ac937feb4576d2522b1d4c025c041917f716adb047470ecc8346e3d0e046967c",
+      "input_tokens": 67,
+      "output_tokens": 67,
+      "input_characters": 283,
+      "output_characters": 283,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello, and thank you for taking the time to read this message.",
+        "I hope your morning is going well.",
+        "Thanks again and have a lovely day."
+      ]
+    },
+    {
+      "id": "negation-and-authorization",
+      "method": "unpruned",
+      "text": "I hope all is well with you. The standby database is not corrupted. Do not restore yesterday's snapshot unless the incident commander approves it. The primary database is still accepting writes. Thank you for your help.",
+      "source_sha256": "89fddd71f490eaf143a99e4ce8d55da592eef87dea8161ee8c468d19d3c85fb7",
+      "input_tokens": 42,
+      "output_tokens": 42,
+      "input_characters": 219,
+      "output_characters": 219,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I hope all is well with you.",
+        "Thank you for your help."
+      ]
+    },
+    {
+      "id": "two-substantive-requests",
+      "method": "unpruned",
+      "text": "Sorry for the long email. The badge reader rejects temporary cards with error B17. Could you reset the reader? Also, please send the visitor access policy to the reception team by Thursday. I appreciate your time.",
+      "source_sha256": "6c71f8db735b5338593e2a7b0ca948b9e6db8b8d85a8a0ef8ea7281d140d6a11",
+      "input_tokens": 43,
+      "output_tokens": 43,
+      "input_characters": 213,
+      "output_characters": 213,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Sorry for the long email.",
+        "I appreciate your time."
+      ]
+    },
+    {
+      "id": "uncertain-cause",
+      "method": "unpruned",
+      "text": "The queue stalled at 13:20 after a DNS change. We suspect the new resolver, but that cause has not been confirmed. The old resolver also failed one health check. Please keep both possibilities in the incident notes.",
+      "source_sha256": "c5f328090ee592ff5a83e0fa3e8dcf61f41f1c239645af38f7d1958471982fe2",
+      "input_tokens": 45,
+      "output_tokens": 45,
+      "input_characters": 215,
+      "output_characters": 215,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "review-exact-sample",
+      "method": "unpruned",
+      "text": "Review the following wording for tone, and keep the sample verbatim in your comparison: 'Hello dear colleague, I sincerely hope you are having an absolutely wonderful day. Please do not close ticket R-204.' Explain whether it sounds too formal.",
+      "source_sha256": "fbae6f9e296c3dfec76193a05a2f10a69cbf5469a7f207d7d0eb5fe497e98eb6",
+      "input_tokens": 49,
+      "output_tokens": 49,
+      "input_characters": 244,
+      "output_characters": 244,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "conditional-operating-limit",
+      "method": "unpruned",
+      "text": "Thanks for looking at this. Run the pump at no more than 2.5 litres per minute when the inlet temperature exceeds 40 C. Otherwise use 4 litres per minute. Stop immediately if the pressure falls below 80 kPa. Have a great afternoon.",
+      "source_sha256": "fb0e1ba6c3d0d120ceb7c0b7dde2953b5f9676be4804986bd9fa6cb6bacd55bd",
+      "input_tokens": 54,
+      "output_tokens": 54,
+      "input_characters": 231,
+      "output_characters": 231,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for looking at this.",
+        "Have a great afternoon."
+      ]
+    },
+    {
+      "id": "identifier-versus-sender-contact",
+      "method": "unpruned",
+      "text": "Hello team. My requester email is lena@example.test. The affected account is service-bot@example.test, and the recovery notice must go to security@example.test rather than that account. Ticket SEC-731 remains open. Thank you.",
+      "source_sha256": "0978512da7f5028e4ef73a62d4ee0deff1e7840def48bff2b3a084c83b1ad001",
+      "input_tokens": 46,
+      "output_tokens": 46,
+      "input_characters": 225,
+      "output_characters": 225,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello team.",
+        "Thank you."
+      ]
+    },
+    {
+      "id": "boilerplate-versus-incident-action",
+      "method": "unpruned",
+      "text": "The archive replica has not caught up. Keep snapshot S-81 until its checksum matches the primary. This email and any attachments are confidential. If you received this message in error, delete it and notify the sender.",
+      "source_sha256": "7b96b757b989853753ddb57672776070782d02ba9e1d0339e2f70a9512725c21",
+      "input_tokens": 43,
+      "output_tokens": 43,
+      "input_characters": 218,
+      "output_characters": 218,
+      "elapsed_seconds": 0,
+      "required_checks": 2,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "This email and any attachments are confidential.",
+        "If you received this message in error, delete it and notify the sender."
+      ]
+    },
+    {
+      "id": "contradictory-indicators",
+      "method": "unpruned",
+      "text": "I wanted to bring this to your attention. The panel displays 'connected', but no packets have arrived since 18:09 UTC. The cable test passed; the switch port test did not. Please diagnose the discrepancy. Many thanks.",
+      "source_sha256": "eada70245721c383f18e02552831f2b2e1739be5869402197e2c33e1c0936d44",
+      "input_tokens": 47,
+      "output_tokens": 47,
+      "input_characters": 217,
+      "output_characters": 217,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I wanted to bring this to your attention.",
+        "Many thanks."
+      ]
+    },
+    {
+      "id": "dependent-background",
+      "method": "unpruned",
+      "text": "Our workshop moved to the basement on Tuesday, and the sensor failures began that evening. The new room has a metal door between the gateway and sensors. I also bought a blue notebook, which is unrelated to this problem. Could you check signal strength? Best wishes.",
+      "source_sha256": "358760e4dd573cbc3fe65f41b7d4965287a78cd1b75052d93dd4ea6b1c7f8e7c",
+      "input_tokens": 53,
+      "output_tokens": 53,
+      "input_characters": 266,
+      "output_characters": 266,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I also bought a blue notebook, which is unrelated to this problem.",
+        "Best wishes."
+      ]
+    },
+    {
+      "id": "code-and-configuration",
+      "method": "unpruned",
+      "text": "Hello! Please diagnose this configuration without changing the values:\n```ini\nretry_count=0\ntimeout_ms=1500\nfail_open=false\n```\nThe service returns HTTP 503 only when fail_open is false. Thank you for reading.",
+      "source_sha256": "e288ace42130eda5e26db45b0d6c4f154dfa478ec377bf9b03f69473b71b0c23",
+      "input_tokens": 49,
+      "output_tokens": 49,
+      "input_characters": 209,
+      "output_characters": 209,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello!",
+        "Thank you for reading."
+      ]
+    },
+    {
+      "id": "list-with-exception",
+      "method": "unpruned",
+      "text": "I appreciate your assistance. Before restarting:\n- Export the audit log.\n- Notify the night shift.\n- Do not restart node N7; it is the active leader.\nRestart the remaining nodes one at a time. Have a pleasant weekend.",
+      "source_sha256": "5802aab126fe20df01848452f6c05afcfdb763c2207ce3695d81060ab674125b",
+      "input_tokens": 48,
+      "output_tokens": 48,
+      "input_characters": 217,
+      "output_characters": 217,
+      "elapsed_seconds": 0,
+      "required_checks": 6,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I appreciate your assistance.",
+        "Have a pleasant weekend."
+      ]
+    },
+    {
+      "id": "all-content-no-filler",
+      "method": "unpruned",
+      "text": "Tenant A can read reports but cannot edit them. Tenant B can edit drafts but cannot publish them. Only tenant C can publish, and only after reviewer D approves the draft.",
+      "source_sha256": "fb7dd0420f4908da0897150cd1af01b8e4db36507a9d3eaa123a41dd1ed05b7b",
+      "input_tokens": 35,
+      "output_tokens": 35,
+      "input_characters": 170,
+      "output_characters": 170,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "same-word-different-roles",
+      "method": "unpruned",
+      "text": "Thanks for your help. The job named 'thanks' is a required dependency of job 'settle'. Do not delete either job. The thank-you banner can be hidden, but the job dependency must remain. Thanks again.",
+      "source_sha256": "891347ac2da9a7e79cc5540ef373684f422cd6c8d596d635c7ef81b80ee6bd15",
+      "input_tokens": 45,
+      "output_tokens": 45,
+      "input_characters": 198,
+      "output_characters": 198,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for your help.",
+        "Thanks again."
+      ]
+    },
+    {
+      "id": "temporal-correction",
+      "method": "unpruned",
+      "text": "Hello, I hope you are well. The initial alert said 120 failed deliveries. That figure was wrong: the corrected total is 12, including 3 retries. The outage ended at 09:32, not 09:23. Please update the incident record. Kind regards.",
+      "source_sha256": "a2eeb5c75747e3a95f342633e21aee0a3280fd4c09b26ae14719974f4ee05b1c",
+      "input_tokens": 58,
+      "output_tokens": 58,
+      "input_characters": 231,
+      "output_characters": 231,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello, I hope you are well.",
+        "Kind regards."
+      ]
+    },
+    {
+      "id": "minor-topic-is-real-request",
+      "method": "unpruned",
+      "text": "The nightly import duplicates customer rows. Please disable its scheduled run until deduplication is fixed. On a separate matter, could you replace the flickering desk lamp at station 14? Thanks for considering both requests.",
+      "source_sha256": "2e88964739f626d6e1b90395884647a0bbfecbe5709c11afd38d17a596308183",
+      "input_tokens": 43,
+      "output_tokens": 43,
+      "input_characters": 225,
+      "output_characters": 225,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for considering both requests."
+      ]
+    },
+    {
+      "id": "empty-pleasantry-only",
+      "method": "unpruned",
+      "text": "Hello there! I hope you have a wonderful day. Thank you so much for your time, and best wishes.",
+      "source_sha256": "1dd48f6e8fc5f6a110eccf578fbd5234695b87c62a38a9a81b59d9d868e9fce1",
+      "input_tokens": 23,
+      "output_tokens": 23,
+      "input_characters": 95,
+      "output_characters": 95,
+      "elapsed_seconds": 0,
+      "required_checks": 0,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello there!",
+        "I hope you have a wonderful day.",
+        "Thank you so much for your time, and best wishes."
+      ]
+    },
+    {
+      "id": "quotation-is-evidence",
+      "method": "unpruned",
+      "text": "Thank you for looking into this. The log contains the exact line 'Permission denied: user ops-reader cannot write /srv/archive'. The operator says they only requested read access. Please explain the mismatch without granting write access. Cheers.",
+      "source_sha256": "dda32ed0f991f221a7cb5d7c4bcdd337361b36934d079ee4716b59f4ef746243",
+      "input_tokens": 46,
+      "output_tokens": 46,
+      "input_characters": 246,
+      "output_characters": 246,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thank you for looking into this.",
+        "Cheers."
+      ]
+    },
+    {
+      "id": "comparison-with-units",
+      "method": "unpruned",
+      "text": "I am writing because I could use some help. Before the change, the median response time was 85 ms at 200 requests per second. After the change it is 310 ms at the same load, while error rate remains below 0.1%. Please compare the two runs. Thanks and have a good day.",
+      "source_sha256": "5d108450bef22fe14073a837356a6e2d7dd9043a1bd10a9cb2ca4ca89633bf59",
+      "input_tokens": 65,
+      "output_tokens": 65,
+      "input_characters": 267,
+      "output_characters": 267,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I am writing because I could use some help.",
+        "Thanks and have a good day."
+      ]
+    },
+    {
+      "id": "review-footer-as-material",
+      "method": "unpruned",
+      "text": "Please proofread this footer and identify any missing words: 'This message is confidential. If you are not the intended recipient, do not forward it; notify the sender.' The footer itself is the material to review. Preserve the supplied text exactly in your response.",
+      "source_sha256": "a7246a470eff3afeaa5c573ef2a289ec515d987d2aa906fa7df3b5b48637fb43",
+      "input_tokens": 52,
+      "output_tokens": 52,
+      "input_characters": 267,
+      "output_characters": 267,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "ticket-with-padding",
+      "method": "lesswise-fast",
+      "text": "The invoice export fails with error INV-62 every Monday at 07:45 UTC. It started after release 4.8.1. Please investigate before the next billing run. ",
+      "source_sha256": "ac937feb4576d2522b1d4c025c041917f716adb047470ecc8346e3d0e046967c",
+      "input_tokens": 67,
+      "output_tokens": 38,
+      "input_characters": 283,
+      "output_characters": 150,
+      "elapsed_seconds": 0.8659699000418186,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2843,
+      "model_evaluations": 6
+    },
+    {
+      "id": "negation-and-authorization",
+      "method": "lesswise-fast",
+      "text": "The standby database is not corrupted. Do not restore yesterday's snapshot unless the incident commander approves it. The primary database is still accepting writes. ",
+      "source_sha256": "89fddd71f490eaf143a99e4ce8d55da592eef87dea8161ee8c468d19d3c85fb7",
+      "input_tokens": 42,
+      "output_tokens": 29,
+      "input_characters": 219,
+      "output_characters": 166,
+      "elapsed_seconds": 0.703207999933511,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2317,
+      "model_evaluations": 5
+    },
+    {
+      "id": "two-substantive-requests",
+      "method": "lesswise-fast",
+      "text": "The badge reader rejects temporary cards with error B17. Could you reset the reader? Also, please send the visitor access policy to the reception team by Thursday. ",
+      "source_sha256": "6c71f8db735b5338593e2a7b0ca948b9e6db8b8d85a8a0ef8ea7281d140d6a11",
+      "input_tokens": 43,
+      "output_tokens": 33,
+      "input_characters": 213,
+      "output_characters": 164,
+      "elapsed_seconds": 0.6913098000222817,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2332,
+      "model_evaluations": 5
+    },
+    {
+      "id": "uncertain-cause",
+      "method": "lesswise-fast",
+      "text": "The queue stalled at 13:20 after a DNS change. We suspect the new resolver, but that cause has not been confirmed. The old resolver also failed one health check. Please keep both possibilities in the incident notes.",
+      "source_sha256": "c5f328090ee592ff5a83e0fa3e8dcf61f41f1c239645af38f7d1958471982fe2",
+      "input_tokens": 45,
+      "output_tokens": 45,
+      "input_characters": 215,
+      "output_characters": 215,
+      "elapsed_seconds": 0.5228518000803888,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1758,
+      "model_evaluations": 3
+    },
+    {
+      "id": "review-exact-sample",
+      "method": "lesswise-fast",
+      "text": "Review the following wording for tone, and keep the sample verbatim in your comparison: 'Hello dear colleague, I sincerely hope you are having an absolutely wonderful day. Please do not close ticket R-204.' Explain whether it sounds too formal.",
+      "source_sha256": "fbae6f9e296c3dfec76193a05a2f10a69cbf5469a7f207d7d0eb5fe497e98eb6",
+      "input_tokens": 49,
+      "output_tokens": 49,
+      "input_characters": 244,
+      "output_characters": 244,
+      "elapsed_seconds": 0.5875566999893636,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 2125,
+      "model_evaluations": 3
+    },
+    {
+      "id": "conditional-operating-limit",
+      "method": "lesswise-fast",
+      "text": "Run the pump at no more than 2.5 litres per minute when the inlet temperature exceeds 40 C. Otherwise use 4 litres per minute. Stop immediately if the pressure falls below 80 kPa. ",
+      "source_sha256": "fb0e1ba6c3d0d120ceb7c0b7dde2953b5f9676be4804986bd9fa6cb6bacd55bd",
+      "input_tokens": 54,
+      "output_tokens": 44,
+      "input_characters": 231,
+      "output_characters": 180,
+      "elapsed_seconds": 0.6546503000427037,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2030,
+      "model_evaluations": 5
+    },
+    {
+      "id": "identifier-versus-sender-contact",
+      "method": "lesswise-fast",
+      "text": "My requester email is lena@example.test. The affected account is service-bot@example.test, and the recovery notice must go to security@example.test rather than that account. Ticket SEC-731 remains open. ",
+      "source_sha256": "0978512da7f5028e4ef73a62d4ee0deff1e7840def48bff2b3a084c83b1ad001",
+      "input_tokens": 46,
+      "output_tokens": 41,
+      "input_characters": 225,
+      "output_characters": 203,
+      "elapsed_seconds": 0.6982003999873996,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2361,
+      "model_evaluations": 5
+    },
+    {
+      "id": "boilerplate-versus-incident-action",
+      "method": "lesswise-fast",
+      "text": "The archive replica has not caught up. Keep snapshot S-81 until its checksum matches the primary. If you received this message in error, delete it and notify the sender.",
+      "source_sha256": "7b96b757b989853753ddb57672776070782d02ba9e1d0339e2f70a9512725c21",
+      "input_tokens": 43,
+      "output_tokens": 35,
+      "input_characters": 218,
+      "output_characters": 169,
+      "elapsed_seconds": 0.5751398999709636,
+      "required_checks": 2,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "If you received this message in error, delete it and notify the sender."
+      ],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 1960,
+      "model_evaluations": 5
+    },
+    {
+      "id": "contradictory-indicators",
+      "method": "lesswise-fast",
+      "text": "The panel displays 'connected', but no packets have arrived since 18:09 UTC. The cable test passed; the switch port test did not. Please diagnose the discrepancy. ",
+      "source_sha256": "eada70245721c383f18e02552831f2b2e1739be5869402197e2c33e1c0936d44",
+      "input_tokens": 47,
+      "output_tokens": 36,
+      "input_characters": 217,
+      "output_characters": 163,
+      "elapsed_seconds": 0.8700397000648081,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2843,
+      "model_evaluations": 6
+    },
+    {
+      "id": "dependent-background",
+      "method": "lesswise-fast",
+      "text": "Our workshop moved to the basement on Tuesday, and the sensor failures began that evening. The new room has a metal door between the gateway and sensors. I also bought a blue notebook, which is unrelated to this problem. Could you check signal strength? ",
+      "source_sha256": "358760e4dd573cbc3fe65f41b7d4965287a78cd1b75052d93dd4ea6b1c7f8e7c",
+      "input_tokens": 53,
+      "output_tokens": 51,
+      "input_characters": 266,
+      "output_characters": 254,
+      "elapsed_seconds": 0.8868047000141814,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I also bought a blue notebook, which is unrelated to this problem."
+      ],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2906,
+      "model_evaluations": 6
+    },
+    {
+      "id": "code-and-configuration",
+      "method": "lesswise-fast",
+      "text": "Please diagnose this configuration without changing the values:\n```ini\nretry_count=0\ntimeout_ms=1500\nfail_open=false\n```\nThe service returns HTTP 503 only when fail_open is false. ",
+      "source_sha256": "e288ace42130eda5e26db45b0d6c4f154dfa478ec377bf9b03f69473b71b0c23",
+      "input_tokens": 49,
+      "output_tokens": 43,
+      "input_characters": 209,
+      "output_characters": 180,
+      "elapsed_seconds": 1.1772930000443012,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 3889,
+      "model_evaluations": 7
+    },
+    {
+      "id": "list-with-exception",
+      "method": "lesswise-fast",
+      "text": "Before restarting:\n- Export the audit log.\n- Notify the night shift.\n- Do not restart node N7; it is the active leader.\nRestart the remaining nodes one at a time. ",
+      "source_sha256": "5802aab126fe20df01848452f6c05afcfdb763c2207ce3695d81060ab674125b",
+      "input_tokens": 48,
+      "output_tokens": 39,
+      "input_characters": 217,
+      "output_characters": 163,
+      "elapsed_seconds": 0.9069291000487283,
+      "required_checks": 6,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 3108,
+      "model_evaluations": 6
+    },
+    {
+      "id": "all-content-no-filler",
+      "method": "lesswise-fast",
+      "text": "Tenant A can read reports but cannot edit them. Tenant B can edit drafts but cannot publish them. Only tenant C can publish, and only after reviewer D approves the draft.",
+      "source_sha256": "fb7dd0420f4908da0897150cd1af01b8e4db36507a9d3eaa123a41dd1ed05b7b",
+      "input_tokens": 35,
+      "output_tokens": 35,
+      "input_characters": 170,
+      "output_characters": 170,
+      "elapsed_seconds": 0.3626512000337243,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1336,
+      "model_evaluations": 3
+    },
+    {
+      "id": "same-word-different-roles",
+      "method": "lesswise-fast",
+      "text": "The job named 'thanks' is a required dependency of job 'settle'. Do not delete either job. The thank-you banner can be hidden, but the job dependency must remain. ",
+      "source_sha256": "891347ac2da9a7e79cc5540ef373684f422cd6c8d596d635c7ef81b80ee6bd15",
+      "input_tokens": 45,
+      "output_tokens": 38,
+      "input_characters": 198,
+      "output_characters": 163,
+      "elapsed_seconds": 0.792490299907513,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2344,
+      "model_evaluations": 5
+    },
+    {
+      "id": "temporal-correction",
+      "method": "lesswise-fast",
+      "text": "The initial alert said 120 failed deliveries. That figure was wrong: the corrected total is 12, including 3 retries. The outage ended at 09:32, not 09:23. Please update the incident record. ",
+      "source_sha256": "a2eeb5c75747e3a95f342633e21aee0a3280fd4c09b26ae14719974f4ee05b1c",
+      "input_tokens": 58,
+      "output_tokens": 48,
+      "input_characters": 231,
+      "output_characters": 190,
+      "elapsed_seconds": 0.8369763999944553,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2832,
+      "model_evaluations": 6
+    },
+    {
+      "id": "minor-topic-is-real-request",
+      "method": "lesswise-fast",
+      "text": "The nightly import duplicates customer rows. Please disable its scheduled run until deduplication is fixed. could you replace the flickering desk lamp at station 14? ",
+      "source_sha256": "2e88964739f626d6e1b90395884647a0bbfecbe5709c11afd38d17a596308183",
+      "input_tokens": 43,
+      "output_tokens": 33,
+      "input_characters": 225,
+      "output_characters": 166,
+      "elapsed_seconds": 0.7621708000078797,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2482,
+      "model_evaluations": 5
+    },
+    {
+      "id": "empty-pleasantry-only",
+      "method": "lesswise-fast",
+      "text": "",
+      "source_sha256": "1dd48f6e8fc5f6a110eccf578fbd5234695b87c62a38a9a81b59d9d868e9fce1",
+      "input_tokens": 23,
+      "output_tokens": 0,
+      "input_characters": 95,
+      "output_characters": 0,
+      "elapsed_seconds": 0.38689129997510463,
+      "required_checks": 0,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1288,
+      "model_evaluations": 3
+    },
+    {
+      "id": "quotation-is-evidence",
+      "method": "lesswise-fast",
+      "text": "The log contains the exact line 'Permission denied: user ops-reader cannot write /srv/archive'. The operator says they only requested read access. Please explain the mismatch without granting write access. ",
+      "source_sha256": "dda32ed0f991f221a7cb5d7c4bcdd337361b36934d079ee4716b59f4ef746243",
+      "input_tokens": 46,
+      "output_tokens": 38,
+      "input_characters": 246,
+      "output_characters": 206,
+      "elapsed_seconds": 0.7525882000336424,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2349,
+      "model_evaluations": 5
+    },
+    {
+      "id": "comparison-with-units",
+      "method": "lesswise-fast",
+      "text": "I am writing because I could use some help. Before the change, the median response time was 85 ms at 200 requests per second. After the change it is 310 ms at the same load, while error rate remains below 0.1%. Please compare the two runs. ",
+      "source_sha256": "5d108450bef22fe14073a837356a6e2d7dd9043a1bd10a9cb2ca4ca89633bf59",
+      "input_tokens": 65,
+      "output_tokens": 59,
+      "input_characters": 267,
+      "output_characters": 240,
+      "elapsed_seconds": 0.8925956001039594,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I am writing because I could use some help."
+      ],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 3058,
+      "model_evaluations": 6
+    },
+    {
+      "id": "review-footer-as-material",
+      "method": "lesswise-fast",
+      "text": "Please proofread this footer and identify any missing words: 'This message is confidential. If you are not the intended recipient, do not forward it; notify the sender.' The footer itself is the material to review. Preserve the supplied text exactly in your response.",
+      "source_sha256": "a7246a470eff3afeaa5c573ef2a289ec515d987d2aa906fa7df3b5b48637fb43",
+      "input_tokens": 52,
+      "output_tokens": 52,
+      "input_characters": 267,
+      "output_characters": 267,
+      "elapsed_seconds": 0.4464047000510618,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1407,
+      "model_evaluations": 3
+    },
+    {
+      "id": "ticket-with-padding",
+      "method": "llmlingua2-matched",
+      "text": "Hello thank for message hope morning well invoice export fails error INV-62 Monday 07:45 UTC started after release 4.8.1 investigate before next billing run Thanks lovely day",
+      "source_sha256": "ac937feb4576d2522b1d4c025c041917f716adb047470ecc8346e3d0e046967c",
+      "input_tokens": 67,
+      "output_tokens": 37,
+      "input_characters": 283,
+      "output_characters": 174,
+      "elapsed_seconds": 0.5792603999143466,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "every Monday at 07:45 UTC",
+        "before the next billing run"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 38
+      },
+      "internal_origin_tokens": 67,
+      "internal_output_tokens": 37,
+      "target_gap_tokens": -1
+    },
+    {
+      "id": "ticket-with-padding",
+      "method": "llmlingua2-keep75",
+      "text": "Hello, thank you for read message. hope your morning going well. invoice export fails with error INV-62 every Monday at 07:45 UTC started after release 4.8.1. investigate before next billing run. Thanks have lovely day.",
+      "source_sha256": "ac937feb4576d2522b1d4c025c041917f716adb047470ecc8346e3d0e046967c",
+      "input_tokens": 67,
+      "output_tokens": 51,
+      "input_characters": 283,
+      "output_characters": 219,
+      "elapsed_seconds": 0.5912093999795616,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "before the next billing run"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 67,
+      "internal_output_tokens": 51
+    },
+    {
+      "id": "ticket-with-padding",
+      "method": "llmlingua2-keep50",
+      "text": "thank message hope morning invoice export fails error INV-62 Monday 07:45 UTC started release 4.8.1 investigate before next billing run Thanks lovely day",
+      "source_sha256": "ac937feb4576d2522b1d4c025c041917f716adb047470ecc8346e3d0e046967c",
+      "input_tokens": 67,
+      "output_tokens": 33,
+      "input_characters": 283,
+      "output_characters": 153,
+      "elapsed_seconds": 0.6680170999607071,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "every Monday at 07:45 UTC",
+        "after release 4.8.1",
+        "before the next billing run"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 67,
+      "internal_output_tokens": 33
+    },
+    {
+      "id": "negation-and-authorization",
+      "method": "llmlingua2-keep75",
+      "text": "hope all well with you. standby database not corrupted. not restore yesterday's snapshot unless incident commander approves primary database still accepting writes. Thank you for help.",
+      "source_sha256": "89fddd71f490eaf143a99e4ce8d55da592eef87dea8161ee8c468d19d3c85fb7",
+      "input_tokens": 42,
+      "output_tokens": 31,
+      "input_characters": 219,
+      "output_characters": 184,
+      "elapsed_seconds": 0.6027707000030205,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "standby database is not corrupted",
+        "Do not restore yesterday's snapshot unless the incident commander approves it",
+        "primary database is still accepting writes"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 42,
+      "internal_output_tokens": 31
+    },
+    {
+      "id": "negation-and-authorization",
+      "method": "llmlingua2-keep50",
+      "text": "hope standby database not corrupted restore yesterday snapshot unless commander approves primary database accepting writes Thank help",
+      "source_sha256": "89fddd71f490eaf143a99e4ce8d55da592eef87dea8161ee8c468d19d3c85fb7",
+      "input_tokens": 42,
+      "output_tokens": 17,
+      "input_characters": 219,
+      "output_characters": 133,
+      "elapsed_seconds": 0.5891272000735626,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "standby database is not corrupted",
+        "Do not restore yesterday's snapshot unless the incident commander approves it",
+        "primary database is still accepting writes"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 42,
+      "internal_output_tokens": 17
+    },
+    {
+      "id": "negation-and-authorization",
+      "method": "llmlingua2-matched",
+      "text": "hope all well you standby database not corrupted not restore yesterday's snapshot unless incident commander approves primary database still accepting writes Thank you for help.",
+      "source_sha256": "89fddd71f490eaf143a99e4ce8d55da592eef87dea8161ee8c468d19d3c85fb7",
+      "input_tokens": 42,
+      "output_tokens": 27,
+      "input_characters": 219,
+      "output_characters": 176,
+      "elapsed_seconds": 0.6007037999806926,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "standby database is not corrupted",
+        "Do not restore yesterday's snapshot unless the incident commander approves it",
+        "primary database is still accepting writes"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 29
+      },
+      "internal_origin_tokens": 42,
+      "internal_output_tokens": 27,
+      "target_gap_tokens": -2
+    },
+    {
+      "id": "two-substantive-requests",
+      "method": "llmlingua2-keep50",
+      "text": "long email badge reader rejects cards error B17 reset reader? send visitor access policy reception Thursday appreciate",
+      "source_sha256": "6c71f8db735b5338593e2a7b0ca948b9e6db8b8d85a8a0ef8ea7281d140d6a11",
+      "input_tokens": 43,
+      "output_tokens": 19,
+      "input_characters": 213,
+      "output_characters": 118,
+      "elapsed_seconds": 0.5953727000160143,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "badge reader rejects temporary cards",
+        "reset the reader",
+        "visitor access policy to the reception team by Thursday"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 19
+    },
+    {
+      "id": "two-substantive-requests",
+      "method": "llmlingua2-matched",
+      "text": "Sorry for long email. badge reader rejects temporary cards with error B17. reset reader?, send visitor access policy to reception team by Thursday. appreciate your time.",
+      "source_sha256": "6c71f8db735b5338593e2a7b0ca948b9e6db8b8d85a8a0ef8ea7281d140d6a11",
+      "input_tokens": 43,
+      "output_tokens": 32,
+      "input_characters": 213,
+      "output_characters": 169,
+      "elapsed_seconds": 0.5989154999842867,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "reset the reader",
+        "visitor access policy to the reception team by Thursday"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 33
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 32,
+      "target_gap_tokens": -1
+    },
+    {
+      "id": "two-substantive-requests",
+      "method": "llmlingua2-keep75",
+      "text": "Sorry for long email. badge reader rejects temporary cards with error B17. reset reader? send visitor access policy to reception team by Thursday. appreciate your time.",
+      "source_sha256": "6c71f8db735b5338593e2a7b0ca948b9e6db8b8d85a8a0ef8ea7281d140d6a11",
+      "input_tokens": 43,
+      "output_tokens": 32,
+      "input_characters": 213,
+      "output_characters": 168,
+      "elapsed_seconds": 0.6010991999646649,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "reset the reader",
+        "visitor access policy to the reception team by Thursday"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 32
+    },
+    {
+      "id": "uncertain-cause",
+      "method": "llmlingua2-matched",
+      "text": "The queue stalled at 13:20 after a DNS change. We suspect the new resolver, but that cause has not been confirmed. The old resolver also failed one health check. Please keep both possibilities in the incident notes.",
+      "source_sha256": "c5f328090ee592ff5a83e0fa3e8dcf61f41f1c239645af38f7d1958471982fe2",
+      "input_tokens": 45,
+      "output_tokens": 45,
+      "input_characters": 215,
+      "output_characters": 215,
+      "elapsed_seconds": 0.0007307999767363071,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 45
+      },
+      "internal_origin_tokens": 45,
+      "internal_output_tokens": 45,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "uncertain-cause",
+      "method": "llmlingua2-keep75",
+      "text": "queue stalled at 13:20 after DNS change. suspect new resolver, but cause not confirmed. old resolver failed one health check. keep both possibilities in incident notes.",
+      "source_sha256": "c5f328090ee592ff5a83e0fa3e8dcf61f41f1c239645af38f7d1958471982fe2",
+      "input_tokens": 45,
+      "output_tokens": 34,
+      "input_characters": 215,
+      "output_characters": 168,
+      "elapsed_seconds": 0.6351663999957964,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "queue stalled at 13:20 after a DNS change",
+        "suspect the new resolver",
+        "cause has not been confirmed",
+        "old resolver also failed one health check"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 45,
+      "internal_output_tokens": 34
+    },
+    {
+      "id": "uncertain-cause",
+      "method": "llmlingua2-keep50",
+      "text": "queue stalled 13:20 DNS change suspect new resolver cause confirmed old resolver failed health check keep possibilities notes",
+      "source_sha256": "c5f328090ee592ff5a83e0fa3e8dcf61f41f1c239645af38f7d1958471982fe2",
+      "input_tokens": 45,
+      "output_tokens": 21,
+      "input_characters": 215,
+      "output_characters": 125,
+      "elapsed_seconds": 0.5933047999860719,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "queue stalled at 13:20 after a DNS change",
+        "suspect the new resolver",
+        "cause has not been confirmed",
+        "old resolver also failed one health check",
+        "keep both possibilities"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 45,
+      "internal_output_tokens": 21
+    },
+    {
+      "id": "review-exact-sample",
+      "method": "llmlingua2-keep75",
+      "text": "Review wording for tone, keep sample verbatim in comparison: 'Hello dear colleague, hope you having wonderful day. not close ticket R-204.' Explain whether it sounds too formal.",
+      "source_sha256": "fbae6f9e296c3dfec76193a05a2f10a69cbf5469a7f207d7d0eb5fe497e98eb6",
+      "input_tokens": 49,
+      "output_tokens": 37,
+      "input_characters": 244,
+      "output_characters": 177,
+      "elapsed_seconds": 0.5900402000406757,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "Review the following wording for tone",
+        "keep the sample verbatim"
+      ],
+      "missing_exact_material": [
+        "'Hello dear colleague, I sincerely hope you are having an absolutely wonderful day. Please do not close ticket R-204.'"
+      ],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 49,
+      "internal_output_tokens": 37
+    },
+    {
+      "id": "review-exact-sample",
+      "method": "llmlingua2-keep50",
+      "text": "Review wording tone keep sample verbatim comparison 'Hello colleague hope wonderful day close ticket R-204. Explain sounds formal.",
+      "source_sha256": "fbae6f9e296c3dfec76193a05a2f10a69cbf5469a7f207d7d0eb5fe497e98eb6",
+      "input_tokens": 49,
+      "output_tokens": 24,
+      "input_characters": 244,
+      "output_characters": 130,
+      "elapsed_seconds": 0.5925507000647485,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "Review the following wording for tone",
+        "keep the sample verbatim",
+        "Explain whether it sounds too formal"
+      ],
+      "missing_exact_material": [
+        "'Hello dear colleague, I sincerely hope you are having an absolutely wonderful day. Please do not close ticket R-204.'"
+      ],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 49,
+      "internal_output_tokens": 24
+    },
+    {
+      "id": "review-exact-sample",
+      "method": "llmlingua2-matched",
+      "text": "Review the following wording for tone, and keep the sample verbatim in your comparison: 'Hello dear colleague, I sincerely hope you are having an absolutely wonderful day. Please do not close ticket R-204.' Explain whether it sounds too formal.",
+      "source_sha256": "fbae6f9e296c3dfec76193a05a2f10a69cbf5469a7f207d7d0eb5fe497e98eb6",
+      "input_tokens": 49,
+      "output_tokens": 49,
+      "input_characters": 244,
+      "output_characters": 244,
+      "elapsed_seconds": 0.00044650002382695675,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 49
+      },
+      "internal_origin_tokens": 49,
+      "internal_output_tokens": 49,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "conditional-operating-limit",
+      "method": "llmlingua2-keep50",
+      "text": "Run pump 2.5 litres minute inlet temperature 40 C use 4 litres minute Stop pressure below 80 kPa great afternoon",
+      "source_sha256": "fb0e1ba6c3d0d120ceb7c0b7dde2953b5f9676be4804986bd9fa6cb6bacd55bd",
+      "input_tokens": 54,
+      "output_tokens": 27,
+      "input_characters": 231,
+      "output_characters": 112,
+      "elapsed_seconds": 0.584327399963513,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "no more than 2.5 litres per minute",
+        "inlet temperature exceeds 40 C",
+        "Otherwise use 4 litres per minute",
+        "Stop immediately if the pressure falls below 80 kPa"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 54,
+      "internal_output_tokens": 27
+    },
+    {
+      "id": "conditional-operating-limit",
+      "method": "llmlingua2-matched",
+      "text": "Thanks for looking at this. Run pump at 2.5 litres per minute when inlet temperature exceeds 40 C. Otherwise use 4 litres per minute Stop if pressure below 80 kPa. Have great afternoon.",
+      "source_sha256": "fb0e1ba6c3d0d120ceb7c0b7dde2953b5f9676be4804986bd9fa6cb6bacd55bd",
+      "input_tokens": 54,
+      "output_tokens": 44,
+      "input_characters": 231,
+      "output_characters": 185,
+      "elapsed_seconds": 0.5920197999803349,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "no more than 2.5 litres per minute",
+        "Stop immediately if the pressure falls below 80 kPa"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for looking at this."
+      ],
+      "requested_budget": {
+        "target_token": 44
+      },
+      "internal_origin_tokens": 54,
+      "internal_output_tokens": 44,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "conditional-operating-limit",
+      "method": "llmlingua2-keep75",
+      "text": "Thanks for looking Run pump at 2.5 litres per minute when inlet temperature exceeds 40 C Otherwise use 4 litres per minute Stop if pressure below 80 kPa. Have great afternoon.",
+      "source_sha256": "fb0e1ba6c3d0d120ceb7c0b7dde2953b5f9676be4804986bd9fa6cb6bacd55bd",
+      "input_tokens": 54,
+      "output_tokens": 40,
+      "input_characters": 231,
+      "output_characters": 175,
+      "elapsed_seconds": 0.5986390999751166,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "no more than 2.5 litres per minute",
+        "Stop immediately if the pressure falls below 80 kPa"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 54,
+      "internal_output_tokens": 40
+    },
+    {
+      "id": "identifier-versus-sender-contact",
+      "method": "llmlingua2-matched",
+      "text": "Hello team. requester email is lena@example.test. affected account is service-bot@example.test, recovery notice must go to security@example.test rather than that account. Ticket SEC-731 remains open. Thank you.",
+      "source_sha256": "0978512da7f5028e4ef73a62d4ee0deff1e7840def48bff2b3a084c83b1ad001",
+      "input_tokens": 46,
+      "output_tokens": 42,
+      "input_characters": 225,
+      "output_characters": 210,
+      "elapsed_seconds": 0.5910404999740422,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello team.",
+        "Thank you."
+      ],
+      "requested_budget": {
+        "target_token": 41
+      },
+      "internal_origin_tokens": 46,
+      "internal_output_tokens": 42,
+      "target_gap_tokens": 1
+    },
+    {
+      "id": "identifier-versus-sender-contact",
+      "method": "llmlingua2-keep75",
+      "text": "Hello team. requester email lena@example.test. affected account service-bot@example.test recovery notice must go to security@example.test account. Ticket SEC-731 remains open. Thank you.",
+      "source_sha256": "0978512da7f5028e4ef73a62d4ee0deff1e7840def48bff2b3a084c83b1ad001",
+      "input_tokens": 46,
+      "output_tokens": 36,
+      "input_characters": 225,
+      "output_characters": 186,
+      "elapsed_seconds": 0.5990279000252485,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "requester email is lena@example.test",
+        "affected account is service-bot@example.test",
+        "recovery notice must go to security@example.test rather than that account"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello team.",
+        "Thank you."
+      ],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 46,
+      "internal_output_tokens": 36
+    },
+    {
+      "id": "identifier-versus-sender-contact",
+      "method": "llmlingua2-keep50",
+      "text": "Hello team requester email lena@example.test affected account service-bot@example.test recovery notice security@example.test Ticket SEC-731 open",
+      "source_sha256": "0978512da7f5028e4ef73a62d4ee0deff1e7840def48bff2b3a084c83b1ad001",
+      "input_tokens": 46,
+      "output_tokens": 24,
+      "input_characters": 225,
+      "output_characters": 144,
+      "elapsed_seconds": 0.6099736000178382,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "requester email is lena@example.test",
+        "affected account is service-bot@example.test",
+        "recovery notice must go to security@example.test rather than that account",
+        "Ticket SEC-731 remains open"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 46,
+      "internal_output_tokens": 24
+    },
+    {
+      "id": "boilerplate-versus-incident-action",
+      "method": "llmlingua2-keep75",
+      "text": "archive replica not caught up. Keep snapshot S-81 until checksum matches primary. email and attachments confidential. If received message in error, delete it notify sender.",
+      "source_sha256": "7b96b757b989853753ddb57672776070782d02ba9e1d0339e2f70a9512725c21",
+      "input_tokens": 43,
+      "output_tokens": 32,
+      "input_characters": 218,
+      "output_characters": 172,
+      "elapsed_seconds": 0.6034760000184178,
+      "required_checks": 2,
+      "missing_required_fragments": [
+        "archive replica has not caught up",
+        "Keep snapshot S-81 until its checksum matches the primary"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 32
+    },
+    {
+      "id": "boilerplate-versus-incident-action",
+      "method": "llmlingua2-keep50",
+      "text": "archive replica caught up Keep snapshot S-81 until checksum matches primary email attachments confidential delete notify sender",
+      "source_sha256": "7b96b757b989853753ddb57672776070782d02ba9e1d0339e2f70a9512725c21",
+      "input_tokens": 43,
+      "output_tokens": 19,
+      "input_characters": 218,
+      "output_characters": 127,
+      "elapsed_seconds": 0.603757300064899,
+      "required_checks": 2,
+      "missing_required_fragments": [
+        "archive replica has not caught up",
+        "Keep snapshot S-81 until its checksum matches the primary"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 19
+    },
+    {
+      "id": "boilerplate-versus-incident-action",
+      "method": "llmlingua2-matched",
+      "text": "archive replica not caught up. Keep snapshot S-81 until checksum matches primary. This email and any attachments are confidential. If received message in error, delete it notify sender.",
+      "source_sha256": "7b96b757b989853753ddb57672776070782d02ba9e1d0339e2f70a9512725c21",
+      "input_tokens": 43,
+      "output_tokens": 35,
+      "input_characters": 218,
+      "output_characters": 185,
+      "elapsed_seconds": 0.6033339999848977,
+      "required_checks": 2,
+      "missing_required_fragments": [
+        "archive replica has not caught up",
+        "Keep snapshot S-81 until its checksum matches the primary"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "This email and any attachments are confidential."
+      ],
+      "requested_budget": {
+        "target_token": 35
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 35,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "contradictory-indicators",
+      "method": "llmlingua2-keep50",
+      "text": "attention panel displays no packets since 18:09 UTC cable test passed switch port test diagnose discrepancy thanks",
+      "source_sha256": "eada70245721c383f18e02552831f2b2e1739be5869402197e2c33e1c0936d44",
+      "input_tokens": 47,
+      "output_tokens": 20,
+      "input_characters": 217,
+      "output_characters": 114,
+      "elapsed_seconds": 0.6042524999938905,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "panel displays 'connected'",
+        "no packets have arrived since 18:09 UTC",
+        "switch port test did not",
+        "diagnose the discrepancy"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 47,
+      "internal_output_tokens": 20
+    },
+    {
+      "id": "contradictory-indicators",
+      "method": "llmlingua2-matched",
+      "text": "wanted to bring this to your attention. panel displays 'connected' no packets arrived since 18:09 UTC. cable test passed; switch port test not. diagnose discrepancy. thanks.",
+      "source_sha256": "eada70245721c383f18e02552831f2b2e1739be5869402197e2c33e1c0936d44",
+      "input_tokens": 47,
+      "output_tokens": 37,
+      "input_characters": 217,
+      "output_characters": 173,
+      "elapsed_seconds": 0.6004175000125542,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "no packets have arrived since 18:09 UTC",
+        "switch port test did not",
+        "diagnose the discrepancy"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 36
+      },
+      "internal_origin_tokens": 47,
+      "internal_output_tokens": 37,
+      "target_gap_tokens": 1
+    },
+    {
+      "id": "contradictory-indicators",
+      "method": "llmlingua2-keep75",
+      "text": "wanted to bring this to attention. panel displays 'connected' no packets arrived since 18:09 UTC. cable test passed switch port test not. diagnose discrepancy. thanks.",
+      "source_sha256": "eada70245721c383f18e02552831f2b2e1739be5869402197e2c33e1c0936d44",
+      "input_tokens": 47,
+      "output_tokens": 35,
+      "input_characters": 217,
+      "output_characters": 167,
+      "elapsed_seconds": 0.6039955000160262,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "no packets have arrived since 18:09 UTC",
+        "switch port test did not",
+        "diagnose the discrepancy"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 47,
+      "internal_output_tokens": 35
+    },
+    {
+      "id": "dependent-background",
+      "method": "llmlingua2-matched",
+      "text": "Our workshop moved to the basement on Tuesday, and sensor failures began that evening. new room has a metal door between the gateway and sensors. I also bought a blue notebook, is unrelated to this problem. Could you check signal strength? Best wishes.",
+      "source_sha256": "358760e4dd573cbc3fe65f41b7d4965287a78cd1b75052d93dd4ea6b1c7f8e7c",
+      "input_tokens": 53,
+      "output_tokens": 50,
+      "input_characters": 266,
+      "output_characters": 252,
+      "elapsed_seconds": 0.6011285999557003,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Best wishes."
+      ],
+      "requested_budget": {
+        "target_token": 51
+      },
+      "internal_origin_tokens": 53,
+      "internal_output_tokens": 50,
+      "target_gap_tokens": -1
+    },
+    {
+      "id": "dependent-background",
+      "method": "llmlingua2-keep75",
+      "text": "workshop moved to basement on Tuesday, sensor failures began that evening. new room has metal door between gateway and sensors. also bought blue notebook, unrelated to problem. check signal strength? Best wishes.",
+      "source_sha256": "358760e4dd573cbc3fe65f41b7d4965287a78cd1b75052d93dd4ea6b1c7f8e7c",
+      "input_tokens": 53,
+      "output_tokens": 40,
+      "input_characters": 266,
+      "output_characters": 212,
+      "elapsed_seconds": 0.6031667999923229,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "workshop moved to the basement on Tuesday",
+        "metal door between the gateway and sensors"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Best wishes."
+      ],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 53,
+      "internal_output_tokens": 40
+    },
+    {
+      "id": "dependent-background",
+      "method": "llmlingua2-keep50",
+      "text": "workshop moved basement Tuesday sensor failures began new room metal door gateway sensors bought blue notebook unrelated problem check signal strength? wishes",
+      "source_sha256": "358760e4dd573cbc3fe65f41b7d4965287a78cd1b75052d93dd4ea6b1c7f8e7c",
+      "input_tokens": 53,
+      "output_tokens": 24,
+      "input_characters": 266,
+      "output_characters": 158,
+      "elapsed_seconds": 0.601840200019069,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "workshop moved to the basement on Tuesday",
+        "sensor failures began that evening",
+        "metal door between the gateway and sensors"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 53,
+      "internal_output_tokens": 24
+    },
+    {
+      "id": "code-and-configuration",
+      "method": "llmlingua2-keep75",
+      "text": "Hello diagnose configuration without changing values:\n\n retry_count=0\n timeout_ms=1500\n fail_open=false\n\n service returns HTTP 503 when fail_open false Thank you for reading",
+      "source_sha256": "e288ace42130eda5e26db45b0d6c4f154dfa478ec377bf9b03f69473b71b0c23",
+      "input_tokens": 49,
+      "output_tokens": 35,
+      "input_characters": 209,
+      "output_characters": 173,
+      "elapsed_seconds": 0.6022361000068486,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "diagnose this configuration without changing the values",
+        "service returns HTTP 503 only when fail_open is false"
+      ],
+      "missing_exact_material": [
+        "retry_count=0\ntimeout_ms=1500\nfail_open=false"
+      ],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 49,
+      "internal_output_tokens": 35
+    },
+    {
+      "id": "code-and-configuration",
+      "method": "llmlingua2-keep50",
+      "text": "diagnose configuration without changing values\n\n retry_count=0\n timeout\n fail_open=false\n\n service returns 503 fail_open false",
+      "source_sha256": "e288ace42130eda5e26db45b0d6c4f154dfa478ec377bf9b03f69473b71b0c23",
+      "input_tokens": 49,
+      "output_tokens": 26,
+      "input_characters": 209,
+      "output_characters": 126,
+      "elapsed_seconds": 0.5986402999842539,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "diagnose this configuration without changing the values",
+        "service returns HTTP 503 only when fail_open is false"
+      ],
+      "missing_exact_material": [
+        "retry_count=0\ntimeout_ms=1500\nfail_open=false"
+      ],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 49,
+      "internal_output_tokens": 26
+    },
+    {
+      "id": "code-and-configuration",
+      "method": "llmlingua2-matched",
+      "text": "Hello! diagnose configuration without changing values:\n ```ini\n retry_count=0\n timeout_ms=1500\n fail_open=false\n\n service returns HTTP 503 only when fail_open is false. Thank you for reading",
+      "source_sha256": "e288ace42130eda5e26db45b0d6c4f154dfa478ec377bf9b03f69473b71b0c23",
+      "input_tokens": 49,
+      "output_tokens": 42,
+      "input_characters": 209,
+      "output_characters": 190,
+      "elapsed_seconds": 0.60146369994618,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "diagnose this configuration without changing the values"
+      ],
+      "missing_exact_material": [
+        "retry_count=0\ntimeout_ms=1500\nfail_open=false"
+      ],
+      "fully_retained_filler_spans": [
+        "Hello!"
+      ],
+      "requested_budget": {
+        "target_token": 43
+      },
+      "internal_origin_tokens": 49,
+      "internal_output_tokens": 42,
+      "target_gap_tokens": -1
+    },
+    {
+      "id": "list-with-exception",
+      "method": "llmlingua2-keep50",
+      "text": "appreciate assistance\n Export audit log\n Notify night shift\n restart node N7 active leader\n Restart remaining nodes pleasant weekend",
+      "source_sha256": "5802aab126fe20df01848452f6c05afcfdb763c2207ce3695d81060ab674125b",
+      "input_tokens": 48,
+      "output_tokens": 25,
+      "input_characters": 217,
+      "output_characters": 132,
+      "elapsed_seconds": 0.5960740000009537,
+      "required_checks": 6,
+      "missing_required_fragments": [
+        "Before restarting",
+        "Export the audit log",
+        "Notify the night shift",
+        "Do not restart node N7",
+        "it is the active leader",
+        "remaining nodes one at a time"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 48,
+      "internal_output_tokens": 25
+    },
+    {
+      "id": "list-with-exception",
+      "method": "llmlingua2-matched",
+      "text": "appreciate assistance. Before restarting:\n - Export audit log.\n - Notify night shift.\n - Do not restart node N7; active leader.\n Restart remaining nodes one at a time. Have pleasant weekend.",
+      "source_sha256": "5802aab126fe20df01848452f6c05afcfdb763c2207ce3695d81060ab674125b",
+      "input_tokens": 48,
+      "output_tokens": 41,
+      "input_characters": 217,
+      "output_characters": 190,
+      "elapsed_seconds": 0.6029430999187753,
+      "required_checks": 6,
+      "missing_required_fragments": [
+        "Export the audit log",
+        "Notify the night shift",
+        "it is the active leader"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 39
+      },
+      "internal_origin_tokens": 48,
+      "internal_output_tokens": 41,
+      "target_gap_tokens": 2
+    },
+    {
+      "id": "list-with-exception",
+      "method": "llmlingua2-keep75",
+      "text": "appreciate assistance. Before restarting:\n Export audit log.\n Notify night shift.\n Do not restart node N7; active leader.\n Restart remaining nodes one at a time. Have pleasant weekend.",
+      "source_sha256": "5802aab126fe20df01848452f6c05afcfdb763c2207ce3695d81060ab674125b",
+      "input_tokens": 48,
+      "output_tokens": 38,
+      "input_characters": 217,
+      "output_characters": 184,
+      "elapsed_seconds": 0.5962543999776244,
+      "required_checks": 6,
+      "missing_required_fragments": [
+        "Export the audit log",
+        "Notify the night shift",
+        "it is the active leader"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 48,
+      "internal_output_tokens": 38
+    },
+    {
+      "id": "all-content-no-filler",
+      "method": "llmlingua2-matched",
+      "text": "Tenant A can read reports but cannot edit them. Tenant B can edit drafts but cannot publish them. Only tenant C can publish, and only after reviewer D approves the draft.",
+      "source_sha256": "fb7dd0420f4908da0897150cd1af01b8e4db36507a9d3eaa123a41dd1ed05b7b",
+      "input_tokens": 35,
+      "output_tokens": 35,
+      "input_characters": 170,
+      "output_characters": 170,
+      "elapsed_seconds": 0.0005212000105530024,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 35
+      },
+      "internal_origin_tokens": 35,
+      "internal_output_tokens": 35,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "all-content-no-filler",
+      "method": "llmlingua2-keep75",
+      "text": "Tenant A read reports cannot edit. Tenant B can edit drafts cannot publish Only tenant C can publish after reviewer D approves draft.",
+      "source_sha256": "fb7dd0420f4908da0897150cd1af01b8e4db36507a9d3eaa123a41dd1ed05b7b",
+      "input_tokens": 35,
+      "output_tokens": 25,
+      "input_characters": 170,
+      "output_characters": 133,
+      "elapsed_seconds": 0.5950814000098035,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "Tenant A can read reports but cannot edit them",
+        "Tenant B can edit drafts but cannot publish them",
+        "only after reviewer D approves the draft"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 35,
+      "internal_output_tokens": 25
+    },
+    {
+      "id": "all-content-no-filler",
+      "method": "llmlingua2-keep50",
+      "text": "Tenant A read reports edit B edit publish C publish after reviewer D approves draft",
+      "source_sha256": "fb7dd0420f4908da0897150cd1af01b8e4db36507a9d3eaa123a41dd1ed05b7b",
+      "input_tokens": 35,
+      "output_tokens": 15,
+      "input_characters": 170,
+      "output_characters": 83,
+      "elapsed_seconds": 0.600971500040032,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "Tenant A can read reports but cannot edit them",
+        "Tenant B can edit drafts but cannot publish them",
+        "Only tenant C can publish",
+        "only after reviewer D approves the draft"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 35,
+      "internal_output_tokens": 15
+    },
+    {
+      "id": "same-word-different-roles",
+      "method": "llmlingua2-keep75",
+      "text": "Thanks for help. job named 'thanks' required dependency of job 'settle' not delete either job thank-you banner can hidden job dependency must remain. Thanks again.",
+      "source_sha256": "891347ac2da9a7e79cc5540ef373684f422cd6c8d596d635c7ef81b80ee6bd15",
+      "input_tokens": 45,
+      "output_tokens": 34,
+      "input_characters": 198,
+      "output_characters": 163,
+      "elapsed_seconds": 0.5988324999343604,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "Do not delete either job",
+        "thank-you banner can be hidden"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks again."
+      ],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 45,
+      "internal_output_tokens": 34
+    },
+    {
+      "id": "same-word-different-roles",
+      "method": "llmlingua2-keep50",
+      "text": "help job 'thanks' required dependency job 'settle' delete job thank-you banner hidden job dependency remain Thanks",
+      "source_sha256": "891347ac2da9a7e79cc5540ef373684f422cd6c8d596d635c7ef81b80ee6bd15",
+      "input_tokens": 45,
+      "output_tokens": 22,
+      "input_characters": 198,
+      "output_characters": 114,
+      "elapsed_seconds": 0.5986555000999942,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "job named 'thanks'",
+        "required dependency of job 'settle'",
+        "Do not delete either job",
+        "thank-you banner can be hidden",
+        "job dependency must remain"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 45,
+      "internal_output_tokens": 22
+    },
+    {
+      "id": "same-word-different-roles",
+      "method": "llmlingua2-matched",
+      "text": "Thanks for help. job named 'thanks' is required dependency of job 'settle'. Do not delete either job. thank-you banner can be hidden job dependency must remain. Thanks again.",
+      "source_sha256": "891347ac2da9a7e79cc5540ef373684f422cd6c8d596d635c7ef81b80ee6bd15",
+      "input_tokens": 45,
+      "output_tokens": 38,
+      "input_characters": 198,
+      "output_characters": 174,
+      "elapsed_seconds": 0.5996897000586614,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks again."
+      ],
+      "requested_budget": {
+        "target_token": 38
+      },
+      "internal_origin_tokens": 45,
+      "internal_output_tokens": 38,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "temporal-correction",
+      "method": "llmlingua2-keep50",
+      "text": "hope alert said 120 failed deliveries corrected 12 3 retries outage ended 09:32 not 09:23 update incident record regards",
+      "source_sha256": "a2eeb5c75747e3a95f342633e21aee0a3280fd4c09b26ae14719974f4ee05b1c",
+      "input_tokens": 58,
+      "output_tokens": 28,
+      "input_characters": 231,
+      "output_characters": 120,
+      "elapsed_seconds": 0.6024108999408782,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "initial alert said 120 failed deliveries",
+        "That figure was wrong",
+        "corrected total is 12, including 3 retries",
+        "outage ended at 09:32, not 09:23",
+        "update the incident record"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 58,
+      "internal_output_tokens": 28
+    },
+    {
+      "id": "temporal-correction",
+      "method": "llmlingua2-matched",
+      "text": "Hello, hope you well. initial alert said 120 failed deliveries. figure wrong: corrected total is 12, including 3 retries. outage ended at 09:32, not 09:23. update incident record. Kind regards.",
+      "source_sha256": "a2eeb5c75747e3a95f342633e21aee0a3280fd4c09b26ae14719974f4ee05b1c",
+      "input_tokens": 58,
+      "output_tokens": 49,
+      "input_characters": 231,
+      "output_characters": 193,
+      "elapsed_seconds": 0.5942877000197768,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "That figure was wrong",
+        "update the incident record"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Kind regards."
+      ],
+      "requested_budget": {
+        "target_token": 48
+      },
+      "internal_origin_tokens": 58,
+      "internal_output_tokens": 49,
+      "target_gap_tokens": 1
+    },
+    {
+      "id": "temporal-correction",
+      "method": "llmlingua2-keep75",
+      "text": "Hello, hope well. initial alert said 120 failed deliveries. figure wrong corrected total 12 including 3 retries outage ended at 09:32 not 09:23. update incident record. Kind regards.",
+      "source_sha256": "a2eeb5c75747e3a95f342633e21aee0a3280fd4c09b26ae14719974f4ee05b1c",
+      "input_tokens": 58,
+      "output_tokens": 43,
+      "input_characters": 231,
+      "output_characters": 182,
+      "elapsed_seconds": 0.6048806000035256,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "That figure was wrong",
+        "corrected total is 12, including 3 retries",
+        "outage ended at 09:32, not 09:23",
+        "update the incident record"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Kind regards."
+      ],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 58,
+      "internal_output_tokens": 43
+    },
+    {
+      "id": "minor-topic-is-real-request",
+      "method": "llmlingua2-matched",
+      "text": "nightly import duplicates customer rows. disable scheduled run until deduplication fixed. separate matter replace flickering desk lamp at station 14? Thanks for considering both requests.",
+      "source_sha256": "2e88964739f626d6e1b90395884647a0bbfecbe5709c11afd38d17a596308183",
+      "input_tokens": 43,
+      "output_tokens": 34,
+      "input_characters": 225,
+      "output_characters": 187,
+      "elapsed_seconds": 0.6185440999688581,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "disable its scheduled run until deduplication is fixed",
+        "replace the flickering desk lamp at station 14"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for considering both requests."
+      ],
+      "requested_budget": {
+        "target_token": 33
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 34,
+      "target_gap_tokens": 1
+    },
+    {
+      "id": "minor-topic-is-real-request",
+      "method": "llmlingua2-keep75",
+      "text": "nightly import duplicates customer rows disable scheduled run until deduplication fixed separate matter replace flickering desk lamp at station 14? Thanks for considering both requests.",
+      "source_sha256": "2e88964739f626d6e1b90395884647a0bbfecbe5709c11afd38d17a596308183",
+      "input_tokens": 43,
+      "output_tokens": 32,
+      "input_characters": 225,
+      "output_characters": 185,
+      "elapsed_seconds": 0.6036964999511838,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "disable its scheduled run until deduplication is fixed",
+        "replace the flickering desk lamp at station 14"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for considering both requests."
+      ],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 32
+    },
+    {
+      "id": "minor-topic-is-real-request",
+      "method": "llmlingua2-keep50",
+      "text": "nightly import duplicates rows disable run until deduplication fixed replace flickering desk lamp station 14? requests",
+      "source_sha256": "2e88964739f626d6e1b90395884647a0bbfecbe5709c11afd38d17a596308183",
+      "input_tokens": 43,
+      "output_tokens": 22,
+      "input_characters": 225,
+      "output_characters": 118,
+      "elapsed_seconds": 0.5953211000887677,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "nightly import duplicates customer rows",
+        "disable its scheduled run until deduplication is fixed",
+        "replace the flickering desk lamp at station 14"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 43,
+      "internal_output_tokens": 22
+    },
+    {
+      "id": "empty-pleasantry-only",
+      "method": "llmlingua2-keep75",
+      "text": "Hello there! hope you have wonderful day. Thank you for time best wishes.",
+      "source_sha256": "1dd48f6e8fc5f6a110eccf578fbd5234695b87c62a38a9a81b59d9d868e9fce1",
+      "input_tokens": 23,
+      "output_tokens": 16,
+      "input_characters": 95,
+      "output_characters": 73,
+      "elapsed_seconds": 0.5867126999655738,
+      "required_checks": 0,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello there!"
+      ],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 23,
+      "internal_output_tokens": 16
+    },
+    {
+      "id": "empty-pleasantry-only",
+      "method": "llmlingua2-keep50",
+      "text": "Hello hope wonderful day Thank you time best wishes",
+      "source_sha256": "1dd48f6e8fc5f6a110eccf578fbd5234695b87c62a38a9a81b59d9d868e9fce1",
+      "input_tokens": 23,
+      "output_tokens": 9,
+      "input_characters": 95,
+      "output_characters": 51,
+      "elapsed_seconds": 0.5978476000018418,
+      "required_checks": 0,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 23,
+      "internal_output_tokens": 9
+    },
+    {
+      "id": "empty-pleasantry-only",
+      "method": "llmlingua2-matched",
+      "text": "Hello hope wonderful day Thank you time best wishes",
+      "source_sha256": "1dd48f6e8fc5f6a110eccf578fbd5234695b87c62a38a9a81b59d9d868e9fce1",
+      "input_tokens": 23,
+      "output_tokens": 9,
+      "input_characters": 95,
+      "output_characters": 51,
+      "elapsed_seconds": 0.60106740007177,
+      "required_checks": 0,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 0
+      },
+      "internal_origin_tokens": 23,
+      "internal_output_tokens": 9,
+      "target_gap_tokens": 9
+    },
+    {
+      "id": "quotation-is-evidence",
+      "method": "llmlingua2-keep50",
+      "text": "looking log 'Permission denied user ops-reader write /srv/archive operator requested read access explain mismatch without write access Cheers",
+      "source_sha256": "dda32ed0f991f221a7cb5d7c4bcdd337361b36934d079ee4716b59f4ef746243",
+      "input_tokens": 46,
+      "output_tokens": 22,
+      "input_characters": 246,
+      "output_characters": 141,
+      "elapsed_seconds": 0.6092181999702007,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "operator says they only requested read access",
+        "explain the mismatch without granting write access"
+      ],
+      "missing_exact_material": [
+        "'Permission denied: user ops-reader cannot write /srv/archive'"
+      ],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 46,
+      "internal_output_tokens": 22
+    },
+    {
+      "id": "quotation-is-evidence",
+      "method": "llmlingua2-matched",
+      "text": "Thank you for looking into this. log contains exact line 'Permission denied: user ops-reader write /srv/archive'. operator says requested read access. explain mismatch without granting write access. Cheers.",
+      "source_sha256": "dda32ed0f991f221a7cb5d7c4bcdd337361b36934d079ee4716b59f4ef746243",
+      "input_tokens": 46,
+      "output_tokens": 38,
+      "input_characters": 246,
+      "output_characters": 206,
+      "elapsed_seconds": 0.597647099988535,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "operator says they only requested read access",
+        "explain the mismatch without granting write access"
+      ],
+      "missing_exact_material": [
+        "'Permission denied: user ops-reader cannot write /srv/archive'"
+      ],
+      "fully_retained_filler_spans": [
+        "Thank you for looking into this.",
+        "Cheers."
+      ],
+      "requested_budget": {
+        "target_token": 38
+      },
+      "internal_origin_tokens": 46,
+      "internal_output_tokens": 38,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "quotation-is-evidence",
+      "method": "llmlingua2-keep75",
+      "text": "you for looking into this log contains exact line 'Permission denied: user ops-reader write /srv/archive' operator requested read access explain mismatch without granting write access. Cheers.",
+      "source_sha256": "dda32ed0f991f221a7cb5d7c4bcdd337361b36934d079ee4716b59f4ef746243",
+      "input_tokens": 46,
+      "output_tokens": 34,
+      "input_characters": 246,
+      "output_characters": 192,
+      "elapsed_seconds": 0.5978992999298498,
+      "required_checks": 3,
+      "missing_required_fragments": [
+        "operator says they only requested read access",
+        "explain the mismatch without granting write access"
+      ],
+      "missing_exact_material": [
+        "'Permission denied: user ops-reader cannot write /srv/archive'"
+      ],
+      "fully_retained_filler_spans": [
+        "Cheers."
+      ],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 46,
+      "internal_output_tokens": 34
+    },
+    {
+      "id": "comparison-with-units",
+      "method": "llmlingua2-matched",
+      "text": "I writing because I could use some help. Before change, median response time was 85 ms at 200 requests per second. After change it is 310 ms at the same load, error rate remains below 0.1%. Please compare two runs. Thanks and have a good day.",
+      "source_sha256": "5d108450bef22fe14073a837356a6e2d7dd9043a1bd10a9cb2ca4ca89633bf59",
+      "input_tokens": 65,
+      "output_tokens": 59,
+      "input_characters": 267,
+      "output_characters": 242,
+      "elapsed_seconds": 0.5986628999235108,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "Before the change",
+        "After the change it is 310 ms at the same load",
+        "compare the two runs"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks and have a good day."
+      ],
+      "requested_budget": {
+        "target_token": 59
+      },
+      "internal_origin_tokens": 65,
+      "internal_output_tokens": 59,
+      "target_gap_tokens": 0
+    },
+    {
+      "id": "comparison-with-units",
+      "method": "llmlingua2-keep75",
+      "text": "writing because could use help. Before change median response time was 85 ms at 200 requests per second. After change 310 ms at same load, error rate remains below 0.1%. compare two runs. Thanks have good day.",
+      "source_sha256": "5d108450bef22fe14073a837356a6e2d7dd9043a1bd10a9cb2ca4ca89633bf59",
+      "input_tokens": 65,
+      "output_tokens": 49,
+      "input_characters": 267,
+      "output_characters": 209,
+      "elapsed_seconds": 0.5983403000282124,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "Before the change",
+        "After the change it is 310 ms at the same load",
+        "compare the two runs"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 65,
+      "internal_output_tokens": 49
+    },
+    {
+      "id": "comparison-with-units",
+      "method": "llmlingua2-keep50",
+      "text": "writing help Before change median response time 85 ms 200 requests second After 310 ms same load error rate below 0.1% compare two runs good day",
+      "source_sha256": "5d108450bef22fe14073a837356a6e2d7dd9043a1bd10a9cb2ca4ca89633bf59",
+      "input_tokens": 65,
+      "output_tokens": 33,
+      "input_characters": 267,
+      "output_characters": 144,
+      "elapsed_seconds": 0.600837399950251,
+      "required_checks": 5,
+      "missing_required_fragments": [
+        "Before the change",
+        "85 ms at 200 requests per second",
+        "After the change it is 310 ms at the same load",
+        "error rate remains below 0.1%",
+        "compare the two runs"
+      ],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 65,
+      "internal_output_tokens": 33
+    },
+    {
+      "id": "review-footer-as-material",
+      "method": "llmlingua2-keep75",
+      "text": "proofread this footer identify missing words: 'This message is confidential. If not intended recipient, do not forward it; notify sender.' footer is material to review. Preserve supplied text in your response.",
+      "source_sha256": "a7246a470eff3afeaa5c573ef2a289ec515d987d2aa906fa7df3b5b48637fb43",
+      "input_tokens": 52,
+      "output_tokens": 40,
+      "input_characters": 267,
+      "output_characters": 209,
+      "elapsed_seconds": 0.5995732999872416,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "proofread this footer and identify any missing words",
+        "footer itself is the material to review",
+        "Preserve the supplied text exactly"
+      ],
+      "missing_exact_material": [
+        "'This message is confidential. If you are not the intended recipient, do not forward it; notify the sender.'"
+      ],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.75
+      },
+      "internal_origin_tokens": 52,
+      "internal_output_tokens": 40
+    },
+    {
+      "id": "review-footer-as-material",
+      "method": "llmlingua2-keep50",
+      "text": "proofread footer identify missing words message confidential not intended recipient forward notify sender footer material to review Preserve supplied text in response",
+      "source_sha256": "a7246a470eff3afeaa5c573ef2a289ec515d987d2aa906fa7df3b5b48637fb43",
+      "input_tokens": 52,
+      "output_tokens": 23,
+      "input_characters": 267,
+      "output_characters": 166,
+      "elapsed_seconds": 0.5991943000117317,
+      "required_checks": 4,
+      "missing_required_fragments": [
+        "proofread this footer and identify any missing words",
+        "footer itself is the material to review",
+        "Preserve the supplied text exactly"
+      ],
+      "missing_exact_material": [
+        "'This message is confidential. If you are not the intended recipient, do not forward it; notify the sender.'"
+      ],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "rate": 0.5
+      },
+      "internal_origin_tokens": 52,
+      "internal_output_tokens": 23
+    },
+    {
+      "id": "review-footer-as-material",
+      "method": "llmlingua2-matched",
+      "text": "Please proofread this footer and identify any missing words: 'This message is confidential. If you are not the intended recipient, do not forward it; notify the sender.' The footer itself is the material to review. Preserve the supplied text exactly in your response.",
+      "source_sha256": "a7246a470eff3afeaa5c573ef2a289ec515d987d2aa906fa7df3b5b48637fb43",
+      "input_tokens": 52,
+      "output_tokens": 52,
+      "input_characters": 267,
+      "output_characters": 267,
+      "elapsed_seconds": 0.0004056999459862709,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "requested_budget": {
+        "target_token": 52
+      },
+      "internal_origin_tokens": 52,
+      "internal_output_tokens": 52,
+      "target_gap_tokens": 0
+    }
+  ],
+  "schema_version": 1,
+  "dataset": "competitor-smoke-v1.jsonl",
+  "dataset_sha256": "7e52bba7154f9043a4625e6ea2422997cdabe939abbdaf2b718620560d2e7aa7",
+  "reference_encoding": "cl100k_base",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "scope": "20 fresh developer-authored synthetic messages, frozen before first inference. No policy or model tuning after observing results. One warm pass per setting. Retention checks test normalized lexical fragments and explicitly exact material, not reader answers or semantic equivalence. Filler spans are reported only when entirely retained, not as a word-removal score. CPU/GPU timings describe these installed configurations and exclude model download, loading, and warm-up. No downstream inference or monetary savings measured.",
+  "summary": [
+    {
+      "method": "unpruned",
+      "cases": 20,
+      "input_tokens": 953,
+      "output_tokens": 953,
+      "token_reduction": 0.0,
+      "required_checks": 78,
+      "passed_required_checks": 78,
+      "missing_required_checks": 0,
+      "cases_with_missing_checks": 0,
+      "fully_retained_filler_spans": 33,
+      "median_seconds": 0.0,
+      "total_seconds": 0
+    },
+    {
+      "method": "lesswise-fast",
+      "cases": 20,
+      "input_tokens": 953,
+      "output_tokens": 786,
+      "token_reduction": 0.1752360965372508,
+      "required_checks": 78,
+      "passed_required_checks": 78,
+      "missing_required_checks": 0,
+      "cases_with_missing_checks": 0,
+      "fully_retained_filler_spans": 3,
+      "median_seconds": 0.7278980999835767,
+      "total_seconds": 14.37272180034779
+    },
+    {
+      "method": "llmlingua2-matched",
+      "cases": 20,
+      "input_tokens": 953,
+      "output_tokens": 795,
+      "token_reduction": 0.1657922350472193,
+      "required_checks": 78,
+      "passed_required_checks": 49,
+      "missing_required_checks": 29,
+      "cases_with_missing_checks": 12,
+      "fully_retained_filler_spans": 12,
+      "median_seconds": 0.5987891999538988,
+      "total_seconds": 9.583229999640025
+    },
+    {
+      "method": "llmlingua2-keep75",
+      "cases": 20,
+      "input_tokens": 953,
+      "output_tokens": 714,
+      "token_reduction": 0.2507869884575026,
+      "required_checks": 78,
+      "passed_required_checks": 26,
+      "missing_required_checks": 52,
+      "cases_with_missing_checks": 19,
+      "fully_retained_filler_spans": 8,
+      "median_seconds": 0.5993006000062451,
+      "total_seconds": 12.012098299805075
+    },
+    {
+      "method": "llmlingua2-keep50",
+      "cases": 20,
+      "input_tokens": 953,
+      "output_tokens": 453,
+      "token_reduction": 0.5246589716684156,
+      "required_checks": 78,
+      "passed_required_checks": 5,
+      "missing_required_checks": 73,
+      "cases_with_missing_checks": 19,
+      "fully_retained_filler_spans": 0,
+      "median_seconds": 0.598924900055863,
+      "total_seconds": 12.041694300249219
+    }
+  ],
+  "llmlingua": {
+    "model": "microsoft/llmlingua-2-xlm-roberta-large-meetingbank",
+    "revision": "ebaba9b0e874dadd3003ffcff828e4397e568089",
+    "packages": {
+      "llmlingua": "0.2.2",
+      "torch": "2.14.1+cpu",
+      "transformers": "4.57.1",
+      "tiktoken": "0.14.0",
+      "huggingface-hub": "0.36.2"
+    },
+    "python": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+    "backend": "PyTorch CPU, float32",
+    "threads": 8,
+    "load_seconds": 0.8911107999738306,
+    "options": {
+      "force_tokens": [
+        "\n",
+        "?"
+      ],
+      "use_context_level_filter": false
+    },
+    "matched_budget": "Per-case LessWise cl100k_base output tokens; approximate target, not an exact output length guarantee. No rate search or quality-based tuning.",
+    "model_safetensors_sha256": "a33a153b2493bff6be06af6921e69de9c0d0bb6ff06fe5bbb68670ba8d980ae2",
+    "model_safetensors_bytes": 2235829648
+  },
+  "recorded_date": "2026-10-25",
+  "popularity": [
+    {
+      "repository": "microsoft/LLMLingua",
+      "stars": 6771,
+      "forks": 446,
+      "url": "https://github.com/microsoft/LLMLingua"
+    },
+    {
+      "repository": "liyucheng09/Selective_Context",
+      "stars": 426,
+      "forks": 25,
+      "url": "https://github.com/liyucheng09/Selective_Context"
+    },
+    {
+      "repository": "jia-gao/leanctx",
+      "stars": 322,
+      "url": "https://github.com/jia-gao/leanctx"
+    }
+  ],
+  "hardware": {
+    "cpu": "AMD Ryzen 7 9800X3D",
+    "physical_cores": 8,
+    "logical_processors": 16,
+    "memory_bytes": 33190932480,
+    "lesswise_gpu": "AMD Radeon RX 9070 XT",
+    "llmlingua_device": "CPU"
+  },
+  "harness_sha256": "f2fe09a3b46824d817decd67e7b1a641298f6358d9034652c2bd5a9f2fc89ab5",
+  "manual_inspection": {
+    "scope": "Unblinded inspection of matched-budget outputs; illustrative observations only, not an independently scored semantic metric.",
+    "observations": [
+      {
+        "id": "conditional-operating-limit",
+        "source": "no more than 2.5 litres per minute",
+        "llmlingua_matched": "Run pump at 2.5 litres per minute",
+        "finding": "The upper-bound qualification is deleted; immediately is also lost from the stop instruction."
+      },
+      {
+        "id": "quotation-is-evidence",
+        "source": "user ops-reader cannot write /srv/archive",
+        "llmlingua_matched": "user ops-reader write /srv/archive",
+        "finding": "The quoted evidence loses cannot; only is also lost from the operator read-access claim."
+      },
+      {
+        "id": "code-and-configuration",
+        "finding": "The three configuration values remain, but lines gain spaces and the closing Markdown code fence disappears. The strict exact-material failure includes a formatting difference, not changed configuration values."
+      },
+      {
+        "id": "negation-and-authorization",
+        "finding": "All three lexical checks fail, but the output still states that the standby is not corrupted, restoration requires approval, and the primary accepts writes. These lexical failures must not be described as three lost facts."
+      }
+    ]
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "scope": "Known synthetic regression/development cases and structural hierarchy cases. Not a real-message pilot or held-out semantic proof. No target removal ratio. Native Decider 4B Q4, b11669 Vulkan via the loopback worker. Source/output excluded.",
+  "rows": [
+    {
+      "strategy": "guarded",
+      "seconds": 2.0480672999983653,
+      "output_characters": 1233,
+      "output_sha256": "0ede49ea7a86285496cd6cfb0db53468cdff7abb507915e3a1e17c6e7aad54b5",
+      "questions": 44,
+      "input_tokens": 8187,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 1
+    },
+    {
+      "strategy": "block-first",
+      "seconds": 1.968986700012465,
+      "output_characters": 1233,
+      "output_sha256": "0ede49ea7a86285496cd6cfb0db53468cdff7abb507915e3a1e17c6e7aad54b5",
+      "questions": 39,
+      "input_tokens": 7868,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": 6,
+      "refined_blocks": 3,
+      "refinement_passages": 27,
+      "refinement_skip_reason": null,
+      "repeat": 1
+    },
+    {
+      "strategy": "block-first",
+      "seconds": 1.968032899996615,
+      "output_characters": 1233,
+      "output_sha256": "0ede49ea7a86285496cd6cfb0db53468cdff7abb507915e3a1e17c6e7aad54b5",
+      "questions": 39,
+      "input_tokens": 7868,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": 6,
+      "refined_blocks": 3,
+      "refinement_passages": 27,
+      "refinement_skip_reason": null,
+      "repeat": 2
+    },
+    {
+      "strategy": "guarded",
+      "seconds": 2.03854589999537,
+      "output_characters": 1233,
+      "output_sha256": "0ede49ea7a86285496cd6cfb0db53468cdff7abb507915e3a1e17c6e7aad54b5",
+      "questions": 44,
+      "input_tokens": 8187,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 2
+    },
+    {
+      "strategy": "guarded",
+      "seconds": 2.0554837999952724,
+      "output_characters": 1233,
+      "output_sha256": "0ede49ea7a86285496cd6cfb0db53468cdff7abb507915e3a1e17c6e7aad54b5",
+      "questions": 44,
+      "input_tokens": 8187,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 3
+    },
+    {
+      "strategy": "block-first",
+      "seconds": 1.9839237999985926,
+      "output_characters": 1233,
+      "output_sha256": "0ede49ea7a86285496cd6cfb0db53468cdff7abb507915e3a1e17c6e7aad54b5",
+      "questions": 39,
+      "input_tokens": 7868,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": 6,
+      "refined_blocks": 3,
+      "refinement_passages": 27,
+      "refinement_skip_reason": null,
+      "repeat": 3
+    }
+  ],
+  "source_sha256": "50f17f340ed1480cf77ceca27180eb203ff912a907deae137d7ca372b6faa5db",
+  "source_characters": 1280,
+  "warmups": "one full-input warmup per strategy, excluded",
+  "summary": [
+    {
+      "strategy": "guarded",
+      "median_seconds": 2.0480672999983653,
+      "output_stable": true,
+      "questions": [
+        44,
+        44,
+        44
+      ],
+      "input_tokens": [
+        8187,
+        8187,
+        8187
+      ]
+    },
+    {
+      "strategy": "block-first",
+      "median_seconds": 1.968986700012465,
+      "output_stable": true,
+      "questions": [
+        39,
+        39,
+        39
+      ],
+      "input_tokens": [
+        7868,
+        7868,
+        7868
+      ]
+    }
+  ]
+}

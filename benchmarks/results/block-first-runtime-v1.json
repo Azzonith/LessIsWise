@@ -1,0 +1,190 @@
+{
+  "scope": "Known synthetic regression/development cases and structural hierarchy cases. Not a real-message pilot or held-out semantic proof. No target removal ratio. Native Decider 4B Q4, b11669 Vulkan via the loopback worker. Source/output excluded.",
+  "rows": [
+    {
+      "strategy": "guarded",
+      "seconds": 4.042667800007621,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5",
+      "questions": 82,
+      "input_tokens": 15358,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 1
+    },
+    {
+      "strategy": "keep-veto",
+      "seconds": 3.3328637999948114,
+      "output_characters": 1779,
+      "output_sha256": "d2e767f5ced78902ff75721f7233f685e73b9ae6b9b4b35787278a8783825d0f",
+      "questions": 57,
+      "input_tokens": 13567,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 1
+    },
+    {
+      "strategy": "block-first",
+      "seconds": 3.8463552000030177,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5",
+      "questions": 73,
+      "input_tokens": 14773,
+      "requests": 4,
+      "source_map_valid": true,
+      "blocks": 18,
+      "refined_blocks": 2,
+      "refinement_passages": 12,
+      "refinement_skip_reason": null,
+      "repeat": 1
+    },
+    {
+      "strategy": "block-first",
+      "seconds": 3.8021873000107007,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5",
+      "questions": 73,
+      "input_tokens": 14773,
+      "requests": 4,
+      "source_map_valid": true,
+      "blocks": 18,
+      "refined_blocks": 2,
+      "refinement_passages": 12,
+      "refinement_skip_reason": null,
+      "repeat": 2
+    },
+    {
+      "strategy": "keep-veto",
+      "seconds": 3.3540127000014763,
+      "output_characters": 1779,
+      "output_sha256": "d2e767f5ced78902ff75721f7233f685e73b9ae6b9b4b35787278a8783825d0f",
+      "questions": 57,
+      "input_tokens": 13567,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 2
+    },
+    {
+      "strategy": "guarded",
+      "seconds": 4.043938799994066,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5",
+      "questions": 82,
+      "input_tokens": 15358,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 2
+    },
+    {
+      "strategy": "guarded",
+      "seconds": 4.040167900006054,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5",
+      "questions": 82,
+      "input_tokens": 15358,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 3
+    },
+    {
+      "strategy": "keep-veto",
+      "seconds": 3.368477399999392,
+      "output_characters": 1779,
+      "output_sha256": "d2e767f5ced78902ff75721f7233f685e73b9ae6b9b4b35787278a8783825d0f",
+      "questions": 57,
+      "input_tokens": 13567,
+      "requests": 3,
+      "source_map_valid": true,
+      "blocks": null,
+      "refined_blocks": null,
+      "refinement_passages": null,
+      "refinement_skip_reason": null,
+      "repeat": 3
+    },
+    {
+      "strategy": "block-first",
+      "seconds": 3.8169459000055213,
+      "output_characters": 1538,
+      "output_sha256": "199edaceacc0b91ab713b23368912b48be74aa45e0ddd5885b06276df42efad5",
+      "questions": 73,
+      "input_tokens": 14773,
+      "requests": 4,
+      "source_map_valid": true,
+      "blocks": 18,
+      "refined_blocks": 2,
+      "refinement_passages": 12,
+      "refinement_skip_reason": null,
+      "repeat": 3
+    }
+  ],
+  "source_sha256": "ecd4c606c660ba17df7a3d9d5fab1b3c27c23ecd11776df4ec6012f9114dd894",
+  "source_characters": 2761,
+  "warmups": "one full-input warmup per strategy, excluded",
+  "summary": [
+    {
+      "strategy": "guarded",
+      "median_seconds": 4.042667800007621,
+      "output_stable": true,
+      "questions": [
+        82,
+        82,
+        82
+      ],
+      "input_tokens": [
+        15358,
+        15358,
+        15358
+      ]
+    },
+    {
+      "strategy": "keep-veto",
+      "median_seconds": 3.3540127000014763,
+      "output_stable": true,
+      "questions": [
+        57,
+        57,
+        57
+      ],
+      "input_tokens": [
+        13567,
+        13567,
+        13567
+      ]
+    },
+    {
+      "strategy": "block-first",
+      "median_seconds": 3.8169459000055213,
+      "output_stable": true,
+      "questions": [
+        73,
+        73,
+        73
+      ],
+      "input_tokens": [
+        14773,
+        14773,
+        14773
+      ]
+    }
+  ]
+}

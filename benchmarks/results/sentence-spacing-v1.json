@@ -1,0 +1,80 @@
+{
+  "scope": "Whitespace-only replay of a user-supplied example and frozen synthetic QA contexts. User source/output and personal fields omitted. No new semantic-quality estimate.",
+  "renderer": "source-passage-whitespace-v1",
+  "source_sha256": "80d1fec4e38ba6939b77f6f4f9c657545ac3f442093ab64ca56cd82ee2df7360",
+  "source_characters": 2647,
+  "rows": [
+    {
+      "mode": "default",
+      "before": {
+        "characters": 1432,
+        "trailing_horizontal_space_runs": 1,
+        "oversized_newline_runs": 2,
+        "trailing_whitespace_characters": 3
+      },
+      "after": {
+        "characters": 1427,
+        "trailing_horizontal_space_runs": 0,
+        "oversized_newline_runs": 0,
+        "trailing_whitespace_characters": 1
+      },
+      "same_model_decisions": true,
+      "same_nonwhitespace": true,
+      "before_output_sha256": "d51cae9238f5d91cca25ac783b29dadeb3dd4a5b6557de7f91256ce721c19a4d",
+      "after_output_sha256": "cf6cab0f57eedc5ac1ed5423cbffe6db71fd96304d1b65a07278d2673345248d",
+      "source_map_valid": true
+    },
+    {
+      "mode": "contacts",
+      "before": {
+        "characters": 1150,
+        "trailing_horizontal_space_runs": 1,
+        "oversized_newline_runs": 2,
+        "trailing_whitespace_characters": 3
+      },
+      "after": {
+        "characters": 1145,
+        "trailing_horizontal_space_runs": 0,
+        "oversized_newline_runs": 0,
+        "trailing_whitespace_characters": 1
+      },
+      "same_model_decisions": true,
+      "same_nonwhitespace": true,
+      "before_output_sha256": "2e447e6d941a530c415b830e44008de6cfc563d57ce199f77aa9a8228cea3b09",
+      "after_output_sha256": "d0f78a82dc27c985f933dd003a76ac6ee43567b9a2fc634d0dd595141259f2cb",
+      "source_map_valid": true
+    }
+  ],
+  "frozen_qa_replay": {
+    "documents": 20,
+    "required_fragments_retained": 80,
+    "unchanged_nonwhitespace": true,
+    "source_maps_valid": true
+  },
+  "word_mode_live": {
+    "characters": 1110,
+    "trailing_horizontal_space_runs": 0,
+    "oversized_newline_runs": 0,
+    "trailing_whitespace_characters": 1
+  },
+  "live_ui": [
+    {
+      "mode": "default",
+      "characters": 1427,
+      "source_renderer": "source-passage-whitespace-v1",
+      "no_excess_blank_lines": true,
+      "no_trailing_horizontal_spaces": true,
+      "same_nonwhitespace_as_before": true,
+      "output_sha256": "cf6cab0f57eedc5ac1ed5423cbffe6db71fd96304d1b65a07278d2673345248d"
+    },
+    {
+      "mode": "contacts",
+      "characters": 1145,
+      "source_renderer": "source-passage-whitespace-v1",
+      "no_excess_blank_lines": true,
+      "no_trailing_horizontal_spaces": true,
+      "same_nonwhitespace_as_before": true,
+      "output_sha256": "d0f78a82dc27c985f933dd003a76ac6ee43567b9a2fc634d0dd595141259f2cb"
+    }
+  ]
+}

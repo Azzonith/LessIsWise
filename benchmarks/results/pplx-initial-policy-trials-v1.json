@@ -1,0 +1,208 @@
+{
+  "source_sha256": "ecd4c606c660ba17df7a3d9d5fab1b3c27c23ecd11776df4ec6012f9114dd894",
+  "rows": [
+    {
+      "variant": "guarded",
+      "output_sha256": "278c5f24f49a90786060ecb7b5745b15c34ddaf5b5d3438fadbe4897c4cf3d2a",
+      "output_characters": 1650,
+      "seconds": 9.486421399997198,
+      "slots": 80,
+      "input_tokens": 15450,
+      "requests": 3,
+      "calls": [
+        {
+          "seconds": 4.821816700001364,
+          "encoding_seconds": 0.008581000001868233,
+          "input_tokens": 8345,
+          "decision_slots": 45,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 2.966325899993535,
+          "encoding_seconds": 0.0077415999985532835,
+          "input_tokens": 5825,
+          "decision_slots": 34,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.32544629999028984,
+          "encoding_seconds": 0.001255499999388121,
+          "input_tokens": 1280,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ],
+      "missing_labels": [
+        "office relocation",
+        "keyboard fault"
+      ],
+      "unremoved_targets": [
+        "communication preamble"
+      ],
+      "status": "pruned",
+      "source_map_valid": true,
+      "character_reduction": 0.40239043824701193
+    },
+    {
+      "variant": "keep-veto",
+      "output_sha256": "9f7f3d30c0fd9d8b982f92ac486eddc79492a6096665c29c1ceea6f2481b5647",
+      "output_characters": 1396,
+      "seconds": 10.093749799998477,
+      "slots": 68,
+      "input_tokens": 15482,
+      "requests": 3,
+      "calls": [
+        {
+          "seconds": 7.25762869999744,
+          "encoding_seconds": 0.009512999997241423,
+          "input_tokens": 9685,
+          "decision_slots": 43,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 1.8789646000077482,
+          "encoding_seconds": 0.004209600010653958,
+          "input_tokens": 4609,
+          "decision_slots": 24,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.3266029999940656,
+          "encoding_seconds": 0.0011849000002257526,
+          "input_tokens": 1188,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ],
+      "missing_labels": [
+        "office relocation",
+        "VBR version",
+        "server IP",
+        "keyboard fault"
+      ],
+      "unremoved_targets": [
+        "communication preamble",
+        "thanks"
+      ],
+      "status": "pruned",
+      "source_map_valid": true,
+      "character_reduction": 0.49438609199565375
+    },
+    {
+      "variant": "binary",
+      "output_sha256": "7e6a2abad04d6c74e79a6edd514e1d821898703f45fb12d645e4233b844cd16f",
+      "output_characters": 1599,
+      "seconds": 5.286801599999308,
+      "slots": 46,
+      "input_tokens": 9251,
+      "requests": 2,
+      "calls": [
+        {
+          "seconds": 4.687575899995863,
+          "encoding_seconds": 0.006802700008847751,
+          "input_tokens": 7993,
+          "decision_slots": 45,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.33107380000001285,
+          "encoding_seconds": 0.0016974000027403235,
+          "input_tokens": 1258,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ],
+      "missing_labels": [
+        "office relocation",
+        "retained personal email policy"
+      ],
+      "unremoved_targets": [
+        "communication preamble",
+        "thanks"
+      ],
+      "status": "trial",
+      "source_map_valid": true,
+      "character_reduction": 0.420862006519377
+    }
+  ],
+  "scope": "Initial PPLX Q8 joint-policy trials on the known supplied Markdown. Only a short-model warmup, not full-input repeated timing. Diagnostic label misses are not semantic accuracy. Private source/output omitted.",
+  "rejected_shared_policy_trials": [
+    {
+      "summary": {
+        "output_sha256": "83bf19fbc29c680bc564f0f6c250804ceccda23af875a26b4518dafd19c87730",
+        "output_characters": 146,
+        "seconds": 1.1562883000005968,
+        "slots": 11,
+        "input_tokens": 1140,
+        "requests": 2
+      },
+      "calls": [
+        {
+          "seconds": 1.026014999995823,
+          "encoding_seconds": 0.0011689999955706298,
+          "input_tokens": 820,
+          "decision_slots": 10,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.11010900000110269,
+          "encoding_seconds": 0.00037200000951997936,
+          "input_tokens": 320,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ],
+      "case": "dense",
+      "prompt_version": "pplx-shared-policy-keep-v1",
+      "missing_required": [
+        "Please inspect the repository."
+      ],
+      "accepted": false
+    },
+    {
+      "summary": {
+        "output_sha256": "a8c08a4482ff63b993c9b9e58f7c52072752cf01e6dd56e39bed4c915863d8d6",
+        "output_characters": 773,
+        "seconds": 2.0320014000026276,
+        "slots": 46,
+        "input_tokens": 4815,
+        "requests": 2
+      },
+      "calls": [
+        {
+          "seconds": 1.4634952999913367,
+          "encoding_seconds": 0.005181699991226196,
+          "input_tokens": 3784,
+          "decision_slots": 45,
+          "decode_calls": 1
+        },
+        {
+          "seconds": 0.29167340000276454,
+          "encoding_seconds": 0.0010599999950500205,
+          "input_tokens": 1031,
+          "decision_slots": 1,
+          "decode_calls": 1
+        }
+      ],
+      "case": "email",
+      "prompt_version": "pplx-shared-policy-keep-v1",
+      "missing_diagnostic_labels": [
+        "incident history",
+        "office relocation",
+        "manager attribution",
+        "possible cause",
+        "uncertainty",
+        "server identifier",
+        "VBR version",
+        "last failure time",
+        "urgency",
+        "secondary keyboard request",
+        "keyboard fault",
+        "retained phone policy",
+        "retained personal email policy",
+        "retained work email policy"
+      ],
+      "accepted": false
+    }
+  ]
+}

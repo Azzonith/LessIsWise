@@ -25,11 +25,12 @@ def policy():
     return PruningPolicy.word_pruning(remove_boilerplate=True)
 
 
-def test_plan_contains_only_roles_and_reserves_the_uncompressed_fine_stage():
+def test_plan_contains_only_roles_and_defers_the_retained_text_fine_stage():
     provider = ScopedProvider()
     plan = Pruner(provider, policy=policy()).plan("Keep this case. Generic notice.")
     assert plan.requests and all(q.options for r in plan.requests for q in r.questions)
     assert plan.reserved_requests and plan.reserved_input_tokens and plan.reserved_output_tokens
+    assert plan.deferred_stages == ("words",) and plan.estimated_cost_usd is None
     assert not provider.calls
 
 
@@ -68,13 +69,56 @@ def test_word_scoring_is_rebuilt_after_removal_and_maps_back_to_original():
     validate_mapping(text, result.text, result.source_map, (protected,))
 
 
-def test_budget_rejects_before_roles_when_the_reserved_fine_stage_will_not_fit():
+def test_budget_rejects_before_roles_when_the_final_review_will_not_fit():
     provider = ScopedProvider(["Generic notice."])
     result = Pruner(
         provider, policy=policy(), limits=ExecutionLimits(max_provider_requests=1)
     ).prune("Keep this case. Generic notice.")
     assert result.status == "skipped" and result.reason == "request_budget"
     assert not provider.calls
+
+
+@pytest.mark.parametrize("shared", [False, True])
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_word_planning_and_scoring_only_receive_retained_passage_text(
+    monkeypatch, shared, asynchronous
+):
+    from lesswise import staged_pruning
+
+    text = "🙂 Keep this case.\nGeneric notice."
+    baseline, expected = "🙂 Keep this case.\n", "🙂 Keep case.\n"
+    provider = ScopedProvider(["Generic notice."], [expected])
+    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=shared)
+    planned_texts = []
+    make_plan = staged_pruning.make_word_plan
+
+    def retained_plan(value, *args, **kwargs):
+        planned_texts.append(value)
+        return make_plan(value, *args, **kwargs)
+
+    monkeypatch.setattr(staged_pruning, "make_word_plan", retained_plan)
+    selected_policy = PruningPolicy.word_pruning(remove_boilerplate=True, shared_scoring=shared)
+    limits = ExecutionLimits(max_provider_requests=16)
+
+    async def run_async():
+        async with AsyncPruner(provider, policy=selected_policy, limits=limits) as cleaner:
+            assert cleaner.plan(text).deferred_stages == ("words",)
+            assert planned_texts == []
+            return await cleaner.prune(text)
+
+    if asynchronous:
+        result = asyncio.run(run_async())
+    else:
+        with Pruner(provider, policy=selected_policy, limits=limits) as cleaner:
+            assert cleaner.plan(text).deferred_stages == ("words",)
+            assert planned_texts == []
+            result = cleaner.prune(text)
+    assert result.text == expected
+    assert planned_texts == [baseline]
+    fine_calls = [c for c in provider.calls if c["edits"][0]["id"].startswith(("e", "review"))]
+    assert fine_calls and all(c["original"] == baseline for c in fine_calls)
+    assert result.provenance["word_pruning"]["stages"]["words"]["input_chars"] == len(baseline)
+    validate_mapping(text, result.text, result.source_map)
 
 
 def test_large_original_defers_fine_limit_until_after_passage_cleanup():

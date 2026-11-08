@@ -40,6 +40,7 @@ CONTACT_DETAILS_RULE = (
 
 
 class _PolicyOptions(TypedDict, total=False):
+    passage_strategy: Literal["guarded", "keep-veto", "block-first"]
     delete_threshold: float
     retain_threshold: float
     on_provider_error: Literal["keep", "raise"]
@@ -51,6 +52,7 @@ class _PolicyOptions(TypedDict, total=False):
 
 
 class _WordOptions(_PolicyOptions, total=False):
+    passage_first: bool
     max_word_candidates: int
     max_validation_rounds: int
     word_delete_threshold: float
@@ -73,12 +75,23 @@ class PruningPolicy:
         "experimental-v1"
     )
     max_word_candidates: int = 512
+    passage_first: bool = False
     max_validation_rounds: int = 8
     word_delete_threshold: float = 0.9
     word_retain_threshold: float = 0.1
     word_review_loss_threshold: float = 0.5
+    passage_strategy: Literal["guarded", "keep-veto", "block-first"] = "guarded"
 
     def __post_init__(self) -> None:
+        if self.passage_strategy not in ("guarded", "keep-veto", "block-first") or (
+            self.passage_strategy != "guarded"
+            and (not self.shared_scoring or self.profile not in ("model-v1", "word-v1"))
+        ):
+            raise ConfigurationError("The selected passage strategy requires shared scoring.")
+        if type(self.passage_first) is not bool or (
+            self.passage_first and self.profile != "word-v1"
+        ):
+            raise ConfigurationError("Passage-first execution requires a word pruning profile.")
         if (
             not math.isfinite(self.passage_information_threshold)
             or not 0 <= self.passage_information_threshold <= 1
@@ -204,14 +217,18 @@ class PruningPolicy:
     def uses_passage_roles(self) -> bool:
         return (
             self.shared_scoring
-            or (self.profile == "word-v1" and self.passage_cleanup)
+            or (self.profile == "word-v1" and (self.passage_cleanup or self.passage_first))
             or (self.profile == "model-v1" and self.remove_contact_details)
         )
 
     @property
     def prompt_version(self) -> str:
+        if self.passage_strategy == "block-first":
+            return "shared-block-refine-v1"
+        if self.passage_strategy == "keep-veto":
+            return "shared-keep-loss-veto-v1"
         if self.shared_scoring:
-            return "shared-span-actions-v2"
+            return "shared-span-actions-v3"
         if self.remove_contact_details:
             return (
                 "staged-contact-roles-v4"

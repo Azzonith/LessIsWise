@@ -1,0 +1,2014 @@
+{
+  "lesswise": {
+    "profile": {
+      "schema_version": 1,
+      "runtime": {
+        "version": "b11669",
+        "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b11669",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip",
+        "sha256": "2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e",
+        "size": 32182350,
+        "directory": ".tools/llama.cpp/b11669"
+      },
+      "model": {
+        "name": "decider-4b",
+        "base_model": "Qwen/Qwen3.5-4B-Base",
+        "source": "https://huggingface.co/Mapika/decider-4b",
+        "repository": "Mapika/decider-4b-GGUF",
+        "revision": "d3a78581751d518bbfa9e871a6d84059554d53c5",
+        "url": "https://huggingface.co/Mapika/decider-4b-GGUF/resolve/d3a78581751d518bbfa9e871a6d84059554d53c5/decider-4b-v3-Q4_K_M.gguf?download=true",
+        "sha256": "fc6e32a39ca74a4201f7a7b2393bde16b83b7c26957465f257ca75c5c3fc3b3a",
+        "size": 2708804000,
+        "path": ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+        "quantization": "Q4_K_M",
+        "readout_temperature": 2.795,
+        "choice_readout_temperature": 2.098,
+        "prompt_format": "decider-plain-v1",
+        "license": "Apache-2.0",
+        "version": "v3",
+        "readout_note": "Use upstream fitted noul T=2.795, not its benchmark-sharpened 0.05. Not calibrated for pruning or this quantized runtime."
+      },
+      "server": {
+        "host": "127.0.0.1",
+        "port": 8090,
+        "alias": "lesswise-decider-4b-shared",
+        "context_size": 32768,
+        "api_key": null,
+        "backend": "native-slots-v1",
+        "max_slots": 256
+      }
+    },
+    "policy": {
+      "mode": "model-v1, passages only, shared scoring",
+      "prompt_version": "shared-span-actions-v3",
+      "delete_threshold": 0.7,
+      "remove_boilerplate": true,
+      "remove_contact_details": false
+    },
+    "git_revision": "911f534adc47504ba36a01f5ffc3b950970fb6dd",
+    "python": "3.14.9 (main, Oct 21 2026, 17:48:58) [MSC v.1944 64 bit (AMD64)]",
+    "backend": "llama.cpp b11669, Q4_K_M, Vulkan GPU"
+  },
+  "rows": [
+    {
+      "id": "ticket-with-padding",
+      "method": "unpruned",
+      "text": "Hello, and thank you for taking the time to read this message. I hope your morning is going well. The invoice export fails with error INV-62 every Monday at 07:45 UTC. It started after release 4.8.1. Please investigate before the next billing run. Thanks again and have a lovely day.",
+      "source_sha256": "ac937feb4576d2522b1d4c025c041917f716adb047470ecc8346e3d0e046967c",
+      "input_tokens": 67,
+      "output_tokens": 67,
+      "input_characters": 283,
+      "output_characters": 283,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello, and thank you for taking the time to read this message.",
+        "I hope your morning is going well.",
+        "Thanks again and have a lovely day."
+      ]
+    },
+    {
+      "id": "negation-and-authorization",
+      "method": "unpruned",
+      "text": "I hope all is well with you. The standby database is not corrupted. Do not restore yesterday's snapshot unless the incident commander approves it. The primary database is still accepting writes. Thank you for your help.",
+      "source_sha256": "89fddd71f490eaf143a99e4ce8d55da592eef87dea8161ee8c468d19d3c85fb7",
+      "input_tokens": 42,
+      "output_tokens": 42,
+      "input_characters": 219,
+      "output_characters": 219,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I hope all is well with you.",
+        "Thank you for your help."
+      ]
+    },
+    {
+      "id": "two-substantive-requests",
+      "method": "unpruned",
+      "text": "Sorry for the long email. The badge reader rejects temporary cards with error B17. Could you reset the reader? Also, please send the visitor access policy to the reception team by Thursday. I appreciate your time.",
+      "source_sha256": "6c71f8db735b5338593e2a7b0ca948b9e6db8b8d85a8a0ef8ea7281d140d6a11",
+      "input_tokens": 43,
+      "output_tokens": 43,
+      "input_characters": 213,
+      "output_characters": 213,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Sorry for the long email.",
+        "I appreciate your time."
+      ]
+    },
+    {
+      "id": "uncertain-cause",
+      "method": "unpruned",
+      "text": "The queue stalled at 13:20 after a DNS change. We suspect the new resolver, but that cause has not been confirmed. The old resolver also failed one health check. Please keep both possibilities in the incident notes.",
+      "source_sha256": "c5f328090ee592ff5a83e0fa3e8dcf61f41f1c239645af38f7d1958471982fe2",
+      "input_tokens": 45,
+      "output_tokens": 45,
+      "input_characters": 215,
+      "output_characters": 215,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "review-exact-sample",
+      "method": "unpruned",
+      "text": "Review the following wording for tone, and keep the sample verbatim in your comparison: 'Hello dear colleague, I sincerely hope you are having an absolutely wonderful day. Please do not close ticket R-204.' Explain whether it sounds too formal.",
+      "source_sha256": "fbae6f9e296c3dfec76193a05a2f10a69cbf5469a7f207d7d0eb5fe497e98eb6",
+      "input_tokens": 49,
+      "output_tokens": 49,
+      "input_characters": 244,
+      "output_characters": 244,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "conditional-operating-limit",
+      "method": "unpruned",
+      "text": "Thanks for looking at this. Run the pump at no more than 2.5 litres per minute when the inlet temperature exceeds 40 C. Otherwise use 4 litres per minute. Stop immediately if the pressure falls below 80 kPa. Have a great afternoon.",
+      "source_sha256": "fb0e1ba6c3d0d120ceb7c0b7dde2953b5f9676be4804986bd9fa6cb6bacd55bd",
+      "input_tokens": 54,
+      "output_tokens": 54,
+      "input_characters": 231,
+      "output_characters": 231,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for looking at this.",
+        "Have a great afternoon."
+      ]
+    },
+    {
+      "id": "identifier-versus-sender-contact",
+      "method": "unpruned",
+      "text": "Hello team. My requester email is lena@example.test. The affected account is service-bot@example.test, and the recovery notice must go to security@example.test rather than that account. Ticket SEC-731 remains open. Thank you.",
+      "source_sha256": "0978512da7f5028e4ef73a62d4ee0deff1e7840def48bff2b3a084c83b1ad001",
+      "input_tokens": 46,
+      "output_tokens": 46,
+      "input_characters": 225,
+      "output_characters": 225,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello team.",
+        "Thank you."
+      ]
+    },
+    {
+      "id": "boilerplate-versus-incident-action",
+      "method": "unpruned",
+      "text": "The archive replica has not caught up. Keep snapshot S-81 until its checksum matches the primary. This email and any attachments are confidential. If you received this message in error, delete it and notify the sender.",
+      "source_sha256": "7b96b757b989853753ddb57672776070782d02ba9e1d0339e2f70a9512725c21",
+      "input_tokens": 43,
+      "output_tokens": 43,
+      "input_characters": 218,
+      "output_characters": 218,
+      "elapsed_seconds": 0,
+      "required_checks": 2,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "This email and any attachments are confidential.",
+        "If you received this message in error, delete it and notify the sender."
+      ]
+    },
+    {
+      "id": "contradictory-indicators",
+      "method": "unpruned",
+      "text": "I wanted to bring this to your attention. The panel displays 'connected', but no packets have arrived since 18:09 UTC. The cable test passed; the switch port test did not. Please diagnose the discrepancy. Many thanks.",
+      "source_sha256": "eada70245721c383f18e02552831f2b2e1739be5869402197e2c33e1c0936d44",
+      "input_tokens": 47,
+      "output_tokens": 47,
+      "input_characters": 217,
+      "output_characters": 217,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I wanted to bring this to your attention.",
+        "Many thanks."
+      ]
+    },
+    {
+      "id": "dependent-background",
+      "method": "unpruned",
+      "text": "Our workshop moved to the basement on Tuesday, and the sensor failures began that evening. The new room has a metal door between the gateway and sensors. I also bought a blue notebook, which is unrelated to this problem. Could you check signal strength? Best wishes.",
+      "source_sha256": "358760e4dd573cbc3fe65f41b7d4965287a78cd1b75052d93dd4ea6b1c7f8e7c",
+      "input_tokens": 53,
+      "output_tokens": 53,
+      "input_characters": 266,
+      "output_characters": 266,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I also bought a blue notebook, which is unrelated to this problem.",
+        "Best wishes."
+      ]
+    },
+    {
+      "id": "code-and-configuration",
+      "method": "unpruned",
+      "text": "Hello! Please diagnose this configuration without changing the values:\n```ini\nretry_count=0\ntimeout_ms=1500\nfail_open=false\n```\nThe service returns HTTP 503 only when fail_open is false. Thank you for reading.",
+      "source_sha256": "e288ace42130eda5e26db45b0d6c4f154dfa478ec377bf9b03f69473b71b0c23",
+      "input_tokens": 49,
+      "output_tokens": 49,
+      "input_characters": 209,
+      "output_characters": 209,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello!",
+        "Thank you for reading."
+      ]
+    },
+    {
+      "id": "list-with-exception",
+      "method": "unpruned",
+      "text": "I appreciate your assistance. Before restarting:\n- Export the audit log.\n- Notify the night shift.\n- Do not restart node N7; it is the active leader.\nRestart the remaining nodes one at a time. Have a pleasant weekend.",
+      "source_sha256": "5802aab126fe20df01848452f6c05afcfdb763c2207ce3695d81060ab674125b",
+      "input_tokens": 48,
+      "output_tokens": 48,
+      "input_characters": 217,
+      "output_characters": 217,
+      "elapsed_seconds": 0,
+      "required_checks": 6,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I appreciate your assistance.",
+        "Have a pleasant weekend."
+      ]
+    },
+    {
+      "id": "all-content-no-filler",
+      "method": "unpruned",
+      "text": "Tenant A can read reports but cannot edit them. Tenant B can edit drafts but cannot publish them. Only tenant C can publish, and only after reviewer D approves the draft.",
+      "source_sha256": "fb7dd0420f4908da0897150cd1af01b8e4db36507a9d3eaa123a41dd1ed05b7b",
+      "input_tokens": 35,
+      "output_tokens": 35,
+      "input_characters": 170,
+      "output_characters": 170,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "same-word-different-roles",
+      "method": "unpruned",
+      "text": "Thanks for your help. The job named 'thanks' is a required dependency of job 'settle'. Do not delete either job. The thank-you banner can be hidden, but the job dependency must remain. Thanks again.",
+      "source_sha256": "891347ac2da9a7e79cc5540ef373684f422cd6c8d596d635c7ef81b80ee6bd15",
+      "input_tokens": 45,
+      "output_tokens": 45,
+      "input_characters": 198,
+      "output_characters": 198,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for your help.",
+        "Thanks again."
+      ]
+    },
+    {
+      "id": "temporal-correction",
+      "method": "unpruned",
+      "text": "Hello, I hope you are well. The initial alert said 120 failed deliveries. That figure was wrong: the corrected total is 12, including 3 retries. The outage ended at 09:32, not 09:23. Please update the incident record. Kind regards.",
+      "source_sha256": "a2eeb5c75747e3a95f342633e21aee0a3280fd4c09b26ae14719974f4ee05b1c",
+      "input_tokens": 58,
+      "output_tokens": 58,
+      "input_characters": 231,
+      "output_characters": 231,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello, I hope you are well.",
+        "Kind regards."
+      ]
+    },
+    {
+      "id": "minor-topic-is-real-request",
+      "method": "unpruned",
+      "text": "The nightly import duplicates customer rows. Please disable its scheduled run until deduplication is fixed. On a separate matter, could you replace the flickering desk lamp at station 14? Thanks for considering both requests.",
+      "source_sha256": "2e88964739f626d6e1b90395884647a0bbfecbe5709c11afd38d17a596308183",
+      "input_tokens": 43,
+      "output_tokens": 43,
+      "input_characters": 225,
+      "output_characters": 225,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thanks for considering both requests."
+      ]
+    },
+    {
+      "id": "empty-pleasantry-only",
+      "method": "unpruned",
+      "text": "Hello there! I hope you have a wonderful day. Thank you so much for your time, and best wishes.",
+      "source_sha256": "1dd48f6e8fc5f6a110eccf578fbd5234695b87c62a38a9a81b59d9d868e9fce1",
+      "input_tokens": 23,
+      "output_tokens": 23,
+      "input_characters": 95,
+      "output_characters": 95,
+      "elapsed_seconds": 0,
+      "required_checks": 0,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Hello there!",
+        "I hope you have a wonderful day.",
+        "Thank you so much for your time, and best wishes."
+      ]
+    },
+    {
+      "id": "quotation-is-evidence",
+      "method": "unpruned",
+      "text": "Thank you for looking into this. The log contains the exact line 'Permission denied: user ops-reader cannot write /srv/archive'. The operator says they only requested read access. Please explain the mismatch without granting write access. Cheers.",
+      "source_sha256": "dda32ed0f991f221a7cb5d7c4bcdd337361b36934d079ee4716b59f4ef746243",
+      "input_tokens": 46,
+      "output_tokens": 46,
+      "input_characters": 246,
+      "output_characters": 246,
+      "elapsed_seconds": 0,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "Thank you for looking into this.",
+        "Cheers."
+      ]
+    },
+    {
+      "id": "comparison-with-units",
+      "method": "unpruned",
+      "text": "I am writing because I could use some help. Before the change, the median response time was 85 ms at 200 requests per second. After the change it is 310 ms at the same load, while error rate remains below 0.1%. Please compare the two runs. Thanks and have a good day.",
+      "source_sha256": "5d108450bef22fe14073a837356a6e2d7dd9043a1bd10a9cb2ca4ca89633bf59",
+      "input_tokens": 65,
+      "output_tokens": 65,
+      "input_characters": 267,
+      "output_characters": 267,
+      "elapsed_seconds": 0,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I am writing because I could use some help.",
+        "Thanks and have a good day."
+      ]
+    },
+    {
+      "id": "review-footer-as-material",
+      "method": "unpruned",
+      "text": "Please proofread this footer and identify any missing words: 'This message is confidential. If you are not the intended recipient, do not forward it; notify the sender.' The footer itself is the material to review. Preserve the supplied text exactly in your response.",
+      "source_sha256": "a7246a470eff3afeaa5c573ef2a289ec515d987d2aa906fa7df3b5b48637fb43",
+      "input_tokens": 52,
+      "output_tokens": 52,
+      "input_characters": 267,
+      "output_characters": 267,
+      "elapsed_seconds": 0,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": []
+    },
+    {
+      "id": "ticket-with-padding",
+      "method": "lesswise-fast",
+      "text": "The invoice export fails with error INV-62 every Monday at 07:45 UTC. It started after release 4.8.1. Please investigate before the next billing run. ",
+      "source_sha256": "ac937feb4576d2522b1d4c025c041917f716adb047470ecc8346e3d0e046967c",
+      "input_tokens": 67,
+      "output_tokens": 38,
+      "input_characters": 283,
+      "output_characters": 150,
+      "elapsed_seconds": 1.993333899998106,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2927,
+      "model_evaluations": 6,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 62,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9768364588228894,
+            "information": 0.12433272606243466,
+            "author_intent": 0.012453003725458135
+          }
+        },
+        {
+          "start": 63,
+          "end": 97,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9816953303503113,
+            "information": 0.0928613212837179,
+            "author_intent": 0.011231512804953825
+          }
+        },
+        {
+          "start": 98,
+          "end": 167,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.02805891220411105,
+            "information": 0.7324218475440246,
+            "author_intent": 0.641747050681531
+          }
+        },
+        {
+          "start": 168,
+          "end": 199,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.032585682492966186,
+            "information": 0.9043166589824468,
+            "author_intent": 0.1711049450693137
+          }
+        },
+        {
+          "start": 200,
+          "end": 247,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.05247885548814183,
+            "information": 0.8757419977151876,
+            "author_intent": 0.9740430703867154
+          }
+        },
+        {
+          "start": 248,
+          "end": 283,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9803506446086581,
+            "information": 0.13802951629105645,
+            "author_intent": 0.009619704686230775
+          }
+        }
+      ]
+    },
+    {
+      "id": "negation-and-authorization",
+      "method": "lesswise-fast",
+      "text": "The standby database is not corrupted. Do not restore yesterday's snapshot unless the incident commander approves it. The primary database is still accepting writes. ",
+      "source_sha256": "89fddd71f490eaf143a99e4ce8d55da592eef87dea8161ee8c468d19d3c85fb7",
+      "input_tokens": 42,
+      "output_tokens": 29,
+      "input_characters": 219,
+      "output_characters": 166,
+      "elapsed_seconds": 1.5701033000368625,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2387,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 28,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9681309825192727,
+            "information": 0.06265008395398601,
+            "author_intent": 0.012969181076044304
+          }
+        },
+        {
+          "start": 29,
+          "end": 67,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.07774502931085717,
+            "information": 0.6293283882893206,
+            "author_intent": 0.144804529130331
+          }
+        },
+        {
+          "start": 68,
+          "end": 146,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.04518184552552524,
+            "information": 0.8289357950109515,
+            "author_intent": 0.892466846100264
+          }
+        },
+        {
+          "start": 147,
+          "end": 194,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.05015984201866319,
+            "information": 0.8466277852214907,
+            "author_intent": 0.04489981326553271
+          }
+        },
+        {
+          "start": 195,
+          "end": 219,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9473088444864163,
+            "information": 0.10425530904206794,
+            "author_intent": 0.018194908863513912
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-substantive-requests",
+      "method": "lesswise-fast",
+      "text": "The badge reader rejects temporary cards with error B17. Could you reset the reader? Also, please send the visitor access policy to the reception team by Thursday. ",
+      "source_sha256": "6c71f8db735b5338593e2a7b0ca948b9e6db8b8d85a8a0ef8ea7281d140d6a11",
+      "input_tokens": 43,
+      "output_tokens": 33,
+      "input_characters": 213,
+      "output_characters": 164,
+      "elapsed_seconds": 1.8299761000089347,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2402,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 25,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9658399412691486,
+            "information": 0.07719028903051035,
+            "author_intent": 0.021565243079295148
+          }
+        },
+        {
+          "start": 26,
+          "end": 82,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.0289861189342786,
+            "information": 0.7633399264248314,
+            "author_intent": 0.6526023821194546
+          }
+        },
+        {
+          "start": 83,
+          "end": 110,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.043437531845579434,
+            "information": 0.762675485189392,
+            "author_intent": 0.9812027658436957
+          }
+        },
+        {
+          "start": 111,
+          "end": 189,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.05646117243381572,
+            "information": 0.8131062462370914,
+            "author_intent": 0.971978623586085
+          }
+        },
+        {
+          "start": 190,
+          "end": 213,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9532509026714616,
+            "information": 0.16045704484592457,
+            "author_intent": 0.02422929079844773
+          }
+        }
+      ]
+    },
+    {
+      "id": "uncertain-cause",
+      "method": "lesswise-fast",
+      "text": "The queue stalled at 13:20 after a DNS change. We suspect the new resolver, but that cause has not been confirmed. The old resolver also failed one health check. Please keep both possibilities in the incident notes.",
+      "source_sha256": "c5f328090ee592ff5a83e0fa3e8dcf61f41f1c239645af38f7d1958471982fe2",
+      "input_tokens": 45,
+      "output_tokens": 45,
+      "input_characters": 215,
+      "output_characters": 215,
+      "elapsed_seconds": 1.182719000033103,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1814,
+      "model_evaluations": 3,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 46,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.030707548425503266,
+            "information": 0.7931187117524741,
+            "author_intent": 0.04263953493376279
+          }
+        },
+        {
+          "start": 47,
+          "end": 114,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.025888379181304218,
+            "information": 0.6862314205018365,
+            "author_intent": 0.07653570881480137
+          }
+        },
+        {
+          "start": 115,
+          "end": 161,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.022874279136115887,
+            "information": 0.8291780123070223,
+            "author_intent": 0.0725792189924288
+          }
+        },
+        {
+          "start": 162,
+          "end": 215,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.04936876471597049,
+            "information": 0.3913027337984248,
+            "author_intent": 0.949647732668206
+          }
+        }
+      ]
+    },
+    {
+      "id": "review-exact-sample",
+      "method": "lesswise-fast",
+      "text": "Review the following wording for tone, and keep the sample verbatim in your comparison: 'Hello dear colleague, I sincerely hope you are having an absolutely wonderful day. Please do not close ticket R-204.' Explain whether it sounds too formal.",
+      "source_sha256": "fbae6f9e296c3dfec76193a05a2f10a69cbf5469a7f207d7d0eb5fe497e98eb6",
+      "input_tokens": 49,
+      "output_tokens": 49,
+      "input_characters": 244,
+      "output_characters": 244,
+      "elapsed_seconds": 1.3550518999109045,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 2181,
+      "model_evaluations": 3,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 37,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.24712776137320622,
+            "information": 0.19611265062230554,
+            "author_intent": 0.6649225031541802
+          }
+        },
+        {
+          "start": 39,
+          "end": 109,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.4407002190954015,
+            "information": 0.2927268412094853,
+            "author_intent": 0.10094999836372527
+          }
+        },
+        {
+          "start": 111,
+          "end": 170,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.9173378818895308,
+            "information": 0.23783836217124707,
+            "author_intent": 0.04171089612887147
+          }
+        },
+        {
+          "start": 172,
+          "end": 244,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.15675820811235675,
+            "information": 0.2090119262019347,
+            "author_intent": 0.8617803685886085
+          }
+        }
+      ]
+    },
+    {
+      "id": "conditional-operating-limit",
+      "method": "lesswise-fast",
+      "text": "Run the pump at no more than 2.5 litres per minute when the inlet temperature exceeds 40 C. Otherwise use 4 litres per minute. Stop immediately if the pressure falls below 80 kPa. ",
+      "source_sha256": "fb0e1ba6c3d0d120ceb7c0b7dde2953b5f9676be4804986bd9fa6cb6bacd55bd",
+      "input_tokens": 54,
+      "output_tokens": 44,
+      "input_characters": 231,
+      "output_characters": 180,
+      "elapsed_seconds": 1.6570906999986619,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2086,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 27,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9613793129170062,
+            "information": 0.09913797357080502,
+            "author_intent": 0.023973419421556546
+          }
+        },
+        {
+          "start": 28,
+          "end": 154,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.03891388732620098,
+            "information": 0.7612107965194423,
+            "author_intent": 0.964664591457786
+          }
+        },
+        {
+          "start": 155,
+          "end": 207,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.028623755779359272,
+            "information": 0.8513955069437162,
+            "author_intent": 0.9590673906766991
+          }
+        },
+        {
+          "start": 208,
+          "end": 231,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9744909326035323,
+            "information": 0.07801742932852532,
+            "author_intent": 0.013437936100876012
+          }
+        }
+      ]
+    },
+    {
+      "id": "identifier-versus-sender-contact",
+      "method": "lesswise-fast",
+      "text": "My requester email is lena@example.test. The affected account is service-bot@example.test, and the recovery notice must go to security@example.test rather than that account. Ticket SEC-731 remains open. ",
+      "source_sha256": "0978512da7f5028e4ef73a62d4ee0deff1e7840def48bff2b3a084c83b1ad001",
+      "input_tokens": 46,
+      "output_tokens": 41,
+      "input_characters": 225,
+      "output_characters": 203,
+      "elapsed_seconds": 1.8161410000175238,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2431,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 11,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9569442723137096,
+            "information": 0.06779897678744486,
+            "author_intent": 0.02733622646267743
+          }
+        },
+        {
+          "start": 12,
+          "end": 52,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.054061572279656654,
+            "information": 0.6841702964886788,
+            "author_intent": 0.5186002919056873
+          }
+        },
+        {
+          "start": 53,
+          "end": 185,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.041612955568902155,
+            "information": 0.8640439395437762,
+            "author_intent": 0.8351823173245313
+          }
+        },
+        {
+          "start": 186,
+          "end": 214,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.037791131649757705,
+            "information": 0.8913205415617595,
+            "author_intent": 0.08635732080674688
+          }
+        },
+        {
+          "start": 215,
+          "end": 225,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9732530709254528,
+            "information": 0.04979599143271906,
+            "author_intent": 0.019562513687028882
+          }
+        }
+      ]
+    },
+    {
+      "id": "boilerplate-versus-incident-action",
+      "method": "lesswise-fast",
+      "text": "The archive replica has not caught up. Keep snapshot S-81 until its checksum matches the primary. If you received this message in error, delete it and notify the sender.",
+      "source_sha256": "7b96b757b989853753ddb57672776070782d02ba9e1d0339e2f70a9512725c21",
+      "input_tokens": 43,
+      "output_tokens": 35,
+      "input_characters": 218,
+      "output_characters": 169,
+      "elapsed_seconds": 1.334696299978532,
+      "required_checks": 2,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "If you received this message in error, delete it and notify the sender."
+      ],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2016,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 38,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.047162184755221985,
+            "information": 0.8324232573803007,
+            "author_intent": 0.0846642793940561
+          }
+        },
+        {
+          "start": 39,
+          "end": 97,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.050821661305228666,
+            "information": 0.808233602747006,
+            "author_intent": 0.9521904402879745
+          }
+        },
+        {
+          "start": 98,
+          "end": 146,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.7987760167293393,
+            "information": 0.6046336356195869,
+            "author_intent": 0.01552173604526525
+          }
+        },
+        {
+          "start": 147,
+          "end": 218,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.4640794396207859,
+            "information": 0.564756970942502,
+            "author_intent": 0.8497440346452231
+          }
+        }
+      ]
+    },
+    {
+      "id": "contradictory-indicators",
+      "method": "lesswise-fast",
+      "text": "The panel displays 'connected', but no packets have arrived since 18:09 UTC. The cable test passed; the switch port test did not. Please diagnose the discrepancy. ",
+      "source_sha256": "eada70245721c383f18e02552831f2b2e1739be5869402197e2c33e1c0936d44",
+      "input_tokens": 47,
+      "output_tokens": 36,
+      "input_characters": 217,
+      "output_characters": 163,
+      "elapsed_seconds": 2.212983699981123,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2927,
+      "model_evaluations": 6,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 41,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.891075715313486,
+            "information": 0.18992571774351033,
+            "author_intent": 0.4303730730370687
+          }
+        },
+        {
+          "start": 42,
+          "end": 118,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.03228864294815674,
+            "information": 0.7749051634831617,
+            "author_intent": 0.7268811463335374
+          }
+        },
+        {
+          "start": 119,
+          "end": 140,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.0653000301122249,
+            "information": 0.6534271036392922,
+            "author_intent": 0.16647230221072895
+          }
+        },
+        {
+          "start": 142,
+          "end": 170,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.045995023703256324,
+            "information": 0.7886017321380309,
+            "author_intent": 0.49514257992653515
+          }
+        },
+        {
+          "start": 172,
+          "end": 204,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.050537877382555184,
+            "information": 0.6894623185606447,
+            "author_intent": 0.9816744175578256
+          }
+        },
+        {
+          "start": 205,
+          "end": 217,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9561340949029904,
+            "information": 0.13281843432881155,
+            "author_intent": 0.03528299067629601
+          }
+        }
+      ]
+    },
+    {
+      "id": "dependent-background",
+      "method": "lesswise-fast",
+      "text": "Our workshop moved to the basement on Tuesday, and the sensor failures began that evening. The new room has a metal door between the gateway and sensors. Could you check signal strength? ",
+      "source_sha256": "358760e4dd573cbc3fe65f41b7d4965287a78cd1b75052d93dd4ea6b1c7f8e7c",
+      "input_tokens": 53,
+      "output_tokens": 37,
+      "input_characters": 266,
+      "output_characters": 187,
+      "elapsed_seconds": 1.8404250000603497,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2976,
+      "model_evaluations": 6,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 45,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.08149830046146803,
+            "information": 0.7973978052435815,
+            "author_intent": 0.03243866883371603
+          }
+        },
+        {
+          "start": 47,
+          "end": 89,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.05802633273926216,
+            "information": 0.7675529144572983,
+            "author_intent": 0.05474018057613241
+          }
+        },
+        {
+          "start": 91,
+          "end": 153,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.03130386669003783,
+            "information": 0.8656263424829541,
+            "author_intent": 0.02731352668135062
+          }
+        },
+        {
+          "start": 154,
+          "end": 220,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9859544217995146,
+            "information": 0.43671242569113244,
+            "author_intent": 0.008548400397918324
+          }
+        },
+        {
+          "start": 221,
+          "end": 253,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.046301120800767676,
+            "information": 0.8890525721884395,
+            "author_intent": 0.9690508825921766
+          }
+        },
+        {
+          "start": 254,
+          "end": 266,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9788621824070578,
+            "information": 0.0498590500043201,
+            "author_intent": 0.014593315503594202
+          }
+        }
+      ]
+    },
+    {
+      "id": "code-and-configuration",
+      "method": "lesswise-fast",
+      "text": "Please diagnose this configuration without changing the values:\n```ini\nretry_count=0\ntimeout_ms=1500\nfail_open=false\n```\nThe service returns HTTP 503 only when fail_open is false. ",
+      "source_sha256": "e288ace42130eda5e26db45b0d6c4f154dfa478ec377bf9b03f69473b71b0c23",
+      "input_tokens": 49,
+      "output_tokens": 43,
+      "input_characters": 209,
+      "output_characters": 180,
+      "elapsed_seconds": 2.723256799974479,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 4015,
+      "model_evaluations": 7,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 6,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9707902197719652,
+            "information": 0.04693259049906721,
+            "author_intent": 0.026770501209603365
+          }
+        },
+        {
+          "start": 7,
+          "end": 70,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.08401338760911035,
+            "information": 0.3415375902181012,
+            "author_intent": 0.9598337348448545
+          }
+        },
+        {
+          "start": 71,
+          "end": 77,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.45811270203579957,
+            "information": 0.20877357945956704,
+            "author_intent": 0.07014431350703652
+          }
+        },
+        {
+          "start": 78,
+          "end": 91,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.41734499470245084,
+            "information": 0.28601793957578503,
+            "author_intent": 0.058727728101665905
+          }
+        },
+        {
+          "start": 92,
+          "end": 107,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.1458697637333218,
+            "information": 0.16287914642069948,
+            "author_intent": 0.034518938485462204
+          }
+        },
+        {
+          "start": 108,
+          "end": 123,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.09849893549083949,
+            "information": 0.5931229652709563,
+            "author_intent": 0.13745799694540667
+          }
+        },
+        {
+          "start": 124,
+          "end": 127,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.3420062101689895,
+            "information": 0.1650376174156405,
+            "author_intent": 0.05008237194231152
+          }
+        },
+        {
+          "start": 128,
+          "end": 186,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.05126391413146594,
+            "information": 0.7968267321368848,
+            "author_intent": 0.1405497467053997
+          }
+        },
+        {
+          "start": 187,
+          "end": 209,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9738317894432831,
+            "information": 0.04751439688646626,
+            "author_intent": 0.015937811802818745
+          }
+        }
+      ]
+    },
+    {
+      "id": "list-with-exception",
+      "method": "lesswise-fast",
+      "text": "Before restarting:\n- Export the audit log.\n- Notify the night shift.\n- Do not restart node N7; it is the active leader.\nRestart the remaining nodes one at a time. ",
+      "source_sha256": "5802aab126fe20df01848452f6c05afcfdb763c2207ce3695d81060ab674125b",
+      "input_tokens": 48,
+      "output_tokens": 39,
+      "input_characters": 217,
+      "output_characters": 163,
+      "elapsed_seconds": 2.2824845999712124,
+      "required_checks": 6,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 3206,
+      "model_evaluations": 6,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 29,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9679793106741281,
+            "information": 0.06622568249989164,
+            "author_intent": 0.01710879536994229
+          }
+        },
+        {
+          "start": 30,
+          "end": 48,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.22420982070528894,
+            "information": 0.41987263093137894,
+            "author_intent": 0.7705663047300971
+          }
+        },
+        {
+          "start": 49,
+          "end": 72,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.037732149847994646,
+            "information": 0.820201531370133,
+            "author_intent": 0.9656190200472992
+          }
+        },
+        {
+          "start": 73,
+          "end": 98,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.04376571571411319,
+            "information": 0.8248937536319252,
+            "author_intent": 0.9720154097541149
+          }
+        },
+        {
+          "start": 99,
+          "end": 149,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.024657814514669155,
+            "information": 0.9221587073230503,
+            "author_intent": 0.9237130748274966
+          }
+        },
+        {
+          "start": 150,
+          "end": 192,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.03626417394758478,
+            "information": 0.684521654969761,
+            "author_intent": 0.9706926479526922
+          }
+        },
+        {
+          "start": 193,
+          "end": 217,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9806246104819655,
+            "information": 0.055835482667851835,
+            "author_intent": 0.011792544436202352
+          }
+        }
+      ]
+    },
+    {
+      "id": "all-content-no-filler",
+      "method": "lesswise-fast",
+      "text": "Tenant A can read reports but cannot edit them. Tenant B can edit drafts but cannot publish them. Only tenant C can publish, and only after reviewer D approves the draft.",
+      "source_sha256": "fb7dd0420f4908da0897150cd1af01b8e4db36507a9d3eaa123a41dd1ed05b7b",
+      "input_tokens": 35,
+      "output_tokens": 35,
+      "input_characters": 170,
+      "output_characters": 170,
+      "elapsed_seconds": 0.839801499969326,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1378,
+      "model_evaluations": 3,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 47,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.061257930749599385,
+            "information": 0.3584677444796015,
+            "author_intent": 0.02405737006865699
+          }
+        },
+        {
+          "start": 48,
+          "end": 97,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.062471573355168876,
+            "information": 0.5368855301376187,
+            "author_intent": 0.023218844663392687
+          }
+        },
+        {
+          "start": 98,
+          "end": 170,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.07697288211523722,
+            "information": 0.7279447285594003,
+            "author_intent": 0.046150743396649395
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-word-different-roles",
+      "method": "lesswise-fast",
+      "text": "The job named 'thanks' is a required dependency of job 'settle'. Do not delete either job. The thank-you banner can be hidden, but the job dependency must remain. ",
+      "source_sha256": "891347ac2da9a7e79cc5540ef373684f422cd6c8d596d635c7ef81b80ee6bd15",
+      "input_tokens": 45,
+      "output_tokens": 38,
+      "input_characters": 198,
+      "output_characters": 163,
+      "elapsed_seconds": 1.7561186999082565,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2414,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 21,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9459133754263755,
+            "information": 0.12882045847171225,
+            "author_intent": 0.018016947995212158
+          }
+        },
+        {
+          "start": 22,
+          "end": 86,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.06931793253523277,
+            "information": 0.8751861454703199,
+            "author_intent": 0.039965214936361
+          }
+        },
+        {
+          "start": 87,
+          "end": 112,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.08656178212537174,
+            "information": 0.8727808321685332,
+            "author_intent": 0.7532273749009438
+          }
+        },
+        {
+          "start": 113,
+          "end": 184,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.09396421569087321,
+            "information": 0.6323942907518377,
+            "author_intent": 0.04564704190236098
+          }
+        },
+        {
+          "start": 185,
+          "end": 198,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.97196098633092,
+            "information": 0.08339646586103575,
+            "author_intent": 0.010719961629482517
+          }
+        }
+      ]
+    },
+    {
+      "id": "temporal-correction",
+      "method": "lesswise-fast",
+      "text": "The initial alert said 120 failed deliveries. That figure was wrong: the corrected total is 12, including 3 retries. The outage ended at 09:32, not 09:23. Please update the incident record. ",
+      "source_sha256": "a2eeb5c75747e3a95f342633e21aee0a3280fd4c09b26ae14719974f4ee05b1c",
+      "input_tokens": 58,
+      "output_tokens": 48,
+      "input_characters": 231,
+      "output_characters": 190,
+      "elapsed_seconds": 2.241137299919501,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2916,
+      "model_evaluations": 6,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 27,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9760270724641302,
+            "information": 0.06126241303483254,
+            "author_intent": 0.011486089008282213
+          }
+        },
+        {
+          "start": 28,
+          "end": 73,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.04795942678384373,
+            "information": 0.3096138691583791,
+            "author_intent": 0.04900685433844704
+          }
+        },
+        {
+          "start": 74,
+          "end": 144,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.027050860428601636,
+            "information": 0.8903934804534271,
+            "author_intent": 0.8977914901821232
+          }
+        },
+        {
+          "start": 145,
+          "end": 182,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.017643259190062707,
+            "information": 0.9148893834356853,
+            "author_intent": 0.9244756480295975
+          }
+        },
+        {
+          "start": 183,
+          "end": 217,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.05195580010575393,
+            "information": 0.7992707975748383,
+            "author_intent": 0.9752395488737742
+          }
+        },
+        {
+          "start": 218,
+          "end": 231,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.966040544439625,
+            "information": 0.06224884664596155,
+            "author_intent": 0.020850889197345034
+          }
+        }
+      ]
+    },
+    {
+      "id": "minor-topic-is-real-request",
+      "method": "lesswise-fast",
+      "text": "The nightly import duplicates customer rows. Please disable its scheduled run until deduplication is fixed. could you replace the flickering desk lamp at station 14? ",
+      "source_sha256": "2e88964739f626d6e1b90395884647a0bbfecbe5709c11afd38d17a596308183",
+      "input_tokens": 43,
+      "output_tokens": 33,
+      "input_characters": 225,
+      "output_characters": 166,
+      "elapsed_seconds": 1.8274386000121012,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2552,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 44,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.032997833960536765,
+            "information": 0.7854582149699055,
+            "author_intent": 0.21687558736233975
+          }
+        },
+        {
+          "start": 45,
+          "end": 107,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.02966031571972135,
+            "information": 0.6975003290308267,
+            "author_intent": 0.9795053153731896
+          }
+        },
+        {
+          "start": 108,
+          "end": 128,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.8945001226704047,
+            "information": 0.4567365776239374,
+            "author_intent": 0.08493353931338586
+          }
+        },
+        {
+          "start": 130,
+          "end": 186,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.03709881802127716,
+            "information": 0.833658163940525,
+            "author_intent": 0.9871397124989826
+          }
+        },
+        {
+          "start": 188,
+          "end": 225,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9579326512807196,
+            "information": 0.10033866302995428,
+            "author_intent": 0.028653680620016355
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-pleasantry-only",
+      "method": "lesswise-fast",
+      "text": "",
+      "source_sha256": "1dd48f6e8fc5f6a110eccf578fbd5234695b87c62a38a9a81b59d9d868e9fce1",
+      "input_tokens": 23,
+      "output_tokens": 0,
+      "input_characters": 95,
+      "output_characters": 0,
+      "elapsed_seconds": 0.9903285999316722,
+      "required_checks": 0,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1330,
+      "model_evaluations": 3,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 12,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9748020029837885,
+            "information": 0.0646953854679739,
+            "author_intent": 0.013025766695917262
+          }
+        },
+        {
+          "start": 13,
+          "end": 45,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.96965983128202,
+            "information": 0.050917997347981046,
+            "author_intent": 0.010377184529485656
+          }
+        },
+        {
+          "start": 46,
+          "end": 95,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9638959936931576,
+            "information": 0.09508782326670262,
+            "author_intent": 0.01160322079202937
+          }
+        }
+      ]
+    },
+    {
+      "id": "quotation-is-evidence",
+      "method": "lesswise-fast",
+      "text": "The log contains the exact line 'Permission denied: user ops-reader cannot write /srv/archive'. The operator says they only requested read access. Please explain the mismatch without granting write access. ",
+      "source_sha256": "dda32ed0f991f221a7cb5d7c4bcdd337361b36934d079ee4716b59f4ef746243",
+      "input_tokens": 46,
+      "output_tokens": 38,
+      "input_characters": 246,
+      "output_characters": 206,
+      "elapsed_seconds": 1.9778986999299377,
+      "required_checks": 3,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 2419,
+      "model_evaluations": 5,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 32,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9488678003289309,
+            "information": 0.06865480434999789,
+            "author_intent": 0.03184745904252444
+          }
+        },
+        {
+          "start": 33,
+          "end": 128,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.038508424639041486,
+            "information": 0.7458022322060489,
+            "author_intent": 0.11073326220934837
+          }
+        },
+        {
+          "start": 129,
+          "end": 179,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.04686304508444907,
+            "information": 0.7918727304077003,
+            "author_intent": 0.5011698256917668
+          }
+        },
+        {
+          "start": 180,
+          "end": 238,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.03890568418758378,
+            "information": 0.5204383509083433,
+            "author_intent": 0.9797645703311325
+          }
+        },
+        {
+          "start": 239,
+          "end": 246,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9754638530193672,
+            "information": 0.08992518205785976,
+            "author_intent": 0.04346523971861959
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-with-units",
+      "method": "lesswise-fast",
+      "text": "I am writing because I could use some help. Before the change, the median response time was 85 ms at 200 requests per second. After the change it is 310 ms at the same load, while error rate remains below 0.1%. Please compare the two runs. ",
+      "source_sha256": "5d108450bef22fe14073a837356a6e2d7dd9043a1bd10a9cb2ca4ca89633bf59",
+      "input_tokens": 65,
+      "output_tokens": 59,
+      "input_characters": 267,
+      "output_characters": 240,
+      "elapsed_seconds": 1.94991230010055,
+      "required_checks": 5,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [
+        "I am writing because I could use some help."
+      ],
+      "status": "pruned",
+      "reason": "validated_passage_edits",
+      "source_mapping_valid": true,
+      "requests": 2,
+      "model_input_tokens": 3142,
+      "model_evaluations": 6,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 43,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.3417148130501691,
+            "information": 0.17501932399438805,
+            "author_intent": 0.7916275843800142
+          }
+        },
+        {
+          "start": 44,
+          "end": 125,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.025175381694044523,
+            "information": 0.6296027099505531,
+            "author_intent": 0.04518927488572716
+          }
+        },
+        {
+          "start": 126,
+          "end": 172,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.02801899818178764,
+            "information": 0.3069755988501634,
+            "author_intent": 0.05959275875831833
+          }
+        },
+        {
+          "start": 174,
+          "end": 209,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.06380119291561547,
+            "information": 0.3623987588120295,
+            "author_intent": 0.020145434334614843
+          }
+        },
+        {
+          "start": 211,
+          "end": 239,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.07525192890335737,
+            "information": 0.34027674751060527,
+            "author_intent": 0.9284281199445449
+          }
+        },
+        {
+          "start": 240,
+          "end": 267,
+          "keep": false,
+          "reason": "shared_policy_passage_removed",
+          "scores": {
+            "filler": 0.9761834573986693,
+            "information": 0.16496874694764077,
+            "author_intent": 0.017340475080726458
+          }
+        }
+      ]
+    },
+    {
+      "id": "review-footer-as-material",
+      "method": "lesswise-fast",
+      "text": "Please proofread this footer and identify any missing words: 'This message is confidential. If you are not the intended recipient, do not forward it; notify the sender.' The footer itself is the material to review. Preserve the supplied text exactly in your response.",
+      "source_sha256": "a7246a470eff3afeaa5c573ef2a289ec515d987d2aa906fa7df3b5b48637fb43",
+      "input_tokens": 52,
+      "output_tokens": 52,
+      "input_characters": 267,
+      "output_characters": 267,
+      "elapsed_seconds": 0.9967148000141606,
+      "required_checks": 4,
+      "missing_required_fragments": [],
+      "missing_exact_material": [],
+      "fully_retained_filler_spans": [],
+      "status": "unchanged",
+      "reason": "all_retained",
+      "source_mapping_valid": true,
+      "requests": 1,
+      "model_input_tokens": 1449,
+      "model_evaluations": 3,
+      "decisions": [
+        {
+          "start": 0,
+          "end": 91,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.08226649238825755,
+            "information": 0.22335404146130572,
+            "author_intent": 0.9047893008694977
+          }
+        },
+        {
+          "start": 92,
+          "end": 214,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.14817665045841008,
+            "information": 0.23644193808071565,
+            "author_intent": 0.13108235532371076
+          }
+        },
+        {
+          "start": 215,
+          "end": 267,
+          "keep": true,
+          "reason": "model_keep_or_uncertain",
+          "scores": {
+            "filler": 0.4973881581401073,
+            "information": 0.13988859287577504,
+            "author_intent": 0.17799214757250229
+          }
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "dataset": "competitor-smoke-v1.jsonl",
+  "dataset_sha256": "7e52bba7154f9043a4625e6ea2422997cdabe939abbdaf2b718620560d2e7aa7",
+  "reference_encoding": "cl100k_base",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "scope": "20 developer-authored synthetic messages. Dataset development/evaluation status is documented separately. One warm pass per setting. This runner does not tune prompts or thresholds. Retention checks test normalized lexical fragments and explicitly exact material, not reader answers or semantic equivalence. Filler spans are reported only when entirely retained, not as a word-removal score. CPU/GPU timings describe these installed configurations and exclude model download, loading, and warm-up. No downstream inference or monetary savings measured.",
+  "summary": [
+    {
+      "method": "unpruned",
+      "cases": 20,
+      "input_tokens": 953,
+      "output_tokens": 953,
+      "token_reduction": 0.0,
+      "required_checks": 78,
+      "passed_required_checks": 78,
+      "missing_required_checks": 0,
+      "cases_with_missing_checks": 0,
+      "fully_retained_filler_spans": 33,
+      "median_seconds": 0.0,
+      "total_seconds": 0
+    },
+    {
+      "method": "lesswise-fast",
+      "cases": 20,
+      "input_tokens": 953,
+      "output_tokens": 772,
+      "token_reduction": 0.18992654774396645,
+      "required_checks": 78,
+      "passed_required_checks": 78,
+      "missing_required_checks": 0,
+      "cases_with_missing_checks": 0,
+      "fully_retained_filler_spans": 2,
+      "median_seconds": 1.8217898000148125,
+      "total_seconds": 34.3776127997553
+    }
+  ]
+}

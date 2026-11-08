@@ -12,7 +12,7 @@
     <header>
       <a class="wordmark" href="/">LessWise<span class="brand-dot">.</span></a>
       <div class="model-controls">
-        <label class="model-picker" for="mode">Prune <select id="mode" aria-label="Pruning mode"><option value="words">Passages → words · experimental</option><option value="sentences" selected>Passages · fast</option></select></label>
+        <label class="model-picker" for="mode">Prune <select id="mode" aria-label="Pruning mode"><option value="words">Passages → words · experimental</option><option value="sentences" selected>Passages · fast</option><option id="fast-passages-option" value="sentences-fast" disabled>Passages · faster</option></select></label>
         <label class="model-picker" for="model">Model <select id="model" aria-label="Model" disabled><option>Loading…</option></select></label>
         <span id="model-state" class="model-state"><span class="dot"></span><span>Checking local model…</span></span>
       </div>
@@ -23,6 +23,7 @@
     </section>
     <label class="scope-control"><input type="checkbox" id="remove-boilerplate" checked> Remove routine boilerplate <span>Keep case-specific content and instructions.</span></label>
     <label class="scope-control"><input type="checkbox" id="remove-contact-details" aria-describedby="contact-note"> Remove redundant contact details <span id="contact-note">Requester email and phone are already in ticket metadata. Keep details needed for the issue.</span></label>
+    <label class="scope-control"><input type="checkbox" id="block-first" disabled> Group paragraphs and lists first <span>Refine mixed blocks into sentences and clauses.</span></label>
     <div class="threshold-controls">
       <div class="threshold-control">
         <label for="passage-threshold">Passage removal threshold <output id="passage-threshold-value" for="passage-threshold">70%</output></label>
@@ -42,8 +43,18 @@
         <textarea id="input" maxlength="100000" spellcheck="false" placeholder="Paste a message, document, or transcript…"></textarea>
       </div>
       <div class="pane">
-        <div class="pane-heading"><label for="output">Cleaned text</label><span id="output-count">0 characters</span></div>
+        <div class="pane-heading">
+          <label id="result-title" for="output">Cleaned text</label>
+          <div class="result-actions">
+            <label id="diff-toggle-control" class="diff-toggle" hidden><input id="show-passage-diff" type="checkbox" checked> Show removals</label>
+            <span id="output-count">0 characters</span>
+          </div>
+        </div>
         <textarea id="output" readonly spellcheck="false" placeholder="Your cleaned text will appear here."></textarea>
+        <div id="passage-diff" class="passage-diff" role="region" aria-label="Original text with removals" hidden>
+          <div class="diff-legend"><span>Original text</span><span id="diff-summary"></span></div>
+          <div id="passage-diff-text" class="passage-diff-text"></div>
+        </div>
       </div>
     </section>
     <div class="result-bar"><p id="status" role="status" aria-live="polite">Ready when you are.</p><span id="metrics"></span></div>

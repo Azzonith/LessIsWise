@@ -127,6 +127,7 @@ class SlotHandler(BaseHTTPRequestHandler):
                 {
                     "model": self.server.model,
                     "answers": {q["id"]: p for q, p in zip(questions, answers, strict=True)},
+                    "timings": self.server.engine.last_profile,
                     "usage": {
                         "input_tokens": tokens,
                         "output_tokens": 0,

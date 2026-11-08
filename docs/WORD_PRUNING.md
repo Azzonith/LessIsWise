@@ -1,6 +1,6 @@
 # Contextual word/span pruning
 
-**Current implementation, 2026-10-25:** word compression is optional. The default UI uses fast sentence/clause cleanup; **Passages → words · experimental** adds word decisions on retained text. The native staged recipe is `shared-span-actions-v2`; fine-edit mechanics remain `word-edits-v3`. Decider 4B remains the decision checkpoint. Questions now share only the source prefix and run in isolated sequences. See [span actions and current evidence](SPAN_ACTIONS.md), [current state](CURRENT_STATE.md), and [shared execution](SHARED_SCORING.md).
+**Current implementation, 2026-10-25:** word compression is optional. The default UI uses fast sentence/clause cleanup; **Passages → words · experimental** adds word decisions on retained text. The native staged recipe is `shared-span-actions-v3`; fine-edit mechanics remain `word-edits-v3`. V3 refines the passage information question; the [new quality/QA comparison](../benchmarks/PASSAGE_QUALITY.md) measures passage mode only. Decider 4B remains the decision checkpoint. Questions share only the source prefix and run in isolated sequences. See [span actions](SPAN_ACTIONS.md), [current state](CURRENT_STATE.md), and [shared execution](SHARED_SCORING.md).
 
 ## Word decisions and web controls
 
@@ -20,7 +20,7 @@ For example, a 90% word cutoff means deletion >0.9 and content/review <0.1; 80% 
 
 Library settings are `delete_threshold` for passage removal, `word_delete_threshold` / `word_retain_threshold` for staged fine edits, and `word_review_loss_threshold` for dimension reviews. Strict non-staged word profiles use their ordinary `delete_threshold` / `retain_threshold`. The web API takes `passage_threshold` and `word_threshold`, validates them before inference, and returns effective thresholds plus audit details.
 
-The staged candidate limit is evaluated on the retained fine-stage input. An oversized original defers fine planning and full cost estimation until after passage cleanup. Remaining request/cost budgets are checked before word inference. If the retained baseline or budget still cannot fit, checked passage output is returned with an explicit word-stage skip reason; words are not silently truncated to the first 512 candidates.
+The staged candidate limit is evaluated on the retained fine-stage input. Every staged word run defers fine planning and full cost estimation until after passage cleanup. The UI enforces passage-first execution for every model, even with both cleanup flags off. Library callers can request this with `passage_first=True`; strict non-staged word profiles remain available. Remaining request/cost budgets are checked before word inference. If the retained baseline or budget still cannot fit, checked passage output is returned with an explicit word-stage skip reason; words are not silently truncated to the first 512 candidates.
 
 ## Current evidence and limits
 

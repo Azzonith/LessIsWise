@@ -59,6 +59,11 @@ def test_questions_share_only_the_prefix_and_report_all_decode_batches():
     assert evaluations == len(engine.lib.batches) == 3
     assert usage == sum(len(part) for part in engine.lib.batches)
     assert len(answers) == 3
+    assert engine.last_profile["prefix_tokens"] == prefix
+    assert engine.last_profile["question_tokens"] == usage - prefix
+    assert engine.last_profile["question_groups"] == evaluations - 1
+    parts = [value for name, value in engine.last_profile.items() if name.endswith("seconds")]
+    assert all(value >= 0 for value in parts)
     assert engine.lib.copies == [(0, 1, 0, -1), (0, 2, 0, -1), (0, 1, 0, -1)]
     assert all(seq == 0 and not output for _, _, seq, output in engine.lib.batches[0])
     for part in engine.lib.batches[1:]:

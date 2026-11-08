@@ -1,0 +1,141 @@
+{
+  "scope": "Known development/regression cases, plus explicitly authored detail-dense cases. Wording checks are diagnostics, not semantic accuracy. No target deletion percentage. Private source/output stay under ignored benchmark-results. GPU in-process calls for both models exclude model loading and HTTP; model precision, protocol and question interaction differ.",
+  "model": "pplx",
+  "weights": ".tools\\models\\decider-flash-v1.2-q8_0.gguf",
+  "runtime": "llama.cpp b11669 Vulkan, AMD Radeon RX 9070 XT",
+  "variants": [
+    "binary"
+  ],
+  "pplx_grouping": "independent",
+  "removal_cutoff": 0.7,
+  "rows": [
+    {
+      "output_sha256": "87f816bb036b32e7a9ada7c1015423b596e0cddaa8dfcf8ad25ff6abfa87355c",
+      "output_characters": 1506,
+      "seconds": 9.683830699999817,
+      "slots": 46,
+      "input_tokens": 40837,
+      "requests": 3,
+      "variant": "binary",
+      "contact_cleanup": false,
+      "source_map_valid": true,
+      "character_reduction": 0.4545454545454546,
+      "repeat": 1,
+      "calls": [
+        {
+          "seconds": 7.725916800001869,
+          "input_tokens": 32681,
+          "decision_slots": 37,
+          "decode_calls": 10,
+          "question_grouping": "one-question-per-sequence"
+        },
+        {
+          "seconds": 1.6149698999943212,
+          "input_tokens": 6913,
+          "decision_slots": 8,
+          "decode_calls": 2,
+          "question_grouping": "one-question-per-sequence"
+        },
+        {
+          "seconds": 0.3138436999870464,
+          "input_tokens": 1243,
+          "decision_slots": 1,
+          "decode_calls": 1,
+          "question_grouping": "one-question-per-sequence"
+        }
+      ]
+    },
+    {
+      "output_sha256": "87f816bb036b32e7a9ada7c1015423b596e0cddaa8dfcf8ad25ff6abfa87355c",
+      "output_characters": 1506,
+      "seconds": 9.657657200004905,
+      "slots": 46,
+      "input_tokens": 40837,
+      "requests": 3,
+      "variant": "binary",
+      "contact_cleanup": false,
+      "source_map_valid": true,
+      "character_reduction": 0.4545454545454546,
+      "repeat": 2,
+      "calls": [
+        {
+          "seconds": 7.698649900004966,
+          "input_tokens": 32681,
+          "decision_slots": 37,
+          "decode_calls": 10,
+          "question_grouping": "one-question-per-sequence"
+        },
+        {
+          "seconds": 1.6222986000066157,
+          "input_tokens": 6913,
+          "decision_slots": 8,
+          "decode_calls": 2,
+          "question_grouping": "one-question-per-sequence"
+        },
+        {
+          "seconds": 0.30904150000424124,
+          "input_tokens": 1243,
+          "decision_slots": 1,
+          "decode_calls": 1,
+          "question_grouping": "one-question-per-sequence"
+        }
+      ]
+    },
+    {
+      "output_sha256": "87f816bb036b32e7a9ada7c1015423b596e0cddaa8dfcf8ad25ff6abfa87355c",
+      "output_characters": 1506,
+      "seconds": 9.757299499993678,
+      "slots": 46,
+      "input_tokens": 40837,
+      "requests": 3,
+      "variant": "binary",
+      "contact_cleanup": false,
+      "source_map_valid": true,
+      "character_reduction": 0.4545454545454546,
+      "repeat": 3,
+      "calls": [
+        {
+          "seconds": 7.786979299999075,
+          "input_tokens": 32681,
+          "decision_slots": 37,
+          "decode_calls": 10,
+          "question_grouping": "one-question-per-sequence"
+        },
+        {
+          "seconds": 1.6271736000053352,
+          "input_tokens": 6913,
+          "decision_slots": 8,
+          "decode_calls": 2,
+          "question_grouping": "one-question-per-sequence"
+        },
+        {
+          "seconds": 0.31345580000197515,
+          "input_tokens": 1243,
+          "decision_slots": 1,
+          "decode_calls": 1,
+          "question_grouping": "one-question-per-sequence"
+        }
+      ]
+    }
+  ],
+  "source_sha256": "ecd4c606c660ba17df7a3d9d5fab1b3c27c23ecd11776df4ec6012f9114dd894",
+  "source_characters": 2761,
+  "warmups": "one full-input operation per variant, excluded",
+  "summary": [
+    {
+      "variant": "binary",
+      "median_seconds": 9.683830699999817,
+      "output_stable": true,
+      "output_characters": [
+        1506,
+        1506,
+        1506
+      ],
+      "slots": [
+        46,
+        46,
+        46
+      ]
+    }
+  ]
+}
