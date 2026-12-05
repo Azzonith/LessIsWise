@@ -7,7 +7,6 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from benchmarks.legacy.jev import JevProvider
 from lessiswise import Pruner, PruningPolicy
 from lessiswise.models import text_hash
 from lessiswise.providers import (
@@ -21,7 +20,7 @@ def main() -> int:
     parser.add_argument(
         "--dataset", type=Path, default=Path(__file__).parent / "datasets/smoke.jsonl"
     )
-    parser.add_argument("--provider", choices=("fixture", "jev", "openai"), default="fixture")
+    parser.add_argument("--provider", choices=("fixture", "openai"), default="fixture")
     parser.add_argument("--model")
     parser.add_argument("--endpoint")
     parser.add_argument("--output", type=Path, required=True)
@@ -33,8 +32,6 @@ def main() -> int:
         case = json.loads(line)
         if args.provider == "fixture":
             provider: Any = FixtureProvider(case["scores"], source_sha256=text_hash(case["text"]))
-        elif args.provider == "jev":
-            provider = JevProvider.from_env(model=args.model or "jev-1.13.0", url=args.endpoint)
         else:
             provider = OpenAIDecisionsProvider.from_env(
                 model=args.model or "gpt-6-luna", url=args.endpoint

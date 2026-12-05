@@ -4,47 +4,45 @@ import json
 
 import httpx
 import pytest
-from test_local_provider import props, row
 
-from benchmarks.legacy import LlamaCppProvider
 from lessiswise import Pruner, PruningPolicy, SourceRange
 from lessiswise.cli import main
-from lessiswise.models import Unit
+from lessiswise.models import DecisionResponse, ProviderCapabilities, ProviderUsage, Unit
 from lessiswise.rendering import validate_mapping
 
 
-def removable_handler(request):
-    if request.url.path == "/props":
-        return httpx.Response(200, json=props())
-    prompts = json.loads(request.content)["prompt"]
-    return httpx.Response(
-        200,
-        json=[
-            row(
-                i,
-                no=-20 if "Question: Is the selected" in prompt else 0,
-                yes=0 if "Question: Is the selected" in prompt else -20,
-            )
-            for i, prompt in enumerate(prompts)
-        ],
-    )
+class RemovableProvider:
+    name = "test"
+    model = "test-removable"
+    pricing = None
+    capabilities = ProviderCapabilities(64_000, 32_767, 256, supports_choice_readout=True)
+
+    def validate_policy_profile(self, profile):
+        pass
+
+    def check(self, *, timeout):
+        return {"model": self.model}
+
+    def close(self):
+        pass
+
+    def evaluate(self, request, *, timeout, max_response_bytes):
+        answers = {q.name: float(q.name.endswith(".filler")) for q in request.questions}
+        return DecisionResponse(answers, self.model, ProviderUsage(0, 0))
 
 
 def test_every_passage_reaches_model_without_semantic_gates():
     text = "# Incident\r\n\r\nDo not delete the cache.\r\n\r\n```\r\nexit(1)\r\n```\r\n"
-    with httpx.Client(transport=httpx.MockTransport(removable_handler)) as client:
-        with Pruner(LlamaCppProvider(client=client), policy=PruningPolicy.model_driven()) as pruner:
-            plan = pruner.plan(text)
-            assert all(unit.eligible for unit in plan.units)
-            questions = [q for request in plan.requests for q in request.questions]
-            assert len(questions) == 2 * len(plan.units)
-            payload = pruner.provider.payload(plan.requests[0])
-            for prompt in payload["prompt"]:
-                assert f"Document:\n{text}\n\nSelected passage:\n" in prompt
-                assert "source_sha256" not in prompt
-            # Deliberately wrong model scores must remain visible as wrong decisions;
-            # no lexical fallback may silently override them in this experiment.
-            result = pruner.prune(text)
+    with Pruner(RemovableProvider(), policy=PruningPolicy.model_driven()) as pruner:
+        plan = pruner.plan(text)
+        assert all(unit.eligible for unit in plan.units)
+        questions = [q for request in plan.requests for q in request.questions]
+        assert len(questions) == 2 * len(plan.units)
+        state = json.loads(plan.requests[0].state)
+        assert state["document"] == text
+        assert all(any(unit["id"] == q.unit_id for unit in state["units"]) for q in questions)
+        # Wrong model scores must stay visible rather than being overridden by lexical rules.
+        result = pruner.prune(text)
     assert all(not decision.keep for decision in result.decisions)
     assert result.provenance["policy"]["profile"] == "model-v1"
     assert result.provenance["policy"]["calibrated"] is False
@@ -54,12 +52,11 @@ def test_every_passage_reaches_model_without_semantic_gates():
 def test_explicit_caller_protection_survives_model_driven_mode():
     text = "Keep this exact text.\r\n\r\nAn unprotected passage."
     protected = SourceRange(0, len("Keep this exact text."))
-    with httpx.Client(transport=httpx.MockTransport(removable_handler)) as client:
-        with Pruner(LlamaCppProvider(client=client), policy=PruningPolicy.model_driven()) as pruner:
-            plan = pruner.plan(text, protected_ranges=(protected,))
-            assert plan.units[0].protections == ("caller_protected",)
-            assert all(q.unit_id != plan.units[0].id for r in plan.requests for q in r.questions)
-            result = pruner.prune(text, protected_ranges=(protected,))
+    with Pruner(RemovableProvider(), policy=PruningPolicy.model_driven()) as pruner:
+        plan = pruner.plan(text, protected_ranges=(protected,))
+        assert plan.units[0].protections == ("caller_protected",)
+        assert all(q.unit_id != plan.units[0].id for r in plan.requests for q in r.questions)
+        result = pruner.prune(text, protected_ranges=(protected,))
     assert result.text == "Keep this exact text."
     validate_mapping(text, result.text, result.source_map)
 
@@ -77,10 +74,9 @@ def test_deletion_requires_both_model_votes_and_keeps_ties(removable, informatio
 
 
 def test_tone_preservation_reaches_local_model_question():
-    provider = LlamaCppProvider()
+    provider = RemovableProvider()
     plan = Pruner(provider, policy=PruningPolicy.model_driven(preserve_tone=True)).plan("Hello!")
-    prompts = provider.payload(plan.requests[0])["prompt"]
-    assert "sentiment, tone, or social meaning" in prompts[1]
+    assert "sentiment, tone, or social meaning" in plan.requests[0].questions[1].instructions
 
 
 def test_model_driven_cli_uses_profile_defaults(tmp_path, monkeypatch, capsys):
@@ -90,7 +86,7 @@ def test_model_driven_cli_uses_profile_defaults(tmp_path, monkeypatch, capsys):
 
     source = tmp_path / "input.txt"
     source.write_text("An unprotected passage.")
-    with httpx.Client(transport=httpx.MockTransport(handler_for("openai"))) as client:
+    with httpx.Client(transport=httpx.MockTransport(handler_for())) as client:
         provider = OpenAIDecisionsProvider(api_key="fake-key", client=client)
         monkeypatch.setattr(OpenAIDecisionsProvider, "from_env", lambda **kwargs: provider)
         args = ["prune", str(source), "--provider", "openai", "--policy-profile", "model-v1"]

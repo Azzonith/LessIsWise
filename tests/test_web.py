@@ -3,12 +3,11 @@
 import json
 from dataclasses import replace
 
-import httpx
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from test_model_policy import removable_handler
+from test_model_policy import RemovableProvider
 
-from benchmarks.legacy import LlamaCppProvider
 from lessiswise.cli import main
 from lessiswise.errors import ProviderError
 from lessiswise.web import WebApplication, create_demo_app
@@ -16,14 +15,7 @@ from lessiswise.web import WebApplication, create_demo_app
 
 @pytest.fixture
 def local_ui():
-    clients = []
-
-    def factory():
-        client = httpx.Client(transport=httpx.MockTransport(removable_handler))
-        clients.append(client)
-        return LlamaCppProvider(client=client)
-
-    application = WebApplication(factory)
+    application = WebApplication(RemovableProvider, shared_scoring=False)
     app = create_demo_app(application, port=8088)
     with TestClient(app, base_url="http://127.0.0.1:8088") as browser:
 
@@ -31,11 +23,7 @@ def local_ui():
             response = browser.request(method, path, content=body, headers=headers)
             return response.status_code, response.headers, response.content
 
-        try:
-            yield application, request
-        finally:
-            for client in clients:
-                client.close()
+        yield application, request
 
 
 def test_ui_assets_and_model_status(local_ui):
@@ -66,7 +54,7 @@ def test_ui_assets_and_model_status(local_ui):
 def test_clean_timing_diagnostics_are_opt_in(local_ui):
     application, request = local_ui
 
-    class TimedProvider(LlamaCppProvider):
+    class TimedProvider(RemovableProvider):
         enabled = False
 
         def enable_timings(self):
@@ -76,16 +64,15 @@ def test_clean_timing_diagnostics_are_opt_in(local_ui):
             assert self.enabled
             return [{"batches": [{"sequence_tokens": [450]}]}]
 
-    with httpx.Client(transport=httpx.MockTransport(removable_handler)) as client:
-        application.provider_factory = lambda: TimedProvider(client=client)
-        headers = {"Content-Type": "application/json"}
-        payload = {"text": "Hello! Server A7 failed."}
-        status, _, body = request("POST", "/api/clean", json.dumps(payload), headers)
-        assert status == 200
-        plain = json.loads(body)
-        assert "timings" not in plain
-        traced = payload | {"include_timings": True}
-        status, _, body = request("POST", "/api/clean", json.dumps(traced), headers)
+    application.provider_factory = TimedProvider
+    headers = {"Content-Type": "application/json"}
+    payload = {"text": "Hello! Server A7 failed."}
+    status, _, body = request("POST", "/api/clean", json.dumps(payload), headers)
+    assert status == 200
+    plain = json.loads(body)
+    assert "timings" not in plain
+    traced = payload | {"include_timings": True}
+    status, _, body = request("POST", "/api/clean", json.dumps(traced), headers)
     assert status == 200
     result = json.loads(body)
     assert result["timings"] == [{"batches": [{"sequence_tokens": [450]}]}]
@@ -129,6 +116,7 @@ def test_fast_passage_endpoint_uses_keep_scores_and_conditional_checks(local_ui)
     from test_keep_scoring import KeepProvider
 
     application, request = local_ui
+    application.shared_scoring = True
     provider = KeepProvider(["Generic notice."])
     application.provider_factory = lambda: provider
     status, _, body = request(
@@ -154,7 +142,7 @@ def test_fast_passage_endpoint_uses_keep_scores_and_conditional_checks(local_ui)
     assert all(r["scores"]["author_request"] is None for r in data["decisions"])
 
 
-def test_fast_passage_endpoint_rejects_legacy_model_without_inference(local_ui):
+def test_fast_passage_endpoint_rejects_nonshared_provider_without_inference(local_ui):
     _, request = local_ui
     status, _, body = request(
         "POST",
@@ -170,6 +158,7 @@ def test_block_grouping_routes_to_hierarchy_and_retained_text_words(local_ui, mo
     from test_block_pruning import BlocksProvider
 
     application, request = local_ui
+    application.shared_scoring = True
     text = "Generic notice.\n\nKeep this case."
     provider = BlocksProvider(boilerplate=["Generic notice."], fine_after=["Keep case."])
     application.provider_factory = lambda: provider
@@ -186,7 +175,7 @@ def test_block_grouping_routes_to_hierarchy_and_retained_text_words(local_ui, mo
     assert data["source_map"]
 
 
-def test_block_grouping_rejects_legacy_model_without_inference(local_ui):
+def test_block_grouping_rejects_nonshared_provider_without_inference(local_ui):
     _, request = local_ui
     status, _, body = request(
         "POST",
@@ -236,6 +225,7 @@ def test_api_reports_a_passage_limit_before_model_calls(local_ui, mode):
     from test_boilerplate_scope import ScopedProvider
 
     application, request = local_ui
+    application.shared_scoring = True
     provider = ScopedProvider()
     provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
     application.provider_factory = lambda: provider
@@ -281,6 +271,7 @@ def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui):
     from test_boilerplate_scope import ScopedProvider
 
     application, request = local_ui
+    application.shared_scoring = True
     original = (
         "🙂 The system moved into another room, and frankly, the artwork looks rather pretty."
     )
@@ -323,6 +314,7 @@ def test_passage_diff_uses_final_output_when_review_rejects_proposed_deletions(l
             return replace(response, answers=answers)
 
     application, request = local_ui
+    application.shared_scoring = True
     original = "Hello there! Keep this supplied material."
     provider = RejectFinalReview(["Hello there!"])
     provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
@@ -441,13 +433,16 @@ def test_model_selection_routes_readiness_and_cleaning_to_selected_factory(local
 @pytest.mark.parametrize("mode", ["sentences", "words"])
 def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeypatch, mode):
     application, request = local_ui
+    application.shared_scoring = True
     calls = []
 
     def decisions(transport, outgoing):
         assert outgoing.url == "https://api.openai.com/v1/decisions"
         assert outgoing.headers["authorization"] == "Bearer fake-key"
         body = json.loads(outgoing.content)
-        assert "The VPN disconnects every five minutes." in body["input"]
+        assert body["input"].startswith(
+            "Original message:\nThe VPN disconnects every five minutes."
+        )
         calls.append(body)
         answers = []
         for question in body["questions"]:
@@ -462,9 +457,9 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeyp
             else:
                 answer["probability"] = 0
             answers.append(answer)
-        return httpx.Response(200, json={"model": body["model"], "answers": answers})
+        return httpx2.Response(200, json={"model": body["model"], "answers": answers})
 
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", decisions)
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", decisions)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     application.add_openai()
     _, _, body = request("GET", "/api/models")
@@ -483,7 +478,7 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeyp
     monkeypatch.setenv("OPENAI_API_KEY", "fake-key")
     _, _, body = request("GET", "/api/status?model=openai")
     status = json.loads(body)
-    assert status["ready"] and not status["supports_block_passages"]
+    assert status["ready"] and status["supports_block_passages"]
     assert not calls
     assert b"fake-key" not in body
 
@@ -504,6 +499,7 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeyp
     assert status_code == 200
     result = json.loads(body)
     assert result["selected"] == "openai"
+    assert result["shared_scoring"] and result["prompt_version"] == "shared-span-actions-v3"
     assert result["text"] == source
     choices = [q for call in calls for q in call["questions"] if q["type"] == "choice"]
     assert choices
@@ -555,6 +551,7 @@ def test_word_diff_map_composes_passage_and_word_removals_in_original_coordinate
     from test_boilerplate_scope import ScopedProvider
 
     application, request = local_ui
+    application.shared_scoring = True
     original = "🙂 Keep this case.\r\nGeneric notice.\r\nID: AB-42"
     expected = "🙂 Keep case.\r\nID: AB-42"
     provider = ScopedProvider(["Generic notice."], [expected])
@@ -706,6 +703,7 @@ def test_word_threshold_reaches_passage_first_word_gates(local_ui, threshold, re
     from test_word_pruning import EditProvider
 
     application, request = local_ui
+    application.shared_scoring = shared
     original, edited = "alpha as such omega.", "alpha omega."
 
     class StagedEditProvider(EditProvider):

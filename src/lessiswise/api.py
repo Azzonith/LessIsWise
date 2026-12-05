@@ -65,12 +65,11 @@ class PruneRequest(BaseModel):
     def ranges(self) -> tuple[SourceRange, ...]:
         return tuple(SourceRange(item.start, item.end) for item in self.protected_ranges)
 
-    def policy(self, *, shared_scoring: bool) -> PruningPolicy:
+    def policy(self) -> PruningPolicy:
         return PruningPolicy.cleanup(
             words=self.mode == "words",
             remove_boilerplate=self.remove_boilerplate,
             remove_contact_details=self.remove_contact_details,
-            shared_scoring=shared_scoring,
         )
 
 
@@ -192,7 +191,7 @@ async def _openai_worker(
             with telemetry.processing() if telemetry is not None else nullcontext():
                 return await pruner.prune(
                     payload.text,
-                    policy=payload.policy(shared_scoring=False),
+                    policy=payload.policy(),
                     protected_ranges=payload.ranges(),
                 )
 
@@ -225,7 +224,7 @@ async def _flash_worker(
                 with Pruner(provider, limits=limits) as pruner:
                     return pruner.prune(
                         payload.text,
-                        policy=payload.policy(shared_scoring=True),
+                        policy=payload.policy(),
                         protected_ranges=payload.ranges(),
                     )
 

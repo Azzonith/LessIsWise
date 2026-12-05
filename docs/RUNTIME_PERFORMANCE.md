@@ -118,7 +118,7 @@ After the CPU correction, native worker time accounts for about 98% of end-to-en
 - Staged word planning now waits for actual passage output. The original is indexed for the audit, but no speculative word/pair plan or full fine-stage cost estimate is constructed there. Fine budgets are checked on retained text.
 - Every UI model selection runs a passage stage before word compression, even when both removal flags are disabled. Library callers can choose `passage_first=True`; strict standalone word profiles remain available.
 - Native wire construction no longer computes unused edit hunks for passage questions or full-document reviews. Necessary hunks use exact prefix/suffix comparisons in C-backed string operations instead of per-character Python scanning. Unicode property tests compare the resulting boundaries against an independent reference and reconstruct the exact edited text.
-- Worker responses expose source-free timing/token diagnostics, and `benchmarks/profile_runtime.py` records per-stage client and worker workload.
+- Worker responses expose source-free timing/token diagnostics, and the [archived profiler](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/benchmarks/profile_runtime.py) records per-stage client and worker workload.
 
 No prompt shortening, threshold reduction, review removal, question merging, or model replacement was used to obtain the measured improvement.
 
@@ -143,10 +143,4 @@ The remaining items are proposed follow-ups, not implemented speed claims. Autom
 
 ## Reproduce
 
-With the existing worker running and the private input file available locally:
-
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.profile_runtime --input benchmark-results/spacing-input.txt --output benchmark-results/runtime-new.json --label current --repeats 3
-```
-
-Use `--modes passages` for the faster measurement, or `--contact-cleanup` to test that policy separately. Outputs must be new files. The profiler writes partial results after each measured run and never serializes source text, edited text, or probabilities. Use `docs/TASKS.md` to track ongoing work.
+Reproduce these runs from the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/RUNTIME_PERFORMANCE.md#reproduce).

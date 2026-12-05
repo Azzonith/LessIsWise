@@ -3,14 +3,15 @@ import json
 from decimal import Decimal
 
 import httpx
+import httpx2
 import pytest
 
-from benchmarks.legacy.jev import JevProvider
 from lessiswise import ConfigurationError, ExecutionLimits, PriceSchedule, Pruner, PruningPolicy
 from lessiswise.accounting import usage_cost
 from lessiswise.errors import ResponseError
 from lessiswise.models import DecisionRequest, ProviderUsage, Question
 from lessiswise.providers import OpenAIDecisionsProvider
+from lessiswise.providers.flash import FlashScoringProvider
 
 
 @pytest.mark.parametrize("invalid", [None, "missing", "duplicate", "unnormalized"])
@@ -63,34 +64,67 @@ def test_openai_choice_distribution_maps_each_readout_by_value(invalid):
             assert error.value.usage == ProviderUsage(input_tokens=25)
 
 
-def handler_for(provider_name, *, mutate=None):
+def test_openai_shared_cleanup_uses_flash_candidates_context_and_questions():
+    class FlashReference(FlashScoringProvider):
+        name = "flash"
+        model = "flash-reference"
+
+    flash = FlashReference(None)
+    openai = OpenAIDecisionsProvider()
+    policy = PruningPolicy.cleanup(remove_boilerplate=True)
+    source = "Hello! The VPN connection drops, and frankly this is really annoying."
+    expected = Pruner(flash, policy=policy).plan(source)
+    actual = Pruner(openai, policy=policy).plan(source)
+    assert actual.units == expected.units
+    assert any(unit.kind == "clause" for unit in actual.units)
+    assert actual.requests == expected.requests
+    assert openai.capabilities.supports_word_candidate_ranking
+    for request in actual.requests:
+        assert request.shared_edit_context
+        flash_wire, readouts = flash.wire(request)
+        payload = openai.payload(request)
+        assert payload["input"] == flash_wire["context"]
+        choices = payload["questions"]
+        assert len(choices) == len(flash_wire["questions"])
+        answers = []
+        vectors = []
+        for remote, local in zip(choices, flash_wire["questions"], strict=True):
+            assert remote["instructions"] == local["instructions"]
+            answer = {"name": remote["name"], "type": remote["type"]}
+            if local["categorical"]:
+                assert [item["value"] for item in remote["choices"]] == local["options"]
+                vector = [1.0] + [0.0] * (len(local["options"]) - 1)
+                answer["probabilities"] = [
+                    {"value": option, "probability": probability}
+                    for option, probability in zip(local["options"], vector, strict=True)
+                ]
+            else:
+                vector = [0.75, 0.25]
+                answer["probability"] = vector[1]
+            vectors.append(vector)
+            answers.append(answer)
+        parsed = openai.parse({"model": openai.model, "answers": answers}, ProviderUsage(), request)
+        assert parsed.answers == {name: vectors[slot][index] for name, slot, index in readouts}
+
+
+def handler_for(*, mutate=None):
     def handler(request):
         body = json.loads(request.content)
         assert request.headers["authorization"] == "Bearer fake-key"
-        if provider_name == "jev":
-            assert request.url.path == "/v1/systemone"
-            assert "state" in body and "input" not in body
-            questions = body["questions"]
-            answers = {
-                name: {"type": "noul", "noul": 1 if name.endswith(".filler") else 0}
-                for name in reversed(questions)
-            }
-            response = {"model": "jev-1.13.0", "answers": answers}
-        else:
-            assert request.url.path == "/v1/decisions"
-            assert "input" in body and "state" not in body
-            assert all(q["type"] == "predicate" for q in body["questions"])
-            response = {
-                "model": "gpt-6-luna",
-                "answers": [
-                    {
-                        "name": q["name"],
-                        "type": "predicate",
-                        "probability": 1 if q["name"].endswith(".filler") else 0,
-                    }
-                    for q in reversed(body["questions"])
-                ],
-            }
+        assert request.url.path == "/v1/decisions"
+        assert "input" in body and "state" not in body
+        assert all(q["type"] == "predicate" for q in body["questions"])
+        response = {
+            "model": "gpt-6-luna",
+            "answers": [
+                {
+                    "name": q["name"],
+                    "type": "predicate",
+                    "probability": 1 if q["name"].endswith(".filler") else 0,
+                }
+                for q in reversed(body["questions"])
+            ],
+        }
         response["usage"] = {"input_tokens": 100, "output_tokens": 10}
         if mutate:
             mutate(response)
@@ -103,16 +137,9 @@ def handler_for(provider_name, *, mutate=None):
     return handler
 
 
-@pytest.mark.parametrize(
-    "provider_class,model,name",
-    [
-        (JevProvider, "jev-1.13.0", "jev"),
-        (OpenAIDecisionsProvider, "gpt-6-luna", "openai"),
-    ],
-)
-def test_sync_wire_contract_and_caller_owned_client(provider_class, model, name):
-    with httpx.Client(transport=httpx.MockTransport(handler_for(name))) as client:
-        provider = provider_class(model=model, api_key="fake-key", client=client)
+def test_sync_wire_contract_and_caller_owned_client():
+    with httpx.Client(transport=httpx.MockTransport(handler_for())) as client:
+        provider = OpenAIDecisionsProvider(api_key="fake-key", client=client)
         with Pruner(provider) as pruner:
             result = pruner.prune("Hello!")
         assert result.text == ""
@@ -121,21 +148,14 @@ def test_sync_wire_contract_and_caller_owned_client(provider_class, model, name)
         assert result.cost.pruning_usd is None
 
 
-@pytest.mark.parametrize(
-    "provider_class,model,name",
-    [
-        (JevProvider, "jev-1.13.0", "jev"),
-        (OpenAIDecisionsProvider, "gpt-6-luna", "openai"),
-    ],
-)
-def test_async_wire_contract(provider_class, model, name):
+def test_async_wire_contract():
     from lessiswise import AsyncPruner
 
     async def exercise():
         async with httpx.AsyncClient(
-            transport=httpx.MockTransport(handler_for(name)),
+            transport=httpx.MockTransport(handler_for()),
         ) as client:
-            provider = provider_class(model=model, api_key="fake-key", async_client=client)
+            provider = OpenAIDecisionsProvider(api_key="fake-key", async_client=client)
             async with AsyncPruner(provider) as pruner:
                 result = await pruner.prune("Hello!")
             assert result.text == ""
@@ -154,9 +174,7 @@ def test_async_wire_contract(provider_class, model, name):
     ],
 )
 def test_bad_openai_response_falls_back_without_losing_reported_usage(mutate):
-    with httpx.Client(
-        transport=httpx.MockTransport(handler_for("openai", mutate=mutate))
-    ) as client:
+    with httpx.Client(transport=httpx.MockTransport(handler_for(mutate=mutate))) as client:
         result = Pruner(
             OpenAIDecisionsProvider(
                 api_key="fake-key",
@@ -198,14 +216,57 @@ def test_bounded_response_size():
         assert result.reason == "response_size_limit"
 
 
+@pytest.mark.parametrize("status,attempts", [(429, 2), (302, 1)])
+def test_sdk_leaves_retries_to_the_pruner_and_does_not_read_error_bodies(
+    monkeypatch, status, attempts
+):
+    calls = []
+
+    class ErrorBody(httpx2.SyncByteStream):
+        def __iter__(self):
+            pytest.fail("The SDK read a rejected response body")
+            yield b""
+
+    def rejected(transport, request):
+        calls.append(request)
+        return httpx2.Response(
+            status,
+            headers={"retry-after": "0", "location": "https://another.example"},
+            stream=ErrorBody(),
+        )
+
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", rejected)
+    provider = OpenAIDecisionsProvider(api_key="fake-key")
+    with Pruner(provider, limits=ExecutionLimits(max_attempts_per_batch=2)) as pruner:
+        result = pruner.prune("Hello!")
+    assert result.reason == f"http_{status}"
+    assert result.stats.attempts == len(calls) == attempts
+    assert all(request.url == "https://api.openai.com/v1/decisions" for request in calls)
+
+
+def test_sdk_stops_reading_when_the_response_exceeds_the_byte_limit(monkeypatch):
+    class LargeBody(httpx2.SyncByteStream):
+        def __iter__(self):
+            yield b"x" * 11
+            pytest.fail("The SDK read past the response byte limit")
+
+    def oversized(transport, request):
+        return httpx2.Response(200, stream=LargeBody())
+
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", oversized)
+    provider = OpenAIDecisionsProvider(api_key="fake-key")
+    with Pruner(provider, limits=ExecutionLimits(max_response_bytes=10)) as pruner:
+        result = pruner.prune("Hello!")
+    assert result.reason == "response_size_limit"
+
+
 def test_duplicate_json_keys_are_rejected():
-    raw = b'{"model":"jev-1.13.0","answers":{},"answers":{}}'
+    raw = b'{"model":"gpt-6-luna","answers":[],"answers":[]}'
     with httpx.Client(
         transport=httpx.MockTransport(lambda r: httpx.Response(200, content=raw))
     ) as client:
         result = Pruner(
-            JevProvider(
-                model="jev-1.13.0",
+            OpenAIDecisionsProvider(
                 api_key="fake-key",
                 client=client,
             )
@@ -244,7 +305,7 @@ def test_negative_and_overlapping_usage_is_rejected():
             response["usage"] = usage
 
         with httpx.Client(
-            transport=httpx.MockTransport(handler_for("openai", mutate=mutate)),
+            transport=httpx.MockTransport(handler_for(mutate=mutate)),
         ) as client:
             result = Pruner(
                 OpenAIDecisionsProvider(
@@ -256,6 +317,6 @@ def test_negative_and_overlapping_usage_is_rejected():
 
 
 def test_preserve_facts_tone_policy_is_present_in_questions():
-    provider = JevProvider(model="jev-1.13.0")
+    provider = OpenAIDecisionsProvider()
     plan = Pruner(provider, policy=PruningPolicy.preserve_facts(preserve_tone=True)).plan("Hello!")
     assert "sentiment" in plan.requests[0].questions[1].instructions

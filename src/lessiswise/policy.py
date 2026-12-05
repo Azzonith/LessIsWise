@@ -186,7 +186,8 @@ class PruningPolicy:
         word_threshold: float = 0.9,
         **options: Unpack[_PolicyOptions],
     ) -> PruningPolicy:
-        """Build the same passage or passage-then-word policy for HTTP callers."""
+        """Build the standard guarded passage or passage-then-word policy."""
+        options.setdefault("shared_scoring", True)
         options["delete_threshold"] = passage_threshold
         if words:
             return cls.word_pruning(

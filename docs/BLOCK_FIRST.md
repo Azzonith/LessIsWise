@@ -65,6 +65,6 @@ Earlier evidence is retained: scoring every small block first removed only 279/7
 
 412 tests pass, including sync/async retained-text word handoff, protected ranges, review rollback, deferred budgets, block guards, structural boundaries, API validation and strategy routing. Ruff lint/format and source mypy pass. Browser verification covers the grouping control, model/mode compatibility, the removal diff, decision inspection and the optional word path.
 
-Reproduce content checks with `.venv/Scripts/python.exe -m benchmarks.evaluate_blocks --output NEW.json`; use `--input PATH --strategies guarded keep-veto block-first` for warm paired timings. Reports refuse an existing output path. Input-mode Markdown/maps/audits use the report filename as their artifact prefix.
+The original Decider 4B commands are in the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/BLOCK_FIRST.md). Run the [current Flash regression](FLASH_REGRESSION.md) with `--method block-first` to check the supported backend.
 
 This delivers the requested grouping architecture, with modest measured gains and a cleanup tradeoff. It does not resolve the wider speed limitation. Larger isolated GPU groups, explicit long-document handling and any further pipeline improvements remain separate work. The focused real-message pilot remains deferred until engineering improvements are complete; only then should real-message evaluation guide final tuning.

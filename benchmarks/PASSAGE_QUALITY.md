@@ -153,12 +153,13 @@ workloads. Downloads, model loading and one separate warm-up are excluded.
 
 ## Reproduce
 
-Start the installed shared pruning worker with its usual launcher. Start the
-optional benchmark-only reader separately:
+Run the compression stage in the [Flash environment](../local/README.md).
+Select the PyTorch device for your GPU and start the benchmark-only reader separately.
 
 ```powershell
 powershell -File scripts/local-server.ps1 -ProfilePath local/qa-reader-profile.json
-.venv/Scripts/python.exe -m benchmarks.compare_llmlingua liw --dataset benchmarks/datasets/passage-qa-evaluation-v1.jsonl --output benchmark-results/qa-compression-new.json
+uv pip install --python (Get-Command python).Source ".[tokens]"
+python -m benchmarks.compare_llmlingua liw --device cuda --dataset benchmarks/datasets/passage-qa-evaluation-v1.jsonl --output benchmark-results/qa-compression-new.json
 .venv/Scripts/python.exe -m benchmarks.reader_eval --variant candidate:liw-fast=benchmark-results/qa-compression-new.json --output benchmark-results/qa-reader-new.json
 ```
 

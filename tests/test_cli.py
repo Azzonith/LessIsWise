@@ -141,7 +141,7 @@ def test_openai_cli_plans_offline_and_uses_decisions(tmp_path, capsys, monkeypat
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert main(["plan", str(source), "--provider", "openai"]) == 0
     assert json.loads(capsys.readouterr().out)["requests"]
-    with httpx.Client(transport=httpx.MockTransport(handler_for("openai"))) as client:
+    with httpx.Client(transport=httpx.MockTransport(handler_for())) as client:
         provider = OpenAIDecisionsProvider(api_key="fake-key", client=client)
         monkeypatch.setattr(OpenAIDecisionsProvider, "from_env", lambda **kwargs: provider)
         assert main(["prune", str(source), "--provider", "openai", "--strict"]) == 0

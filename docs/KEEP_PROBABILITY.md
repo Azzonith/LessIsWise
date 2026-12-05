@@ -60,10 +60,4 @@ Next, use a separate calibration set to refine the keep question/cutoff against 
 
 ## Reproduce
 
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.keep_probability --output benchmark-results/keep-new.json
-.\.venv\Scripts\python.exe -m benchmarks.keep_probability --dataset benchmarks/datasets/passage-qa-evaluation-v1.jsonl --no-contact-cleanup --output benchmark-results/keep-qa-new.json
-.\.venv\Scripts\python.exe -m benchmarks.keep_probability --input benchmark-results/spacing-input.txt --no-contact-cleanup --output benchmark-results/keep-runtime-new.json --repeats 3
-```
-
-Outputs must be new files. Interrupted quality runs can use `--resume` only with matching question, trial version, cutoff, cleanup settings, and dataset hashes. The first command uses contact cleanup for all cases; interpret its evaluation contact labels accordingly, or use the second command for that set. Five mechanical tests cover cutoff ties, exact protections/source mapping, document review, and final-check rollback. The full suite has 369 passing tests; lint, formatting, and type checks pass.
+Reproduce these runs from the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/KEEP_PROBABILITY.md#reproduce).

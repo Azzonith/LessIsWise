@@ -6,7 +6,6 @@ from decimal import Decimal
 
 import pytest
 
-from benchmarks.legacy.jev import JevProvider
 from lessiswise import ConfigurationError, Pruner, TargetProfile
 from lessiswise.cli import main
 from lessiswise.models import PriceSchedule, text_hash
@@ -103,7 +102,7 @@ def test_endpoint_configuration_rejects_invalid_or_insecure_urls(url):
 
 
 def test_request_plan_labels_heuristic_and_reserves_retry_cost():
-    provider = JevProvider(model="jev-1.13.0", pricing=PriceSchedule(Decimal("0.042")))
+    provider = OpenAIDecisionsProvider(pricing=PriceSchedule(Decimal("0.042")))
     plan = Pruner(provider).plan("Hello!")
     assert plan.estimated_cost_usd > 0
     assert "heuristic" in plan.estimate_basis
@@ -119,7 +118,7 @@ def test_cost_gate_can_skip_small_work_before_a_request():
         def count(self, text):
             return len(text.split())
 
-    provider = JevProvider(model="jev-1.13.0", pricing=PriceSchedule(Decimal(10)))
+    provider = OpenAIDecisionsProvider(pricing=PriceSchedule(Decimal(10)))
     result = Pruner(provider, target=TargetProfile(Counter(), Decimal("0.01"))).prune("Hello!")
     assert result.reason == "uneconomic_upper_bound"
     assert result.stats.attempts == 0

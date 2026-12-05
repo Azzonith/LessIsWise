@@ -50,8 +50,4 @@ policy = PruningPolicy.word_pruning(
 )
 ```
 
-Re-run the final smoke set with a new output filename:
-
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.word_eval --dataset benchmarks/datasets/staged-final-smoke-v1.jsonl --remove-boilerplate --encoding o200k_base --output benchmark-results/staged-new.json
-```
+The original word-run command is in the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/STAGED_PRUNING.md).

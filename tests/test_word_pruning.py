@@ -7,7 +7,6 @@ from decimal import Decimal
 
 import pytest
 
-from benchmarks.legacy import LlamaCppProvider
 from lessiswise import (
     AsyncPruner,
     ExecutionLimits,
@@ -18,6 +17,7 @@ from lessiswise import (
     TargetProfile,
 )
 from lessiswise.models import DecisionResponse, ProviderCapabilities, ProviderUsage
+from lessiswise.providers.shared import format_shared_questions
 from lessiswise.rendering import validate_mapping
 from lessiswise.word_pruning import (
     make_word_plan,
@@ -343,15 +343,22 @@ def test_malformed_combined_review_rolls_back_and_strict_mode_raises():
 
 
 def test_local_prompts_contain_actual_original_and_edit_instead_of_id_lookup():
-    provider = LlamaCppProvider()
     text = "My app is, unfortunately, broken."
-    plan = Pruner(provider, policy=policy()).plan(text)
-    prompts = [p for request in plan.requests for p in provider.payload(request)["prompt"]]
-    assert any(
-        f"Original text:\n{text}" in p and "Edited text:\nMy app is broken." in p for p in prompts
+    provider = EditProvider()
+    provider.capabilities = replace(
+        provider.capabilities, supports_shared_scoring=True, supports_choice_readout=True
     )
-    assert all("source_sha256" not in p and '"edits"' not in p for p in prompts)
-    assert all("For the proposed edit with id" not in p for p in prompts)
+    plan = make_word_plan(text, provider, policy(shared_scoring=True), None, ())
+    questions = []
+    for request in plan.requests:
+        wire, _ = format_shared_questions(
+            request, max_questions=provider.capabilities.max_questions
+        )
+        assert wire["context"].startswith(f"Original message:\n{text}")
+        assert "source_sha256" not in wire["context"] and '"edits"' not in wire["context"]
+        questions.extend(q["instructions"] for q in wire["questions"])
+    assert any("Before:" in q and "After:" in q and "My app is broken." in q for q in questions)
+    assert all("For the proposed edit with id" not in q for q in questions)
 
 
 def test_generic_decision_questions_explicitly_identify_their_edit():

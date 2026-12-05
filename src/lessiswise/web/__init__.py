@@ -94,6 +94,7 @@ class WebApplication:
         models: dict[str, tuple[str, ProviderFactory]] | None = None,
         default_model: str = "default",
         limits: ExecutionLimits = API_LIMITS,
+        shared_scoring: bool = True,
     ) -> None:
         self.provider_factory = provider_factory or _openai_provider
         if models is None and provider_factory is None:
@@ -108,6 +109,7 @@ class WebApplication:
             raise ConfigurationError("The default UI model must be registered.")
         self.default_model = default_model
         self.limits = limits
+        self.shared_scoring = shared_scoring
         self._running = threading.Lock()
 
     def add_openai(self, *, default: bool = False) -> None:
@@ -140,7 +142,7 @@ class WebApplication:
     def status(self, model: str | None = None) -> dict[str, Any]:
         key, factory = self._select(model)
         provider = factory()
-        supports_fast = provider.capabilities.supports_shared_scoring
+        supports_fast = self.shared_scoring and provider.capabilities.supports_shared_scoring
         result: dict[str, Any] = {
             "ready": False,
             "model": provider.model,
@@ -220,17 +222,21 @@ class WebApplication:
             provider = factory()
             fast_passages = mode == "sentences-fast"
             if block_first and not (
-                provider.capabilities.supports_shared_scoring
+                self.shared_scoring
+                and provider.capabilities.supports_shared_scoring
                 and provider.capabilities.supports_choice_readout
             ):
                 provider.close()
                 raise ValidationError("Choose the shared-scoring local model for block grouping.")
-            if fast_passages and not provider.capabilities.supports_shared_scoring:
+            if fast_passages and not (
+                self.shared_scoring and provider.capabilities.supports_shared_scoring
+            ):
                 provider.close()
                 raise ValidationError("Keep-veto requires a shared-scoring local model.")
             if guard_batch_tokens is not None:
                 if (
                     not isinstance(provider, GuardBatchProvider)
+                    or not self.shared_scoring
                     or not provider.capabilities.supports_shared_scoring
                     or guard_batch_tokens > provider.capabilities.max_request_tokens
                 ):
@@ -251,7 +257,7 @@ class WebApplication:
                 on_provider_error="raise",
                 remove_boilerplate=remove_boilerplate,
                 remove_contact_details=remove_contact_details,
-                shared_scoring=provider.capabilities.supports_shared_scoring,
+                shared_scoring=self.shared_scoring,
                 passage_strategy="block-first"
                 if block_first
                 else "keep-veto"
@@ -278,10 +284,12 @@ class WebApplication:
                 "model": pruner.provider.model,
                 "selected": key,
                 "profile": result.provenance["policy"]["profile"],
+                "prompt_version": result.provenance["prompt_version"],
+                "segmenter_version": result.provenance["segmenter_version"],
                 "mode": mode,
                 "remove_boilerplate": remove_boilerplate,
                 "remove_contact_details": remove_contact_details,
-                "shared_scoring": provider.capabilities.supports_shared_scoring,
+                "shared_scoring": policy.shared_scoring,
                 "passage_strategy": policy.passage_strategy,
                 "thresholds": {
                     "passage": passage_threshold,

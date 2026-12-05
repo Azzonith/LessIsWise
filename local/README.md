@@ -31,7 +31,7 @@ Check which GPU indices PyTorch sees. ROCm uses PyTorch's `cuda:N` device syntax
 Once the target GPU appears, download the pinned checkpoint and start the browser demo. Pass `--device cuda:N` if the intended GPU has a different index.
 
 ~~~sh
-uv run python -m benchmarks.setup_pplx_flash --version 1.3
+uv run python -m scripts.setup_flash
 .tools/flash-linux/bin/python -m scripts.flash_web_ui --profile local/flash-v13-linux-rocm-profile.json
 ~~~
 
@@ -67,7 +67,7 @@ uv pip install --python .tools/flash-linux-cuda/bin/python -r local/flash-cuda-r
 ~~~
 
 ~~~sh
-.tools/flash-linux-cuda/bin/python -m benchmarks.setup_pplx_flash --version 1.3
+.tools/flash-linux-cuda/bin/python -m scripts.setup_flash
 .tools/flash-linux-cuda/bin/python -m scripts.flash_web_ui --profile local/flash-v13-linux-cuda-profile.json
 ~~~
 
@@ -86,7 +86,7 @@ uv pip install --python .tools/flash-windows-cuda/Scripts/python.exe -r local/fl
 ~~~
 
 ~~~powershell
-.\.tools\flash-windows-cuda\Scripts\python.exe -m benchmarks.setup_pplx_flash --version 1.3
+.\.tools\flash-windows-cuda\Scripts\python.exe -m scripts.setup_flash
 .\.tools\flash-windows-cuda\Scripts\python.exe -m scripts.flash_web_ui --profile local/flash-v13-windows-cuda-profile.json
 ~~~
 
@@ -104,18 +104,18 @@ The CUDA packages installed and imported in a Debian container with Python 3.14.
 
 Double-click [Open LessIsWise.cmd](../Open%20LessIsWise.cmd) to start the configured checkout. It serves **Perplexity Flash v1.3 · BF16 isolated** at **http://127.0.0.1:8088**. The [local profile](flash-v13-profile.json) specifies the ROCm Python environment, GPU and checkpoint. On the tested Radeon RX 9070 XT the device is `cuda:1`. The launcher uses the fused convolution and the measured FLA configuration for `gfx1201`. See [Flash setup and measurements](../docs/PPLX_FLASH_EVALUATION.md).
 
-From the project root, sync the regular Python environment and download the pinned checkpoint and upstream model code. The checkpoint weights take about 9.1 GB of disk space. Create a separate Python 3.14 environment for the GPU runtime, then install compatible PyTorch and Flash Linear Attention builds for your GPU. See the versions used on the RX 9070 XT and the AMD wheel instructions in the [Flash setup notes](../docs/PPLX_FLASH_EVALUATION.md#flash-v13-with-isolated-questions). Set `runtime.python` and `runtime.device` in the profile to match your environment.
+For a fresh Windows x86-64 checkout with an AMD `gfx1201` GPU, install the [pinned ROCm runtime](flash-windows-rocm-requirements.txt) in its own Python 3.14 environment. Use a short checkout path such as `C:\src\LessIsWise` so the nested GPU library files fit Windows path limits. The checkpoint weights take about 9.1 GB of disk space. [AMD PyTorch installation](https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/frameworks/pytorch/install.html) · [Flash measurements](../docs/PPLX_FLASH_EVALUATION.md#flash-v13-with-isolated-questions).
 
 ~~~powershell
-uv sync --locked
-uv run python -m benchmarks.setup_pplx_flash --version 1.3
 uv venv --python 3.14 .tools/pplx-v13-compiled
+uv pip install --python .tools/pplx-v13-compiled/Scripts/python.exe -r local/flash-windows-rocm-requirements.txt '.[api]'
+.\.tools\pplx-v13-compiled\Scripts\python.exe -m scripts.setup_flash
+.\.tools\pplx-v13-compiled\Scripts\python.exe -c "import torch; print([(i, torch.cuda.get_device_name(i)) for i in range(torch.cuda.device_count())])"
 ~~~
 
-After installing the GPU packages, install the API extra into the GPU environment and start the UI.
+The shortcut uses `cuda:1` from the saved profile. If PyTorch shows your discrete GPU at another index, pass that index with `--device` when launching in the foreground. A fresh Windows environment on the RX 9070 XT passed a live `/v1/prune` with the decisions audit enabled.
 
 ~~~powershell
-uv pip install --python .tools/pplx-v13-compiled/Scripts/python.exe '.[api]'
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -OpenBrowser
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -Action Status
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -Action Stop
@@ -132,7 +132,7 @@ The launcher starts a hidden process and verifies its identity before stopping i
 To run the same UI in a foreground terminal:
 
 ~~~powershell
-.\.tools\pplx-v13-compiled\Scripts\python.exe -m scripts.flash_web_ui --profile local/flash-v13-profile.json
+.\.tools\pplx-v13-compiled\Scripts\python.exe -m scripts.flash_web_ui --profile local/flash-v13-profile.json --device cuda:1
 ~~~
 
 ## Flash HTTP service
@@ -158,4 +158,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-server.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-server.ps1 -Action Stop
 ~~~
 
-Historical 4B Decider comparisons use [benchmark-only profiles and tools](../benchmarks/legacy/README.md).
+The [benchmark index](../benchmarks/README.md) links to the historical Decider profiles and tools.

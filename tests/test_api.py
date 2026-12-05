@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
-import httpx
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from prometheus_client.parser import text_string_to_metric_families
@@ -40,15 +40,26 @@ def decisions(monkeypatch):
         assert request.headers["authorization"] == "Bearer upstream-key"
         wire = json.loads(request.content)
         seen.append(wire)
-        answers = [
-            {
-                "type": "predicate",
-                "name": item["name"],
-                "probability": float(item["name"].endswith(".filler")),
-            }
-            for item in wire["questions"]
-        ]
-        return httpx.Response(
+        answers = []
+        for item in wire["questions"]:
+            name = item["name"]
+            answer = {"type": item["type"], "name": name}
+            if item["type"] == "choice":
+                option = (
+                    2
+                    if name.endswith(".author_intent")
+                    else int(
+                        name.endswith(".keep") and 'Selected span: "Hello!"' in item["instructions"]
+                    )
+                )
+                answer["probabilities"] = [
+                    {"value": choice["value"], "probability": float(index == option)}
+                    for index, choice in enumerate(item["choices"])
+                ]
+            else:
+                answer["probability"] = 0.0
+            answers.append(answer)
+        return httpx2.Response(
             200,
             json={
                 "model": wire["model"],
@@ -58,7 +69,7 @@ def decisions(monkeypatch):
         )
 
     monkeypatch.setenv("OPENAI_API_KEY", "upstream-key")
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", respond)
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", respond)
     return seen
 
 
@@ -139,24 +150,27 @@ def test_request_body_limit_applies_to_streamed_json(decisions):
     assert not decisions
 
 
-def test_include_decisions_returns_audit_in_the_same_inference_call(decisions):
+def test_include_decisions_returns_audit_without_additional_inference(decisions):
     source = "Hello!"
     with TestClient(create_app(backend="openai")) as client:
+        plain = client.post("/v1/prune", json={"text": source})
+        assert plain.status_code == 200 and "decisions" not in plain.json()
+        plain_calls = list(decisions)
         response = client.post("/v1/prune", json={"text": source, "include_decisions": True})
     assert response.status_code == 200
     audit = response.json()["decisions"]
-    assert len(audit) == len(decisions) == 1
+    assert len(audit) == 1 and decisions == plain_calls * 2
     assert audit[0]["source"] == {"start": 0, "end": len(source)}
     assert audit[0]["keep"] is False
     assert audit[0]["reason"]
-    assert audit[0]["probabilities"] == {"filler": 1.0, "information": 0.0, "context_required": 0.0}
+    assert audit[0]["probabilities"] == {"filler": 1.0, "information": 0.0, "author_intent": 0.0}
 
 
 def test_openai_failure_returns_fallback_even_with_a_200_api_response(decisions, monkeypatch):
     async def denied(transport, request):
-        return httpx.Response(403)
+        return httpx2.Response(403)
 
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", denied)
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", denied)
     source = "Hello! The VPN connection drops after five minutes."
     with TestClient(create_app(backend="openai")) as client:
         response = client.post("/v1/prune", json={"text": source})
@@ -168,7 +182,7 @@ def test_openai_failure_returns_fallback_even_with_a_200_api_response(decisions,
 
 def test_metrics_counts_pruning_outcomes_usage_and_http_status(decisions, monkeypatch):
     async def denied(transport, request):
-        return httpx.Response(403)
+        return httpx2.Response(403)
 
     app = create_app(
         backend="openai", api_token="caller-key", metrics=True, metrics_token="scraper-key"
@@ -188,7 +202,7 @@ def test_metrics_counts_pruning_outcomes_usage_and_http_status(decisions, monkey
             headers=caller,
         )
         assert skipped.json()["status"] == "skipped"
-        monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", denied)
+        monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", denied)
         fallback = client.post("/v1/prune", json={"text": source}, headers=caller)
         assert fallback.status_code == 200 and fallback.json()["status"] == "fallback"
         scrape = client.get("/metrics", headers=scraper)
@@ -223,22 +237,22 @@ def test_metrics_counts_pruning_outcomes_usage_and_http_status(decisions, monkey
         )
         == 3
     )
-    assert metric(scrape.text, "lessiswise_provider_attempts_total", backend="openai") == 2
+    assert metric(scrape.text, "lessiswise_provider_attempts_total", backend="openai") == 4
     assert (
         metric(scrape.text, "lessiswise_provider_tokens_total", backend="openai", direction="input")
-        == 25
+        == 75
     )
     assert (
         metric(
             scrape.text, "lessiswise_provider_tokens_total", backend="openai", direction="output"
         )
-        == 3
+        == 9
     )
     assert metric(scrape.text, "lessiswise_active_requests", backend="openai") == 0
 
 
 def test_openai_allows_overlapping_requests_up_to_capacity(decisions, monkeypatch):
-    respond = httpx.AsyncHTTPTransport.handle_async_request
+    respond = httpx2.AsyncHTTPTransport.handle_async_request
     active = 0
     started = threading.Event()
     release = threading.Event()
@@ -254,7 +268,7 @@ def test_openai_allows_overlapping_requests_up_to_capacity(decisions, monkeypatc
         finally:
             active -= 1
 
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", hold)
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", hold)
     with (
         TestClient(create_app(backend="openai", max_in_flight=2)) as client,
         ThreadPoolExecutor(max_workers=2) as callers,

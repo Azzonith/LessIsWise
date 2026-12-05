@@ -28,9 +28,9 @@ The UI shows actual removals in **Changes** using the final source map. **Show r
 
 ## Library and CLI
 
-The packaged local decision backend is Flash v1.3. The FastAPI service exposes `POST /v1/prune` for Flash and OpenAI Decisions. The CLI provides remote pruning, offline fixture replay and service startup. The browser demo can display full decision details, and HTTP pipeline clients can request decisions with `include_decisions`. [Integration guide](../README.md#integrate-over-http).
+The packaged local decision backend is Flash v1.3. The FastAPI service exposes `POST /v1/prune` for Flash and OpenAI Decisions. Both share the guarded cleanup policy, candidate builder, question formatter and deletion rules. The CLI provides remote pruning, offline fixture replay and service startup. The browser demo can display full decision details, and HTTP pipeline clients can request decisions with `include_decisions`. [Integration guide](../README.md#integrate-over-http).
 
-The experimental `keep-veto` strategy is available through Python and the experiment endpoint with Flash. The separate 4B worker and llama.cpp adapters live with the [historical benchmarks](../benchmarks/legacy/README.md). [Keep-veto evaluation](FASTER_PASSAGES.md).
+The experimental `keep-veto` strategy is available through Python and the experiment endpoint with Flash. The [benchmark index](../benchmarks/README.md) links to the original 4B worker and llama.cpp comparisons. [Keep-veto evaluation](FASTER_PASSAGES.md).
 
 ## Evidence
 

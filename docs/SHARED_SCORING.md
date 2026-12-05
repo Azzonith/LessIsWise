@@ -31,39 +31,9 @@ The guarded path scores passage roles and document review intent first. Possible
 
 Passage state contains the original message once. Word proposals are represented internally by exact replacement hunks. The native adapter derives exact containing-line excerpts from those hunks, including multi-line edits, and puts the before/after pair beside each decision question. This avoids requiring character-offset reconstruction. It repeats local excerpts while sharing the full original. A single combined review includes the complete actual edited message. Readable text and explicit questions are important: initial probes that moved preservation instructions into JSON metadata produced wrong decisions and were rejected.
 
-## Runtime and API
+## Historical runtime and API
 
-The benchmark adapter uses HTTPX. The historical worker uses its pinned llama.cpp runtime and GGUF checkpoint. The worker calls the already installed Windows x64 b11669 DLL through a deliberately pinned ctypes ABI. Its model/context structs match that header. This binding refuses other runtime versions. A dedicated process owns the native model, keeping DLL failures separate from the UI process.
-
-```python
-from lessiswise import Pruner, PruningPolicy
-from benchmarks.legacy import NativeSlotsProvider
-
-provider = NativeSlotsProvider.from_profile("benchmarks/legacy/decider-4b-shared-profile.json")
-policy = PruningPolicy.model_driven(
-    shared_scoring=True,
-    remove_boilerplate=True,
-    remove_contact_details=True,
-)
-with Pruner(provider, policy=policy) as cleaner:
-    result = cleaner.prune(text)
-```
-
-Use `PruningPolicy.word_pruning(shared_scoring=True, ...)` for optional fine compression. Construction and planning are offline; native model loading occurs only in the separately started worker.
-
-The web UI accepts `passage_threshold` and `word_threshold` in `POST /api/clean`, each a finite number from 0.5 to 1, defaulting to 0.7 and 0.9. Invalid types/values are rejected before model access. Word loss is the complement of the selected word threshold; the additional dimension-review limit remains separate at 0.5. Responses include effective thresholds and the decision audit. Sliders change the next run; they do not rescore already displayed output. Library callers can independently set `delete_threshold`, `word_delete_threshold`, `word_retain_threshold`, and `word_review_loss_threshold`.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/legacy/native-server.ps1
-```
-
-Start the shared Decider worker with `benchmarks/legacy/native-server.ps1`. Stop it with `benchmarks/legacy/native-server.ps1 -Action Stop`. The launcher verifies the saved PID, executable, profile, and process creation time before controlling it.
-
-The worker binds only 127.0.0.1:8090, rejects browser origins, validates model identity, question/slot limits and probability schemas, and never truncates an overlong prompt silently. It permits one evaluation at a time and reports busy requests. GPU execution cannot be interrupted mid-kernel; client deadlines still bound waiting and failures retain the input. Native text/HTTP request bodies are not logged.
-
-The current context budget is 32,768 tokens with at most 256 question slots per request. Provider planning also enforces a 256 scalar-readout limit and a conservative context estimate. The worker checks the actual prefix-plus-all-suffix token count before inference and rejects overflow. Questions can be split into requests before that exact check. Prefix reuse is within a request; there is no cross-request KV cache.
-
-[Input limits](INPUT_LIMITS.md) records all editor, planning, runtime, and candidate limits. Batching splits questions while retaining the full document; automatic long-document chunking is not implemented. [Runtime profiling](RUNTIME_PERFORMANCE.md) records the current bottleneck and measurements. Worker responses now include source-free `timings` diagnostics for native calls and token counts; the library's usage contract is unchanged.
+The original worker setup and pruning example are available in the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/SHARED_SCORING.md#runtime-and-api). The [current setup](../local/README.md) uses Flash v1.3.
 
 ## Accounting and evidence
 

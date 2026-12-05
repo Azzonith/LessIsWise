@@ -6,11 +6,11 @@ The Flash v1.3 web UI uses **Passages** by default. **Passages → words · expe
 
 Every eligible word occurrence and adjacent pair is proposed, without a stop-word list. Punctuation boundaries propose a complete deletion: removing a trailing comma-delimited phrase also removes its opening comma, so a proposal does not leave `, ?`. Caller-protected punctuation blocks an intersecting proposal. Python judges no semantic property of that phrase.
 
-The Flash web provider adds a ranking pass for at least 64 proposals on the retained text. It ranks up to 12 neighboring proposals in one question and sends the two highest-scoring deletion proposals per group to the exact before/after scorer, or one if the group has only one proposal. Smaller sets use exhaustive scoring. During exact scoring, the model considers whether the remaining text still makes the meaning of each value and the target of each reference clear. See [Flash measurements](PPLX_FLASH_EVALUATION.md#ranking-word-candidates).
+The OpenAI and Flash cleanup paths add a ranking pass for at least 64 proposals on the retained text. The policy ranks up to 12 neighboring proposals in one question and sends the two highest-scoring deletion proposals per group to the exact before/after scorer, or one if the group has only one proposal. Smaller sets use exhaustive scoring. During exact scoring, the model considers whether the remaining text still makes the meaning of each value and the target of each reference clear. See [Flash measurements](PPLX_FLASH_EVALUATION.md#ranking-word-candidates).
 
 Categorical providers classify each proposal into three competing roles: dispensable grammatical/social wording, substantive content, or wording requested for review. A content word cannot be deleted just because its meaning can be guessed from the original. Names, subjects, quantities, negation, conditions, uncertainty, and priority remain substantive. Politeness and rhetorical emphasis may be omitted when content stays expressed; `preserve_tone=True` instead requires the tone to remain too. Providers without categorical readout retain the independent preservation/loss predicates.
 
-The native adapter supplies the full source once plus exact local before/after excerpts beside each question. Excerpts include complete containing lines and cover multi-line edits. They are derived from the actual replacement hunk, not summaries. All three role readouts share one slot. Combined reviews use the complete actual edited message.
+Both adapters use the same formatter, which supplies the full source once plus exact local before/after excerpts beside each question. Excerpts include complete containing lines and cover multi-line edits. All three role readouts share one model question. Combined reviews use the complete edited message.
 
 The UI has independent **Passage removal threshold** (70% default) and **Word removal threshold** (90% default) sliders. Both range from 50% to 100%; lower values allow more edits. Word controls appear only in word mode. Changing a setting clears the old result and applies to the next Clean operation.
 
@@ -86,10 +86,6 @@ A fresh eight-case smoke set was authored before running v2. It still exposed lo
 
 The [fresh raw results and exact question recipe](../benchmarks/results/word-pruning-fresh-v2.json) preserve all outcomes. The word-mode token reduction is **not a successful meaning-preservation result**, given the observed losses. The workload also shows why this adapter cannot yet claim cheap word-level compression: it repeatedly prefills the same document. These are single-run local observations with loaded weights, not throughput or monetary-savings claims.
 
-Run the fresh comparison with:
-
-~~~powershell
-.\.venv\Scripts\python.exe -m benchmarks.word_eval --dataset benchmarks/datasets/word-pruning-fresh.jsonl --encoding o200k_base --output benchmark-results/word-new.json
-~~~
+The original word-run command is in the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/WORD_PRUNING.md).
 
 The optional encoding is an explicit reference tokenizer, not a claimed mapping to a target model. The comparison reports unchanged required fragments, labelled filler-word deletions, reference token counts, model input tokens, requests, and elapsed time for sentence and word modes using the same checkpoint. Functional tests verify edit mechanics, protection, accounting, budgets, sync/async parity, rollback, and review vetoes; passing them does not establish model accuracy.
