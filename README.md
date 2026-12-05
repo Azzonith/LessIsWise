@@ -2,6 +2,8 @@
 
 LessIsWise is an experimental Python library for pruning text before passing it to a downstream model or pipeline step. It removes passages and optional words while preserving the original wording of everything it keeps. Each result includes a status, usage data, and a source map of retained text.
 
+[See the browser demo in action](#passages-on-a-support-email).
+
 ## Integrate it into a Python pipeline
 
 From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"`. Set `OPENAI_API_KEY` to use OpenAI Decisions.
@@ -94,6 +96,16 @@ Install the checkpoint and choose the GPU setup for your platform. The browser d
 ### Review the result
 
 Start with **Passages**. **Remove routine boilerplate** is on by default, and **Remove contact details** is opt-in. The **Changes** view crosses out the removed text. Clear **Show removals** to read or copy the result. **Passages → words** adds experimental word and pair deletion, with separate thresholds for passage and word scores. Review the output before reusing it. [Scoring and thresholds](docs/WORD_PRUNING.md).
+
+### Passages on a support email
+
+On an anonymized backup-support email, local Flash v1.3 cut **2,653 characters to 1,643 (38.1% fewer)** with the default Passages settings. With **Remove contact details** also enabled, the run shown below cut it to **1,235 characters (53.4% fewer)** and removed 29 of 49 passages. The cross-outs show which text was removed.
+
+![LessIsWise Passages mode showing the support email side by side with crossed-out removals and a 53.4% character reduction](docs/screenshots/passages-cleanup.jpg)
+
+**Inspect model decisions** shows the role scores, the policy removal score, and the useful-information and actual-request checks when those checks ran. In this example, the greeting scored **98.4% for removal** and **1.2% for useful information**. The report of the nightly backup failure scored **99.7% to keep**.
+
+![Decision inspector showing why the greeting was removed and the nightly backup failure was kept](docs/screenshots/passage-scores.jpg)
 
 ## CLI and offline example
 
