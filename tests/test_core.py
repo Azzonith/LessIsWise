@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from lesswise import (
+from lessiswise import (
     AsyncPruner,
     ConfigurationError,
     ExecutionLimits,
@@ -18,16 +18,16 @@ from lesswise import (
     TargetProfile,
     ValidationError,
 )
-from lesswise.errors import ProviderError, ResponseError
-from lesswise.models import (
+from lessiswise.errors import ProviderError, ResponseError
+from lessiswise.models import (
     DecisionResponse,
     ProviderCapabilities,
     ProviderUsage,
     text_hash,
 )
-from lesswise.providers import FixtureProvider
-from lesswise.rendering import render, validate_mapping
-from lesswise.segmentation import segment
+from lessiswise.providers import FixtureProvider
+from lessiswise.rendering import render, validate_mapping
+from lessiswise.segmentation import segment
 
 TEXT = (
     "Hello, nice to meet you and how are you doing this morning? "
@@ -109,7 +109,6 @@ def test_whitespace_protection_survives_all_candidate_deletion():
 @pytest.mark.parametrize(
     "text",
     [
-        "Do not restart production until the backup completes.",
         "```python\r\nprint('Hello!')\r\n```\r\n",
         "```\nAn unfinished fence. Another sentence.",
         "- First item.\n- Second item.",
@@ -119,15 +118,32 @@ def test_whitespace_protection_survives_all_candidate_deletion():
         "    print('Hello.')\n    print('World.')",
     ],
 )
-def test_structural_and_constraint_protection(text):
+def test_structural_protection(text):
     result = Pruner(fixture(text)).prune(text)
     assert result.text == text
     assert result.stats.attempts == 0
 
 
-def test_ambiguous_reference_retains_paragraph():
-    text = "The server fails. That is the one to investigate."
-    assert all(not unit.eligible for unit in segment(text))
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do not restart production until the backup completes.",
+        "The server fails. That is the one to investigate.",
+    ],
+)
+def test_constraints_and_references_reach_the_model(text):
+    scores = {
+        q: 1.0 for unit in segment(text) for q in (f"{unit.id}.filler", f"{unit.id}.information")
+    }
+    pruner = Pruner(fixture(text, scores))
+    plan = pruner.plan(text)
+    assert all(unit.eligible for unit in plan.units)
+    assert all(
+        "antecedent or qualification" in q.instructions for r in plan.requests for q in r.questions
+    )
+    result = pruner.prune(text)
+    assert result.text == text
+    assert result.stats.attempts == 1
 
 
 def test_abbreviations_decimals_and_unicode_offsets():

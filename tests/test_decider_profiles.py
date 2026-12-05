@@ -2,18 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from lesswise import ConfigurationError, Pruner, PruningPolicy
-from lesswise.providers import LlamaCppProvider
+from benchmarks.legacy import LlamaCppProvider
+from lessiswise import ConfigurationError, Pruner, PruningPolicy
 
 
-def test_decision_checkpoints_use_their_own_pinned_readout_settings():
+def test_historical_checkpoint_preserves_its_pinned_readout_settings():
     root = Path(__file__).resolve().parents[1]
-    small = LlamaCppProvider.from_profile(root / "local/llama-profile.json")
-    large = LlamaCppProvider.from_profile(root / "local/decider-4b-profile.json")
-    assert small.prompt_format == large.prompt_format == "decider-plain-v1"
-    assert small.temperature == 1.03
+    large = LlamaCppProvider.from_profile(root / "benchmarks/legacy/decider-4b-profile.json")
+    assert large.prompt_format == "decider-plain-v1"
     assert large.temperature == 2.795
-    assert small.base_url.endswith(":8087")
     assert large.base_url.endswith(":8089")
     assert Pruner(large, policy=PruningPolicy.model_driven()).plan("A fact.").requests
 

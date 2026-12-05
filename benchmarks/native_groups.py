@@ -12,11 +12,11 @@ import subprocess
 from functools import partial
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import DecisionResponse, ProviderUsage, text_hash, to_jsonable
-from lesswise.native_slots import NativeSlots
-from lesswise.providers import NativeSlotsProvider
-from lesswise.rendering import validate_mapping
+from benchmarks.legacy import NativeSlotsProvider
+from benchmarks.legacy.native_slots import NativeSlots
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import DecisionResponse, ProviderUsage, text_hash, to_jsonable
+from lessiswise.rendering import validate_mapping
 
 from .passage_regressions import DATASETS, ROOT
 
@@ -151,7 +151,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--profile", type=Path, default=ROOT / "local/decider-4b-shared-profile.json"
+        "--profile", type=Path, default=ROOT / "benchmarks/legacy/decider-4b-shared-profile.json"
     )
     parser.add_argument("--input", type=Path, action="append", default=[])
     parser.add_argument("--groups", type=int, nargs="+", default=[8, 16, 32])

@@ -4,11 +4,11 @@ import argparse
 import json
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import text_hash
-from lesswise.providers import NativeSlotsProvider
-from lesswise.rendering import validate_mapping
-from lesswise.word_pruning import WORDS
+from benchmarks.legacy import NativeSlotsProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import text_hash
+from lessiswise.rendering import validate_mapping
+from lessiswise.word_pruning import WORDS
 
 from .word_eval import remaining_target_words
 
@@ -30,7 +30,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", action="append", type=Path)
     parser.add_argument(
-        "--profile", type=Path, default=ROOT / "local/decider-4b-shared-profile.json"
+        "--profile", type=Path, default=ROOT / "benchmarks/legacy/decider-4b-shared-profile.json"
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

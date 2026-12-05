@@ -5,12 +5,12 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import text_hash
-from lesswise.providers import NativeSlotsProvider
-from lesswise.rendering import validate_mapping
-from lesswise.staged_pruning import initial_role_policy, material_requests, role_questions
-from lesswise.word_pruning import edit_requests
+from benchmarks.legacy import NativeSlotsProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import text_hash
+from lessiswise.rendering import validate_mapping
+from lessiswise.staged_pruning import initial_role_policy, material_requests, role_questions
+from lessiswise.word_pruning import edit_requests
 
 from .passage_regressions import DATASETS, ROOT
 
@@ -49,7 +49,7 @@ class FullSchedulePruner(Pruner):
 def run(text, reference):
     kind = FullSchedulePruner if reference else Pruner
     with kind(
-        NativeSlotsProvider.from_profile("local/decider-4b-shared-profile.json"),
+        NativeSlotsProvider.from_profile("benchmarks/legacy/decider-4b-shared-profile.json"),
         policy=PruningPolicy.model_driven(
             shared_scoring=True,
             remove_boilerplate=True,

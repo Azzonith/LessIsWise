@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "runtime": {
+    "python": ".tools/flash-linux/bin/python",
+    "device": "cuda:0",
+    "guard_batch_tokens": 8192,
+    "word_batch_tokens": 8192
+  },
+  "model": {
+    "path": ".tools/model-reference/pplx-flash-v1.3/model.safetensors.index.json"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8088
+  }
+}

@@ -1,6 +1,7 @@
 """Reader independence, conservative scoring, and paired QA accounting."""
 
 import json
+from hashlib import sha256
 
 import httpx
 import pytest
@@ -89,4 +90,30 @@ def test_variant_from_another_dataset_is_rejected(tmp_path):
     variant = tmp_path / "variant.json"
     variant.write_text(json.dumps({"dataset_sha256": "different"}), encoding="utf-8")
     with pytest.raises(ValueError, match="identical QA dataset"):
-        load_variant(f"candidate:lesswise-fast={variant}", dataset, [])
+        load_variant(f"candidate:liw-fast={variant}", dataset, [])
+
+
+@pytest.mark.parametrize("brand", ["liw", "lesswise"])
+def test_variant_uses_liw_selector_with_current_or_archived_reports(tmp_path, brand):
+    dataset = tmp_path / "dataset.jsonl"
+    case = {"id": "ticket", "text": "Host H8 failed."}
+    dataset.write_text(json.dumps(case), encoding="utf-8")
+    variant = tmp_path / "variant.json"
+    row = dict(
+        case, method=f"{brand}-fast", source_sha256=sha256(case["text"].encode()).hexdigest()
+    )
+    policy = {"profile": "model-v1"}
+    variant.write_text(
+        json.dumps(
+            {
+                "dataset_sha256": sha256(dataset.read_bytes()).hexdigest(),
+                "rows": [row],
+                brand: {"policy": policy},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    label, rows, metadata = load_variant(f"candidate:liw-fast={variant}", dataset, [case])
+    assert label == "candidate" and rows == {case["id"]: row}
+    assert metadata["method"] == "liw-fast" and metadata["policy"] == policy

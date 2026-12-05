@@ -71,6 +71,8 @@ def load_variant(spec: str, dataset: Path, cases: list[dict]) -> tuple[str, dict
     if report["dataset_sha256"] != sha256(dataset.read_bytes()):
         raise ValueError("Every variant must use the identical QA dataset")
     selected = [row for row in report["rows"] if row["method"] == method]
+    if not selected and method == "liw-fast":
+        selected = [row for row in report["rows"] if row["method"] == "lesswise-fast"]
     if len({row["id"] for row in selected}) != len(selected):
         raise ValueError("Duplicate variant rows")
     rows = {row["id"]: row for row in selected}
@@ -86,8 +88,8 @@ def load_variant(spec: str, dataset: Path, cases: list[dict]) -> tuple[str, dict
             "file": str(path),
             "sha256": sha256(path.read_bytes()),
             "method": method,
-            "policy": report.get("lesswise", {}).get("policy")
-            if method == "lesswise-fast"
+            "policy": (report.get("liw") or report.get("lesswise", {})).get("policy")
+            if method in {"liw-fast", "lesswise-fast"}
             else None,
         },
     )

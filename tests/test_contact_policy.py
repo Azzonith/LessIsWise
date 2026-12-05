@@ -7,7 +7,8 @@ from dataclasses import replace
 import pytest
 from test_boilerplate_scope import ScopedProvider
 
-from lesswise import (
+from benchmarks.legacy import NativeSlotsProvider
+from lessiswise import (
     AsyncPruner,
     ConfigurationError,
     ExecutionLimits,
@@ -15,7 +16,7 @@ from lesswise import (
     PruningPolicy,
     SourceRange,
 )
-from lesswise.rendering import validate_mapping
+from lessiswise.rendering import validate_mapping
 
 
 class SplitRoleProvider(ScopedProvider):
@@ -248,15 +249,16 @@ def test_contact_removal_async_parity_and_wholly_redundant_input():
 
 
 def test_sentence_contact_policy_uses_shared_roles_and_skips_fine_scoring():
-    from lesswise.providers import LlamaCppProvider
+    from benchmarks.legacy import LlamaCppProvider
 
     policy = PruningPolicy.model_driven(remove_contact_details=True)
     provider = LlamaCppProvider()
     plan = Pruner(provider, policy=policy).plan("Email: reporter@example.test")
     prompts = provider.payload(plan.requests[0])["prompt"]
     assert len(prompts) == 1
-    assert "already available in ticket metadata" in prompts[0]
-    assert "(E) Requester contact details" in prompts[0]
+    assert "Remove routine contact details" in prompts[0]
+    assert "(E) Routine contact details" in prompts[0]
+    assert "metadata" not in prompts[0]
     assert policy.delete_threshold == 0.7
     text = "Fault at noon.\nEmail: reporter@example.test"
     result = Pruner(ScopedProvider(contacts=["Email: reporter@example.test"]), policy=policy).prune(
@@ -265,6 +267,30 @@ def test_sentence_contact_policy_uses_shared_roles_and_skips_fine_scoring():
     assert result.text == "Fault at noon.\n"
     assert result.provenance["word_pruning"]["stages"]["words"]["candidate_count"] == 0
     validate_mapping(text, result.text, result.source_map)
+
+
+@pytest.mark.parametrize("strategy", ["guarded", "keep-veto", "block-first"])
+def test_shared_prompts_enable_contact_removal_directly(strategy):
+    text = (
+        "Please investigate fault P42.\n\n"
+        "| Contact | Value |\n| --- | --- |\n| Email | reporter@example.test |"
+    )
+    provider = NativeSlotsProvider()
+    policy = PruningPolicy.model_driven(
+        shared_scoring=True, passage_strategy=strategy, remove_boilerplate=True
+    )
+    for enabled in (False, True):
+        selected = replace(policy, remove_contact_details=enabled)
+        plan = Pruner(provider, policy=selected).plan(text)
+        prompts = " ".join(
+            " ".join((q.instructions, *q.options)) for r in plan.requests for q in r.questions
+        )
+        assert (
+            "contact details such as email or phone may also be removed" in prompts
+            or "Remove routine contact details" in prompts
+        ) is enabled
+        assert "metadata" not in prompts
+        assert "elsewhere" not in prompts
 
 
 @pytest.mark.parametrize("factory", [PruningPolicy.word_pruning, PruningPolicy.model_driven])
@@ -304,7 +330,7 @@ def test_contact_option_requires_a_model_driven_profile():
 
 
 def test_cli_contact_flag_plans_offline_with_conservative_role_cutoff(tmp_path, capsys):
-    from lesswise.cli import main
+    from lessiswise.cli import main
 
     source = tmp_path / "contact.txt"
     source.write_text("Email: reporter@example.test", encoding="utf-8")
@@ -314,7 +340,7 @@ def test_cli_contact_flag_plans_offline_with_conservative_role_cutoff(tmp_path, 
                 "plan",
                 str(source),
                 "--provider",
-                "local",
+                "openai",
                 "--policy-profile",
                 "word-v1",
                 "--remove-contact-details",

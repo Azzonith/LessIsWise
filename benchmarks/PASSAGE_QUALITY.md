@@ -85,8 +85,8 @@ requests completed normally and reported zero cached input tokens.
 | Context | Reference document tokens | Token reduction | Exact answers correct | Newly incorrect vs original |
 | --- | ---: | ---: | ---: | ---: |
 | Unpruned | 987 | 0% | 58 / 60 | 0 |
-| LessWise v2 | 810 | 17.9% | 58 / 60 | 0 |
-| LessWise v3 | 800 | **18.9%** | **58 / 60** | **0** |
+| LessIsWise v2 | 810 | 17.9% | 58 / 60 | 0 |
+| LessIsWise v3 | 800 | **18.9%** | **58 / 60** | **0** |
 | LLMLingua-2, matched to v3 budget | 810 | 17.9% | 57 / 60 | 1 |
 | LLMLingua-2, keep 50% target | 466 | 52.8% | 43 / 60 | 15 |
 
@@ -108,7 +108,7 @@ expanded after seeing answers.
 
 ### Interpret the exact-answer errors carefully
 
-The two unpruned failures are also present for both LessWise versions. For the
+The two unpruned failures are also present for both LessIsWise versions. For the
 portal question, the reader answers `not stated` even though the context says
 `after login`. For the pronoun question it returns `the latter`, while the fixed
 accepted answer is `validator` or `the validator`. The latter is a reference
@@ -118,11 +118,11 @@ The one additional LLMLingua-matched mismatch is **not evidence of a lost fact**
 Asked when crashes began, it answers `not identified first affected day` where
 the accepted abstention is `not stated`. Manual inspection finds equivalent
 meaning. The primary frozen exact score remains 57 / 60; this note prevents
-describing that difference as demonstrated semantic superiority for LessWise.
+describing that difference as demonstrated semantic superiority for LessIsWise.
 There is no independently adjudicated semantic-accuracy score in this run.
 
 Paired 95% document-bootstrap intervals for the exact-score difference from
-unpruned are [0, 0] for both LessWise versions, [-5.0, 0.0] percentage points for
+unpruned are [0, 0] for both LessIsWise versions, [-5.0, 0.0] percentage points for
 LLMLingua matched, and [-38.3, -13.3] points for keep-50. Resampling uses whole
 documents and 2,000 draws with seed 42. The zero-width intervals reflect identical
 paired outcomes in this tiny sample; they do not bound the production error rate
@@ -133,8 +133,8 @@ or establish equivalence.
 | Configuration | Median reader seconds | Median compression + reader seconds |
 | --- | ---: | ---: |
 | Unpruned | 0.847 | 0.847 |
-| LessWise v2 | 0.807 | 2.613 |
-| LessWise v3 | 0.802 | 2.672 |
+| LessIsWise v2 | 0.807 | 2.613 |
+| LessIsWise v3 | 0.802 | 2.672 |
 | LLMLingua-2 matched | 0.840 | 1.450 |
 | LLMLingua-2 keep-50 | 0.842 | 1.468 |
 
@@ -148,7 +148,7 @@ subsequently measured reader time. They are single warm local observations, not
 simultaneous pipeline or throughput tests. Models were resident together: the
 Decider and Qwen reader use Vulkan on the RX 9070 XT, while LLMLingua uses eight
 CPU threads on the Ryzen 7 9800X3D. These timings should not be compared directly
-with the earlier 0.728-second LessWise observation, which had different resident
+with the earlier 0.728-second LessIsWise observation, which had different resident
 workloads. Downloads, model loading and one separate warm-up are excluded.
 
 ## Reproduce
@@ -158,8 +158,8 @@ optional benchmark-only reader separately:
 
 ```powershell
 powershell -File scripts/local-server.ps1 -ProfilePath local/qa-reader-profile.json
-.venv/Scripts/python.exe -m benchmarks.compare_llmlingua lesswise --dataset benchmarks/datasets/passage-qa-evaluation-v1.jsonl --output benchmark-results/qa-compression-new.json
-.venv/Scripts/python.exe -m benchmarks.reader_eval --variant candidate:lesswise-fast=benchmark-results/qa-compression-new.json --output benchmark-results/qa-reader-new.json
+.venv/Scripts/python.exe -m benchmarks.compare_llmlingua liw --dataset benchmarks/datasets/passage-qa-evaluation-v1.jsonl --output benchmark-results/qa-compression-new.json
+.venv/Scripts/python.exe -m benchmarks.reader_eval --variant candidate:liw-fast=benchmark-results/qa-compression-new.json --output benchmark-results/qa-reader-new.json
 ```
 
 The reader verifies the local model weight hash and endpoint model alias, accepts
@@ -169,7 +169,7 @@ and refuses existing output paths. Keep inputs within that context budget.
 To replay the fixed-reader comparison on all saved contexts:
 
 ```powershell
-.venv/Scripts/python.exe -m benchmarks.reader_eval --variant lesswise-v2:lesswise-fast=benchmarks/results/passage-qa-before-v2.json --variant lesswise-v3:lesswise-fast=benchmarks/results/passage-qa-v3.json --variant llmlingua-matched:llmlingua2-matched=benchmarks/results/passage-qa-llmlingua-v1.json --variant llmlingua-keep50:llmlingua2-keep50=benchmarks/results/passage-qa-llmlingua-v1.json --output benchmark-results/qa-replay-new.json
+.venv/Scripts/python.exe -m benchmarks.reader_eval --variant liw-v2:liw-fast=benchmarks/results/passage-qa-before-v2.json --variant liw-v3:liw-fast=benchmarks/results/passage-qa-v3.json --variant llmlingua-matched:llmlingua2-matched=benchmarks/results/passage-qa-llmlingua-v1.json --variant llmlingua-keep50:llmlingua2-keep50=benchmarks/results/passage-qa-llmlingua-v1.json --output benchmark-results/qa-replay-new.json
 .venv/Scripts/python.exe -m benchmarks.passage_regressions --output benchmark-results/passage-regressions-new.json
 ```
 
@@ -178,7 +178,7 @@ with the identical dataset hash and matching source hashes. To generate new
 LLMLingua contexts, use the separate environment and setup documented in the
 [initial comparison](COMPETITOR_COMPARISON.md), adding
 `--dataset benchmarks/datasets/passage-qa-evaluation-v1.jsonl` to its LLMLingua stage
-and supplying the new LessWise compression report. Stop the reader afterward with
+and supplying the new LessIsWise compression report. Stop the reader afterward with
 `powershell -File scripts/local-server.ps1 -ProfilePath local/qa-reader-profile.json -Action Stop`.
 
 Raw artifacts:

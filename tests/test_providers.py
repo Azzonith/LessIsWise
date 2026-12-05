@@ -5,10 +5,62 @@ from decimal import Decimal
 import httpx
 import pytest
 
-from lesswise import ConfigurationError, ExecutionLimits, PriceSchedule, Pruner, PruningPolicy
-from lesswise.accounting import usage_cost
-from lesswise.models import ProviderUsage
-from lesswise.providers import JevProvider, OpenAIDecisionsProvider
+from benchmarks.legacy.jev import JevProvider
+from lessiswise import ConfigurationError, ExecutionLimits, PriceSchedule, Pruner, PruningPolicy
+from lessiswise.accounting import usage_cost
+from lessiswise.errors import ResponseError
+from lessiswise.models import DecisionRequest, ProviderUsage, Question
+from lessiswise.providers import OpenAIDecisionsProvider
+
+
+@pytest.mark.parametrize("invalid", [None, "missing", "duplicate", "unnormalized"])
+def test_openai_choice_distribution_maps_each_readout_by_value(invalid):
+    options = ("Keep useful detail.", "Remove routine wording.")
+    request = DecisionRequest(
+        "Example state",
+        (
+            Question("p01.keep", "p01", "information", "Choose a role.", options, 0),
+            Question("p01.remove", "p01", "filler", "Choose a role.", options, 1),
+            Question("p01.request", "p01", "author_intent", "Is a request present?"),
+        ),
+    )
+
+    def handler(outgoing):
+        questions = json.loads(outgoing.content)["questions"]
+        assert [q["name"] for q in questions] == ["p01.keep", "p01.request"]
+        assert questions[0]["choices"] == [{"value": option} for option in options]
+        assert questions[1]["type"] == "predicate"
+        scores = [
+            {"value": options[1], "probability": 0.3},
+            {"value": options[0], "probability": 0.7},
+        ]
+        if invalid == "missing":
+            scores.pop()
+        if invalid == "duplicate":
+            scores[1]["value"] = options[1]
+        if invalid == "unnormalized":
+            scores[1]["probability"] = 0.9
+        return httpx.Response(
+            200,
+            json={
+                "model": "gpt-6-luna",
+                "answers": [
+                    {"type": "predicate", "name": "p01.request", "probability": 0.9},
+                    {"type": "choice", "name": "p01.keep", "probabilities": scores},
+                ],
+                "usage": {"input_tokens": 25},
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        provider = OpenAIDecisionsProvider(api_key="fake-key", client=client)
+        if invalid is None:
+            response = provider.evaluate(request, timeout=1, max_response_bytes=1000)
+            assert response.answers == {"p01.keep": 0.7, "p01.remove": 0.3, "p01.request": 0.9}
+        else:
+            with pytest.raises(ResponseError) as error:
+                provider.evaluate(request, timeout=1, max_response_bytes=1000)
+            assert error.value.usage == ProviderUsage(input_tokens=25)
 
 
 def handler_for(provider_name, *, mutate=None):
@@ -77,7 +129,7 @@ def test_sync_wire_contract_and_caller_owned_client(provider_class, model, name)
     ],
 )
 def test_async_wire_contract(provider_class, model, name):
-    from lesswise import AsyncPruner
+    from lessiswise import AsyncPruner
 
     async def exercise():
         async with httpx.AsyncClient(

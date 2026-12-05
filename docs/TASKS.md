@@ -1,6 +1,6 @@
 # Active engineering tasks
 
-Updated 2026-11-09. Work proceeds in the order below. Evidence, changes, and remaining work are recorded here as each task finishes.
+Updated 2026-11-29. Evidence, changes, and remaining work are recorded here as each task finishes.
 
 Quality objective (2026-11-08): remove expendable material without a target removal percentage. A message consisting almost entirely of important details should remain mostly intact, apart from routine greetings and sign-offs. The earlier roughly 45% reduction is an accepted example of cleanup, not a minimum or target. See [encoder feasibility and calibration](ENCODER_COMPRESSION.md).
 
@@ -17,8 +17,10 @@ Quality objective (2026-11-08): remove expendable material without a target remo
 | 9 | Test PPLX Decider Flash through Hugging Face GGUF and llama.cpp on the local GPU | Complete |
 | 10 | Implement block-first passage decisions and refine mixed blocks | Complete |
 | 11 | Measure larger isolated GPU question groups with unchanged semantic policy | Complete; keep eight |
-| 12 | Resolve remaining input/pipeline scope before the real-message pilot | Planned follow-up |
-| 13 | Focused real-message pilot and tuning | Deferred until engineering work is complete |
+| 12 | Explain input limits and skipped stages in the Flash web UI | Complete |
+| 13 | Automatically process long documents in Passages | Planned improvement |
+| 14 | Validate the release baseline and a clean installation on the target machine | Current scope uses whole-document scoring |
+| 15 | Focused real-message pilot and tuning | After release validation |
 
 ## 1. Large inputs
 
@@ -69,7 +71,7 @@ Completed with a quality failure: the binary prototype consistently removed the 
 
 Find a general one-question policy that preserves every substantive topic/request and useful context, including dependent follow-up sentences, while removing incidental asides. Use the supplied message as a development example, never a keyword gate. Freeze additional synthetic validation cases before selecting a candidate. Compare retention, compression, protections, source maps, runtime and staged-word behavior. Integrate a successful result into the app only after checks pass; otherwise preserve and report unsuccessful evidence.
 
-Completed: **Passages · faster** is now selectable in the running app for the shared model. It uses one deletion-loss/keep score per span and a conditional keep veto only for possible deletions. Reference-aware syntax grouping prevents orphaned pronoun/consequence clauses. The supplied email preserves all 26 declared retention checks, including relocation and the complete secondary request, removes the chair/coffee/family/footer asides, and has no orphaned family clause. Some framing and thanks remain.
+The historical **Passages · faster** experiment added a deletion-loss score and a conditional keep veto. At the time, the supplied email preserved all 26 declared retention checks, including relocation and the complete secondary request. The strategy is now available through the API and CLI as `keep-veto`.
 
 Three alternating warm runs give 3.38 seconds and 57 questions versus 4.04 seconds and 82 for the guarded comparison. The final integrated 110-case run has zero labelled required/exact-fragment misses and valid source maps, with 388/626 labelled filler words removed. 387 tests, lint/format/type checks pass. UI verification covers the supported-model selector, diff/plain output, decision table and final email result; the app tab is left on the new mode. Existing defaults remain unchanged. [Implementation, evidence and limitations](FASTER_PASSAGES.md). Rejected one-question prompts and failures remain recorded; these are development/regression results, not held-out proof of safety.
 
@@ -97,11 +99,13 @@ Three alternating warm email runs produce the exact guarded output in 3.817 seco
 
 Validation: 412 tests pass; Ruff lint/format and source mypy pass. Live browser checks cover the grouping control, legacy/faster-mode compatibility, email plain/diff output, block decision inspection and passage-to-word cleanup with zero/false values preserved. The small word-mode example removes only greeting/thanks, and its word scores exclude those removed passages. No browser console warnings/errors were observed. [Implementation, reproducible measurements, rejected trials and remaining limits](BLOCK_FIRST.md).
 
-## 11–13. Remaining work and deferred pilot
+## 11–15. Remaining work and pilot preparation
 
 Completed 2026-11-09: [native group configuration, measurements and decision](NATIVE_GROUPS.md). Groups 8/16/32 were measured with identical prompts and all three strategies, using the supplied email, a list workload and 128 synthetic cases. The 16/32 settings preserve baseline text/maps in all cases but are slower and use more GPU memory. Guarded email medians are 3.936/4.104/4.364 seconds in-process; no HTTP speedup is claimed. Keep eight as the default. Numeric score drift is recorded explicitly. 426 tests pass; full repository lint/format, source types, package build and live loopback checks pass. The owned shared worker is restored.
 
-The next priority is input preflight and clear processing limits. Automatic document chunking remains absent; existing oversize-input preservation behavior is documented in [input limits](INPUT_LIMITS.md). Before the real-message pilot, finish the selected engineering scope and make any retained product limits explicit. Do not treat synthetic passing cases as a completed real-message evaluation. [Project review, priorities and acceptance criteria](IMPROVEMENT_PLAN.md) defines the next work; [current milestone sequence](NEXT_MILESTONE.md) preserves the pilot timing.
+The Flash UI now preserves the input and reports which stage reached a limit. [Current input limits](INPUT_LIMITS.md).
+
+Current cleanup requires the full input and required checks to fit the Flash context. The long-document improvement covers section splitting, cross-section context, original source maps and explicit coverage under one execution budget. The release regression and clean install validate the chosen input scope before the real-message pilot. [Long-document acceptance criteria](IMPROVEMENT_PLAN.md#p5--automatically-process-long-documents-in-passages) and [milestone sequence](NEXT_MILESTONE.md).
 
 ## Validation for tasks 1–3
 

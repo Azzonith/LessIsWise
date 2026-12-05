@@ -1,7 +1,7 @@
 param(
     [ValidateSet('Start', 'Stop', 'Status')]
     [string]$Action = 'Start',
-    [string]$ProfilePath = 'local/llama-profile.json'
+    [string]$ProfilePath = 'local/qa-reader-profile.json'
 )
 
 $ErrorActionPreference = 'Stop'

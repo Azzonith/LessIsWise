@@ -1,6 +1,6 @@
 # One keep-probability question per passage
 
-An improved keep-score path with a conditional veto is now integrated as **Passages · faster**. See [the implemented faster mode](FASTER_PASSAGES.md) for its behavior, checks and limitations. This page preserves the earlier unverified one-question trial and its failure evidence.
+The later keep-score strategy adds a conditional veto and is available through the API and CLI. It formerly appeared as **Passages · faster** in the web UI. See [keep-veto behavior and results](FASTER_PASSAGES.md). This page records the earlier one-question trial.
 
 Evaluated 2026-10-25. A three-category passage classification is not required by the model or the app's extractive renderer. We can ask one policy-aware binary question for each eligible span and use its yes probability as `P(keep)`. This trial replaces both the role distribution and the separate span-local information/request checks. It remains isolated in the benchmark; the running application still uses the conditional role schedule.
 

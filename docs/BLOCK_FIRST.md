@@ -1,28 +1,32 @@
 # Block-first passage cleanup
 
-Implemented 2026-11-08 with the installed Decider 4B v3 Q4_K_M checkpoint, llama.cpp b11669 and Vulkan. This is an optional passage strategy. The default remains the existing guarded strategy. The real-message pilot has not started.
+Block-first is an optional passage strategy for the Flash web UI and the separate shared Decider 4B worker. It can replace several span decisions with one decision on a uniform block. Mixed blocks can require both levels of decision.
 
 ## Use
 
-In the local UI, select **Decider 4B · shared scoring**, choose **Passages · fast** or **Passages → words**, then check **Group paragraphs and lists first**. The existing Changes view highlights removals using the final source map. Decision inspection reports block routing and the smaller spans actually evaluated. The control is unavailable for legacy models and for the separate **Passages · faster** strategy.
+In the local UI, choose **Passages** or **Passages → words** with a shared-scoring model, then check **Group paragraphs and lists first**. The Changes view highlights removals using the final source map. Decision inspection reports block routing and the smaller spans actually evaluated.
 
-Python callers use `PruningPolicy.model_driven(shared_scoring=True, passage_strategy="block-first", ...)`, or `PruningPolicy.word_pruning(...)` with the same arguments. CLI callers use `--shared-scoring --passage-strategy block-first` with the shared model profile. The web clean endpoint accepts the optional Boolean `block_first`; it defaults to false. Combining it with the faster mode is rejected.
+Python callers use `PruningPolicy.model_driven(shared_scoring=True, passage_strategy="block-first", ...)`, or `PruningPolicy.word_pruning(...)` with the same arguments. The web clean endpoint accepts `block_first: true` with `mode: "sentences"` or `mode: "words"`.
 
 ## Execution
 
-1. Group the source by paragraph, heading and list layout. Code fences, tables and quote-marked blocks are treated atomically. Boundaries come from syntax, not topic keywords. Large ordinary blocks split at line boundaries after approximately 4,096 characters; this is not document chunking or permission to truncate a long line.
-2. Index existing sentence/clause boundaries offline. Blocks with fewer than four spans go directly to the existing guarded questions. Scoring every short greeting twice would add work without a grouping benefit. Eligible larger blocks receive one categorical question: no content is dispensable, all content is dispensable, or the block is mixed/uncertain. Its three probabilities are one model decision slot.
+1. Group the source by paragraph, heading and list layout. Code fences, tables and quote-marked blocks get a whole-block decision first. Large ordinary blocks split at line boundaries after approximately 4,096 characters.
+2. Index sentence and clause boundaries offline. Ordinary blocks with fewer than four spans go directly to guarded questions. Eligible larger and structured blocks receive one categorical question with three options covering fully needed, fully dispensable and mixed blocks.
 3. Keep a block intact when the whole-block keep score exceeds 0.70. No child gets a model question in that case. Propose whole-block deletion only above the greater of 0.90 and the selected passage deletion threshold. Both existing useful-information and actual-request checks must then permit deletion: information below the lesser of 0.50 and the configured information threshold, and request below 0.50. Otherwise refine the block. These are operating settings, not calibrated safety probabilities.
-4. Refine mixed/uncertain ordinary blocks using the existing reference-aware sentence/clause questions and conditional deletion guards. Atomic structured blocks that cannot be confidently decided remain intact. Where independent, refinement questions share a request with small-span preservation checks. A proposed whole-block removal waits for its preservation checks before any child questions are generated.
+4. Refine mixed or uncertain blocks with conditional deletion guards. Ordinary blocks use sentences or clauses. Structured blocks use physical rows or lines, preserving fence delimiters, table headers and dividers, and quote separators during refinement. The model checks whether deleting a line changes how the rest of the block is interpreted. Where independent, refinement questions share a request with small-span preservation checks. A proposed whole-block removal waits for its preservation checks before any child questions are generated.
 5. Reuse the existing whitespace renderer, exact protections, final supplied-material review and source-map composition. If optional word compression is enabled, its candidates and inference are built from the retained passage output. Removed passages do not reach word scoring.
 
 Document-review protection still keeps the source. Protected ranges cannot be deleted; ordinary blocks containing protections can route to finer spans so nearby unprotected filler can still be cleaned. Missing/malformed responses follow the existing provider error handling. The original source remains available to all semantic judgments, including judgments about dependencies between blocks.
 
 Initial requests reserve preservation/final checks. Deferred refinement checks candidate, context, request and cost budgets before issuing additional questions. If refinement cannot fit, that block stays unchanged and the audit records the skip reason. Word-stage budgets are checked again on actual retained text. This strategy does not implement long-document windows, automatic chunking, larger GPU question groups, or cross-request prefix caching.
 
-Implementation: [block planner/executor](../src/lesswise/block_pruning.py), [staged integration](../src/lesswise/staged_pruning.py), [contract tests](../tests/test_block_pruning.py).
+Implementation: [block planner/executor](../src/lessiswise/block_pruning.py), [staged integration](../src/lessiswise/staged_pruning.py), [contract tests](../tests/test_block_pruning.py).
 
-## Measured results
+## Flash v1.3 comparison
+
+In one run of the 128-case synthetic Flash regression suite, block-first reduced the uniform detail-dense example from seven question slots to two, with identical output. Across the full run, guarded used 168,175 model input tokens, removed 654 labelled filler words and had one required-fragment miss. Block-first used 176,126 tokens, removed 646 labelled filler words and had two required-fragment misses. Both methods had a median latency of about 0.24 seconds. The coarse decision can change which details the model checks, so the strategy remains opt-in. See the [Flash regression runner](FLASH_REGRESSION.md).
+
+## Earlier Decider 4B measurements
 
 Timings use one excluded full-input warmup per strategy and three alternating measured runs through the loopback native worker. Only the shared model was loaded for these timings; no test suite or competing model inference ran concurrently. The worker still evaluates isolated question groups of eight. All repeated outputs were stable and all source maps validated. These observations describe this machine and these inputs.
 

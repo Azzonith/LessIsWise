@@ -5,9 +5,9 @@ from dataclasses import replace
 
 from test_word_pruning import EditProvider
 
-from lesswise import Pruner, PruningPolicy, SourceRange
-from lesswise.models import DecisionResponse, ProviderUsage, Unit
-from lesswise.rendering import validate_mapping
+from lessiswise import Pruner, PruningPolicy, SourceRange
+from lessiswise.models import DecisionResponse, ProviderUsage, Unit
+from lessiswise.rendering import validate_mapping
 
 
 class ScopedProvider(EditProvider):

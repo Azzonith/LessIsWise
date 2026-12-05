@@ -38,7 +38,7 @@ def download(url: str, destination: Path, digest: str, size: int) -> None:
     if not temporary.resolve().is_relative_to(TOOLS.resolve()):
         raise ValueError("Temporary file is outside the installation directory.")
     print(f"Downloading {destination.name} ({size / 1024**2:.1f} MiB)", flush=True)
-    request = urllib.request.Request(url, headers={"User-Agent": "LessWise-local-setup/0.1"})
+    request = urllib.request.Request(url, headers={"User-Agent": "LessIsWise-local-setup/0.1"})
     digest_state = hashlib.sha256()
     count = 0
     next_progress = 64 * 1024 * 1024
@@ -60,7 +60,7 @@ def download(url: str, destination: Path, digest: str, size: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", type=Path, default=ROOT / "local/llama-profile.json")
+    parser.add_argument("--profile", type=Path, default=ROOT / "local/qa-reader-profile.json")
     args = parser.parse_args()
     if os.name != "nt":
         raise SystemExit("This pinned runtime profile targets Windows x64.")

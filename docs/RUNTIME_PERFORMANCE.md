@@ -1,12 +1,70 @@
-# Current runtime bottleneck
+# Runtime measurements and troubleshooting
 
-The optional [Passages · faster mode](FASTER_PASSAGES.md) is now implemented. With reference-aware grouping and a conditional keep veto, the supplied Markdown message uses 57 questions and a 3.38-second median, retaining all declared details; the guarded comparison uses 82 questions and 4.04 seconds. Earlier measurements below describe their named historical schedules.
+## Flash v1.3 on the Radeon RX 9070 XT
 
-Measured 2026-10-25. The main cost is native evaluation of many long question branches. The model already returns option probabilities without generating answer text. A single decision is subsecond on this machine; a full pruning operation can contain dozens or hundreds of decisions and multiple dependent stages.
+The current Windows [web UI](../local/README.md#web-ui) uses Flash v1.3 BF16 in isolated mode. The runtime shares state among the questions in a scoring request. Different cleanup options can change both the number of questions and how they are packed. See [Flash benchmark configurations](PPLX_FLASH_EVALUATION.md).
 
-## Repeated measurements
+On 2026-11-29, a replay of the same 2,761-character email reproduced a slowdown on the running UI. Windows reported about 2.21 GiB of shared GPU memory for Flash before restarting it and 0.08 GiB afterward. The outputs, question counts and model token totals matched for each configuration. The before column is the median of three alternating runs. The after column is one replay per configuration.
 
-### Current conditional passage checks
+| Passage controls enabled | Question slots | Model input tokens | Before restart | After restart |
+| --- | ---: | ---: | ---: | ---: |
+| Routine boilerplate | 87 | 17,585 | 7.67 s | 3.06 s |
+| Routine boilerplate and contacts | 109 | 20,341 | 10.57 s | 2.45 s |
+| Both cleanup options and block grouping | 113 | 22,173 | 7.06 s | 2.56 s |
+
+The contacts option proposed 29 deletions for review, up from 18 with boilerplate alone. With block grouping, the work was spread across four requests with a smaller largest packet. Grouped and ungrouped contact cleanup produced the same output on this email. In a separate same-process A/B, a prompt change grew the first packet from 9,216 to 9,363 tokens and its evaluation from 1.08 to 2.58 seconds. The other stages took essentially the same time. Packet shape and GPU memory conditions both matter for this runtime.
+
+For a sustained slowdown on the same input, compare the UI's isolated-question, model-input-token and evaluation counts. Stop and start the local UI to release and reload GPU allocations, then replay the same settings. Windows Task Manager or the GPU process memory counters can show shared GPU memory use. Start with the [local launcher commands](../local/README.md#web-ui).
+
+### Repeat one workload with batch timings
+
+The local Flash API accepts `include_timings: true` on `POST /api/clean`. The timing records show the duration, sequence lengths and shared-state lengths of each forward. They also include model readout counts by stage and the PyTorch allocated and reserved bytes after each forward. Windows shared GPU memory is a separate counter. The timing records contain counts and durations.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmarks.flash_latency --input input.txt --samples 20 --output benchmark-results/flash-latency.json
+```
+
+The runner replays the same text with boilerplate cleanup, then also with contacts, then also with block grouping. It rotates the order across rounds, records one separate warm-up per combination and reports p50, p95 and the slowest provider call per combination. The report includes source and output hashes, source-map hashes and model work counters. The input text goes to the loopback UI and the saved performance report omits it. A change in the input or GPU conditions calls for a separate series.
+
+On the same 2,761-character email, a 20-repeat series per setting reported the following end-to-end latencies on the RX 9070 XT. Each setting had one distinct output and source map across its 20 measured replays.
+
+| Passage controls enabled | p50 | p95 | Largest recorded forward |
+| --- | ---: | ---: | ---: |
+| Routine boilerplate | 2.13 s | 2.22 s | 9,363 tokens |
+| Routine boilerplate and contacts | 4.49 s | 4.98 s | 9,794 tokens |
+| Both cleanup options and block grouping | 2.60 s | 2.63 s | 9,426 tokens |
+
+With contacts, the 9,794-token preservation forward ranged from 1.07 to 3.62 seconds in the same process. Its recorded post-forward PyTorch reservation was about 11.18 GiB throughout. The contacts and grouped settings produced identical output and source maps on this email. The trace locates the variable time in the preservation forward. Determining its cause requires finer GPU measurements.
+
+### Compare preservation batch sizes
+
+Repeat `--guard-batch-tokens` to compare preferred limits with the default guarded Passages run with both cleanup options enabled. The preference applies to the information and request checks on proposed passage deletions. Initial classification and final review use the ordinary limits. An individual check can use the normal model context limit.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmarks.flash_latency --input input.txt --samples 20 --guard-batch-tokens 32768 --guard-batch-tokens 6144 --output benchmark-results/flash-guard-batch-ab.json
+```
+
+The runner alternates the configurations on the same loaded model. Compare source-map hashes, token counts and p95, then measure retention on long cases that actually split. Flash shares state within each batch, and a common source is evaluated again for each new batch. The override is available on individual guarded Passages API requests.
+
+On the 2,761-character email, 20 alternating measured runs per setting gave the following results with both cleanup options enabled. All three settings produced the same text and source map.
+
+| Preservation batch preference | Tokens in preservation forwards | Total input tokens | p50 | p95 |
+| --- | --- | ---: | ---: | ---: |
+| Control, standard request limit | 9,794 | 20,341 | 4.03 s | 4.48 s |
+| 8,192 | 8,053 + 2,452 | 21,052 | 2.40 s | 2.45 s |
+| 6,144 | 6,099 + 4,406 | 21,052 | 2.40 s | 2.43 s |
+
+The original classification forward stayed at 9,412 tokens and the final review at 1,135 tokens. Both experimental settings added one copy of the 711-token state to run the second preservation forward. These timings apply to the tested packet shapes on one GPU.
+
+Four longer documents built from the labelled synthetic ticket fixtures exercised both limits. At 8,192, all four outputs and source maps matched the control. At 6,144, one output changed and removed 22 additional labelled filler words. Both limits avoided new required-fragment misses in those four comparisons. Across the four long inputs, the extra model input was 6,030 tokens at 8,192 and 8,808 tokens at 6,144.
+
+The Flash web profile now uses **8,192** for guarded preservation checks, including the guarded passage stage in Passages → words. The per-request override allows `32768` to reproduce the standard request limit used as the control above. Block-first and keep-veto have their own schedules.
+
+## Historical Decider 4B measurements
+
+The following measurements use the earlier Vulkan worker. The optional [keep-veto strategy](FASTER_PASSAGES.md) took 3.38 seconds and 57 questions on the supplied Markdown message. The guarded comparison took 4.04 seconds and 82 questions.
+
+### Conditional passage checks
 
 The native passage schedule now classifies roles first and asks the unchanged information/request questions only for spans whose enabled removal probability exceeds the cutoff. This is ordinary short-circuit evaluation of the existing deletion rule. A missing check cannot authorize deletion. Document-review protection, both vetoes for every possible deletion, final review, source mapping, prompts, and cutoffs remain in place. Audit fields for unasked checks are `null`, not invented zero probabilities. The execution marker is `role-then-candidate-guards-v1`; the prompt recipe remains `shared-span-actions-v3`.
 

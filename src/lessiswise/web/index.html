@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LessIsWise — Text cleaner</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main id="workspace">
+    <header>
+      <a class="wordmark" href="/">LessIsWise<span class="brand-dot">.</span></a>
+      <div class="model-controls">
+        <label class="model-picker" for="mode">Prune <select id="mode" aria-label="Pruning mode"><option value="words">Passages → words · experimental</option><option value="sentences" selected>Passages</option></select></label>
+        <label class="model-picker" for="model">Model <select id="model" aria-label="Model" disabled><option>Loading…</option></select></label>
+        <span id="model-state" class="model-state" role="status"><span class="dot"></span><span>Checking model…</span></span>
+      </div>
+    </header>
+    <section class="intro">
+      <div><h1>Give your text some space.</h1><p>Paste text, clean it, and compare what the model keeps.</p></div>
+      <button id="clean" type="button" disabled><span id="button-label">Clean text</span><span aria-hidden="true">→</span></button>
+    </section>
+    <label class="scope-control"><input type="checkbox" id="remove-boilerplate" checked> Remove routine boilerplate <span>Keep case-specific content and instructions.</span></label>
+    <label class="scope-control"><input type="checkbox" id="remove-contact-details" aria-describedby="contact-note"> Remove contact details <span id="contact-note">Keep addresses or numbers needed for the issue or a required action.</span></label>
+    <label class="scope-control"><input type="checkbox" id="block-first" disabled> Group paragraphs and lists first <span>Score whole blocks first, then inspect smaller parts of mixed blocks.</span></label>
+    <div class="threshold-controls">
+      <div class="threshold-control">
+        <label for="passage-threshold">Passage removal threshold <output id="passage-threshold-value" for="passage-threshold">70%</output></label>
+        <input id="passage-threshold" type="range" min="50" max="100" step="1" value="70" aria-describedby="passage-threshold-note">
+        <small id="passage-threshold-note">Lower removes more passages. Higher keeps more.</small>
+      </div>
+      <div id="word-threshold-control" class="threshold-control" hidden>
+        <label for="word-threshold">Word removal threshold <output id="word-threshold-value" for="word-threshold">90%</output></label>
+        <input id="word-threshold" type="range" min="50" max="100" step="1" value="90" aria-describedby="word-threshold-note">
+        <small id="word-threshold-note">Deletion above 90%, content/review below 10%. Lower allows more edits.</small>
+      </div>
+    </div>
+    <p id="word-note" class="word-note" hidden>Word thresholds are experimental model scores. Lower values allow more compression and can change meaning. Compare the output with the input.</p>
+    <section class="panes" aria-label="Text comparison">
+      <div class="pane">
+        <div class="pane-heading"><label for="input">Input</label><span id="input-count">0 characters</span></div>
+        <textarea id="input" aria-describedby="input-help input-limit" spellcheck="false" placeholder="Paste a message, document, or transcript…"></textarea>
+        <p id="input-help" class="input-help">The counter shows the editor limit. Each required check must fit in the model context alongside the full input.</p>
+        <p id="provider-notice" class="input-help" hidden>OpenAI receives the full input when you click Clean text.</p>
+        <p id="input-limit" class="input-help error" role="status" hidden></p>
+      </div>
+      <div class="pane">
+        <div class="pane-heading">
+          <label id="result-title" for="output">Cleaned text</label>
+          <div class="result-actions">
+            <label id="diff-toggle-control" class="diff-toggle" hidden><input id="show-passage-diff" type="checkbox" checked> Show removals</label>
+            <span id="output-count">0 characters</span>
+          </div>
+        </div>
+        <textarea id="output" readonly spellcheck="false" placeholder="Your cleaned text will appear here."></textarea>
+        <div id="passage-diff" class="passage-diff" role="region" aria-label="Original text with removals" hidden>
+          <div class="diff-legend"><span>Original text</span><span id="diff-summary"></span></div>
+          <div id="passage-diff-text" class="passage-diff-text"></div>
+        </div>
+      </div>
+    </section>
+    <div class="result-bar"><p id="status" role="status" aria-live="polite">Ready when you are.</p><span id="metrics"></span></div>
+    <p id="work" class="explanation" hidden></p>
+    <details id="inspection" hidden>
+      <summary>Inspect model decisions <span id="decision-count"></span></summary>
+      <p id="decision-explanation" class="explanation"></p>
+      <div id="passage-scores" class="passage-scores" hidden></div>
+      <div id="word-map" class="word-map" hidden aria-label="Original text with word decisions"></div>
+      <div class="table-scroll"><table><thead><tr><th>Word / passage</th><th>Decision</th><th id="primary-score-label">Meaning preserved</th><th id="secondary-score-label">Information loss</th><th id="context-score-label" hidden>Text-review context</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    </details>
+    <footer><span>Model-driven experiment · Review the output.</span></footer>
+  </main>
+</body>
+</html>

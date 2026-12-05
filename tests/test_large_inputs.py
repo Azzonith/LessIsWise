@@ -5,11 +5,11 @@ import json
 import httpx
 import pytest
 
-from lesswise import ConfigurationError, Pruner, PruningPolicy
-from lesswise.errors import ValidationError
-from lesswise.native_slots import NativeSlots
-from lesswise.providers import NativeSlotsProvider
-from lesswise.web import WebApplication
+from benchmarks.legacy import NativeSlotsProvider
+from benchmarks.legacy.native_slots import NativeSlots
+from lessiswise import ConfigurationError, Pruner, PruningPolicy
+from lessiswise.errors import ValidationError
+from lessiswise.web import WebApplication
 
 
 def test_shared_batches_keep_the_complete_document_and_fit_planned_limits():

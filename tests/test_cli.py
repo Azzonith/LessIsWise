@@ -2,8 +2,8 @@ import json
 
 import httpx
 
-from lesswise.cli import main
-from lesswise.models import text_hash
+from lessiswise.cli import main
+from lessiswise.models import text_hash
 
 
 def prepare(tmp_path, text="Hello! My name is George."):
@@ -132,37 +132,19 @@ def test_cli_invalid_goal_and_offsets_are_user_errors(tmp_path, capsys):
     assert "9999" not in capsys.readouterr().out
 
 
-def test_local_cli_plans_offline_and_uses_the_local_adapter(tmp_path, capsys, monkeypatch):
-    from test_local_provider import handler
+def test_openai_cli_plans_offline_and_uses_decisions(tmp_path, capsys, monkeypatch):
+    from test_providers import handler_for
 
-    from lesswise.providers import LlamaCppProvider
+    from lessiswise.providers import OpenAIDecisionsProvider
 
     source, _ = prepare(tmp_path, "Hello!")
-    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
-    assert main(["plan", str(source), "--provider", "local"]) == 0
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert main(["plan", str(source), "--provider", "openai"]) == 0
     assert json.loads(capsys.readouterr().out)["requests"]
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        provider = LlamaCppProvider(client=client)
-        monkeypatch.setattr("lesswise.cli.LlamaCppProvider", lambda **kwargs: provider)
-        assert main(["prune", str(source), "--provider", "local", "--strict"]) == 0
-    assert capsys.readouterr().out == ""
-
-
-def test_cli_rejects_local_profile_for_other_providers(tmp_path, capsys):
-    source, fixture = prepare(tmp_path)
-    assert (
-        main(
-            [
-                "prune",
-                str(source),
-                "--provider",
-                "fixture",
-                "--fixture",
-                str(fixture),
-                "--local-profile",
-                "missing.json",
-            ]
-        )
-        == 2
-    )
-    assert "requires --provider local" in capsys.readouterr().err
+    with httpx.Client(transport=httpx.MockTransport(handler_for("openai"))) as client:
+        provider = OpenAIDecisionsProvider(api_key="fake-key", client=client)
+        monkeypatch.setattr(OpenAIDecisionsProvider, "from_env", lambda **kwargs: provider)
+        assert main(["prune", str(source), "--provider", "openai", "--strict"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "fallback" not in captured.err

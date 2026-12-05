@@ -1,6 +1,6 @@
-# Faster passage scoring
+# Experimental keep-veto passage scoring
 
-Implemented 2026-10-25. Select **Passages · faster** with **Decider 4B · shared scoring** in the running UI. The existing **Passages · fast** default remains available for comparison. This is an optional experimental operating point, not a universal accuracy or latency guarantee.
+Implemented 2026-10-25 with Decider 4B. The strategy previously appeared as **Passages · faster**. It is available through the API and CLI for experiments. The web interface uses **Passages** for the guarded strategy.
 
 User calibration (2026-11-08): the earlier roughly 45% email reduction is considered solid. Future speed work should match that cleanup/retention balance rather than treating the newer 35.6% result as the quality target. This does not mean forcing the same deletion percentage on every input. [Smaller encoder research and next experiment](ENCODER_COMPRESSION.md).
 
@@ -10,11 +10,11 @@ User calibration (2026-11-08): the earlier roughly 45% email reduction is consid
 2. Only when removal probability exceeds the passage cutoff, ask a separately phrased binary keep question. A keep-check score of at least 0.5 vetoes deletion. Missing checks cannot authorize deletion. At the default 70% removal setting, primary keep must be below 0.3 and the keep check below 0.5.
 3. Keep the existing document-review guard, caller protections, final supplied-material check, exact rendering, budget/deadline handling, and rollback behavior. Word-mode library callers rebuild word candidates on retained passage output, as before.
 
-This uses one initial score plus at most one confirmation per possible deletion. It is not the initial unverified one-question prototype. The production prompts exactly match the tested candidate and confirmation; contract tests check every boilerplate/contact/tone setting.
+Each candidate uses one initial score and at most one confirmation. Split sentences can also be scored in full in the same question batch. A confirmed whole-sentence deletion can remove internally dependent clauses together when clause-level checks approved no deletion. Contract tests check the base questions for every boilerplate, contact and tone setting.
 
-The faster strategy also uses `english-source-references-v1` grouping. Coordinated clauses referring back through third-person pronouns, and consequence clauses starting with “so,” stay attached to their preceding clause. These are syntactic boundaries, not semantic deletion rules. This prevents a retained pronoun clause from being detached from the clause introducing its antecedent within the same sentence. It is a conservative English heuristic, not a complete coreference parser. The existing guarded strategy retains its earlier segmenter.
+The faster and guarded strategies both use `delimited-source-clauses-v2`. Punctuation supplies candidate boundaries outside matched quotations, inline markup and brackets. When a clause is proposed for deletion, the confirmation sees the enclosing passage before and after the edit and checks whether retained claims, conditions or references still make sense.
 
-Prompt recipe: `shared-keep-loss-veto-v1`; execution marker: `loss-then-keep-veto-v1`. The checkpoint, runtime, temperatures and eight-question native grouping are unchanged. The UI shows the actual keep score and optional keep check; unasked checks are absent/null.
+The prompt recipe is `shared-keep-loss-veto-v1` and the execution marker is `loss-then-keep-veto-v2`. The API reports the keep score and optional keep check for the decision that applied. Unasked checks are absent or null.
 
 ## Supplied Markdown email
 
@@ -49,15 +49,14 @@ The direct yes/no keep prompts failed the secondary request. A two-outcome delet
 
 No production rule looks for example-specific names, products, devices, locations or phrases to decide what to remove. Prompt choices were developed with the known example and tested against other topics; representative deployment evaluation and downstream QA remain future work.
 
-## API and CLI
+## Experiment API and Python
 
-The UI/API accepts `mode: "sentences-fast"`; responses normalize the output mode to `sentences` and include `passage_strategy: "keep-veto"`. Unsupported legacy models reject this mode before inference; the UI disables it for those models. `/api/status` exposes `supports_fast_passages`.
+The API accepts `mode: "sentences-fast"` for compatible models. Responses normalize the output mode to `sentences` and include `passage_strategy: "keep-veto"`. `/api/status` exposes `supports_fast_passages`.
 
 Python callers can use `PruningPolicy.model_driven(shared_scoring=True, passage_strategy="keep-veto", remove_boilerplate=True)`, or the same strategy with `PruningPolicy.word_pruning(...)`. It requires a categorical shared-scoring provider. Strict fine-word planning resets the passage strategy internally; it never reprocesses the original as fine-stage input.
 
 ```powershell
-.\.venv\Scripts\python.exe -m lesswise prune input.txt --provider local --local-profile local/decider-4b-shared-profile.json --policy-profile model-v1 --shared-scoring --passage-strategy keep-veto --remove-boilerplate --max-requests 128 --deadline 180
 .\.venv\Scripts\python.exe -m benchmarks.evaluate_fast_passages --output benchmark-results/fast-check-new.json
 ```
 
-The UI default and Python/CLI default passage strategy remain `guarded`. Choose the faster mode explicitly. Retained wording and timing depend on the text and settings; fewer question slots do not guarantee faster execution on every workload.
+The UI and Python default passage strategy remain `guarded`. Choose the faster mode explicitly. Retained wording and timing depend on the text and settings; fewer question slots do not guarantee faster execution on every workload.

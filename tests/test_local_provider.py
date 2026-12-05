@@ -6,11 +6,11 @@ from dataclasses import replace
 import httpx
 import pytest
 
-from lesswise import AsyncPruner, ConfigurationError, ExecutionLimits, Pruner, ResponseError
-from lesswise.models import DecisionRequest, Question
-from lesswise.providers import LlamaCppProvider
+from benchmarks.legacy import LlamaCppProvider
+from lessiswise import AsyncPruner, ConfigurationError, ExecutionLimits, Pruner, ResponseError
+from lessiswise.models import DecisionRequest, Question
 
-MODEL = "lesswise-decider-0.8b"
+MODEL = "liw-decider-4b"
 
 
 def props(*, model=MODEL, context=32768):
@@ -167,7 +167,7 @@ def test_local_optional_auth_is_explicit():
     [
         "https://example.com",
         "http://localhost.evil",
-        "http://127.0.0.1:8087/completion",
+        "http://127.0.0.1:8089/completion",
         "http://user:key@localhost",
         "http://localhost?key=secret",
         "http://localhost:invalid",
@@ -184,7 +184,7 @@ def test_explicit_profile_and_planning_work_offline(tmp_path):
         json.dumps(
             {
                 "schema_version": 1,
-                "model": {"prompt_format": "decider-plain-v1", "readout_temperature": 1.03},
+                "model": {"prompt_format": "decider-plain-v1", "readout_temperature": 2.795},
                 "server": {"host": "127.0.0.1", "port": 9999, "alias": MODEL, "context_size": 1024},
             }
         )
@@ -258,7 +258,7 @@ def test_missing_label_retries_with_wider_scores_and_accounts_for_both_attempts(
     assert sum(u.input_tokens for u in result.stats.usage) == 400
     assert sum(u.output_tokens for u in result.stats.usage) == 4
     assert dict(result.decisions[0].probabilities)["filler"] == pytest.approx(
-        1 / (1 + math.exp(-3 / 1.03))
+        1 / (1 + math.exp(-3 / 2.795))
     )
 
 

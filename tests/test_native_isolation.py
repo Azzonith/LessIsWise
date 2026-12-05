@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from lesswise.errors import ConfigurationError
-from lesswise.native_slots import Batch, NativeSlots
+from benchmarks.legacy.native_slots import Batch, NativeSlots
+from lessiswise.errors import ConfigurationError
 
 
 @pytest.mark.parametrize("parallel", [1, 2, 8, 16, 32])

@@ -1,10 +1,12 @@
 # Contextual word/span pruning
 
-**Current implementation, 2026-10-25:** word compression is optional. The default UI uses fast sentence/clause cleanup; **Passages → words · experimental** adds word decisions on retained text. The native staged recipe is `shared-span-actions-v3`; fine-edit mechanics remain `word-edits-v3`. V3 refines the passage information question; the [new quality/QA comparison](../benchmarks/PASSAGE_QUALITY.md) measures passage mode only. Decider 4B remains the decision checkpoint. Questions share only the source prefix and run in isolated sequences. See [span actions](SPAN_ACTIONS.md), [current state](CURRENT_STATE.md), and [shared execution](SHARED_SCORING.md).
+The Flash v1.3 web UI uses **Passages** by default. **Passages → words · experimental** applies the same passage policy and then scores word or pair deletions on the retained text. The staged passage recipe is `shared-span-actions-v3` and the fine-edit recipe is `word-edits-v3`. See [current state](CURRENT_STATE.md), [span actions](SPAN_ACTIONS.md), and [Flash evaluation](PPLX_FLASH_EVALUATION.md).
 
 ## Word decisions and web controls
 
 Every eligible word occurrence and adjacent pair is proposed, without a stop-word list. Punctuation boundaries propose a complete deletion: removing a trailing comma-delimited phrase also removes its opening comma, so a proposal does not leave `, ?`. Caller-protected punctuation blocks an intersecting proposal. Python judges no semantic property of that phrase.
+
+The Flash web provider adds a ranking pass for at least 64 proposals on the retained text. It ranks up to 12 neighboring proposals in one question and sends the two highest-scoring deletion proposals per group to the exact before/after scorer, or one if the group has only one proposal. Smaller sets use exhaustive scoring. During exact scoring, the model considers whether the remaining text still makes the meaning of each value and the target of each reference clear. See [Flash measurements](PPLX_FLASH_EVALUATION.md#ranking-word-candidates).
 
 Categorical providers classify each proposal into three competing roles: dispensable grammatical/social wording, substantive content, or wording requested for review. A content word cannot be deleted just because its meaning can be guessed from the original. Names, subjects, quantities, negation, conditions, uncertainty, and priority remain substantive. Politeness and rhetorical emphasis may be omitted when content stays expressed; `preserve_tone=True` instead requires the tone to remain too. Providers without categorical readout retain the independent preservation/loss predicates.
 
@@ -49,11 +51,11 @@ Both `Pruner` and `AsyncPruner` execute this staged flow. Planning is offline. A
 The UI shows individual-word preservation/loss scores and final keep/remove decisions, an original-text word map, candidate counts, review counts, and model input-token usage. A two-word edit may be accepted even if deleting either word alone was rejected; the map and table explain that individual scores and final grouped decisions differ. These scores are model judgments, not calibrated probabilities of factual safety.
 
 ~~~python
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.providers import LlamaCppProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.providers import OpenAIDecisionsProvider
 
 with Pruner(
-    LlamaCppProvider.from_profile("local/decider-4b-profile.json"),
+    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
     policy=PruningPolicy.word_pruning(),
     limits=ExecutionLimits(max_provider_requests=128, deadline_seconds=180),
 ) as pruner:
@@ -62,9 +64,9 @@ with Pruner(
     audit = result.provenance.get("word_pruning")
 ~~~
 
-CLI: `lesswise prune input.txt --provider local --local-profile local/decider-4b-profile.json --policy-profile word-v1 --max-requests 128 --deadline 180`. Use `plan` to inspect the request budget first. `--max-word-candidates` and `--max-validation-rounds` override the default limits of 512 candidates and eight combined reviews. When the full candidate set or reserved request budget does not fit, the whole input is skipped rather than scoring only its beginning.
+CLI: `liw prune input.txt --provider openai --policy-profile word-v1 --max-requests 128 --deadline 180`. Use `plan` to inspect the request budget first. `--max-word-candidates` and `--max-validation-rounds` override the default limits of 512 candidates and eight combined reviews. When the full candidate set or reserved request budget does not fit, the whole input is skipped rather than scoring only its beginning.
 
-The local adapter renders each proposed edit directly into the Decider prompt. Every question currently repeats context in a separate native completion. Batching reduces HTTP overhead, not the number of model prompts. Word mode is substantially more expensive than sentence mode. Monetary savings are unavailable without explicit prices and a target tokenizer. The UI reports characters and actual model workload, without inventing a target-model token mapping.
+Flash uses the shared source and exact local edits to score word candidates. Word mode adds model work after passage cleanup. Monetary savings are unavailable without explicit prices and a target tokenizer. The UI reports characters and actual model workload, without inventing a target-model token mapping.
 
 ## Live results and limits
 

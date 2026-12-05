@@ -1,182 +1,161 @@
-# Local decision model
+# Local setup
 
-**Current UI default:** `scripts/web-ui.ps1` also starts the [native shared worker](../docs/SHARED_SCORING.md) on port 8090 using `local/decider-4b-shared-profile.json`, the existing b11669 DLL, and the same 4B GGUF. No compiler or new model download is needed on this configured checkout. Legacy 8089/8087 servers remain for comparison. See [current state](../docs/CURRENT_STATE.md) for active defaults.
+## Linux
 
-This Windows setup runs LessWise against llama.cpp on your AMD Radeon RX 9070 XT using Vulkan. `LlamaCppProvider` supports decision-trained Decider checkpoints using their plain prompt and a one-token A/no, B/yes probability readout. Qwen3.5 is their underlying base model; the checkpoints used here are Jev-like decision models. No hosted model account is needed.
+The browser demo and the HTTP API run as standard FastAPI/Uvicorn processes with Python 3.14. For OpenAI Decisions, set `OPENAI_API_KEY` in the launching shell.
+
+~~~sh
+uv sync --locked --extra api
+uv run liw web
+~~~
+
+Open `http://127.0.0.1:8088` for the demo. To run the pipeline API, use `uv run liw serve --backend openai` and open `http://127.0.0.1:8000/docs` for its request schema.
+
+### Flash on Linux with AMD ROCm
+
+The [Linux ROCm profile](flash-v13-linux-rocm-profile.json) targets Linux x86-64 with Python 3.14 and AMD `gfx1201` GPUs such as the Radeon RX 9070 XT. It uses the same Flash checkpoint and PyTorch 2.15.0 with ROCm 10.2.0 as the Windows setup. Linux uses AMD's Linux wheels and matching ROCm Triton build. The Windows setup uses Windows wheels and `triton-windows`. On Linux, make sure the `amdgpu` driver is active and your account has access to the GPU. [AMD PyTorch installation](https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/frameworks/pytorch/install.html?fam=radeon&gfx=gfx1201&gpu=rx-9070-xt&i=pip&os=linux) · [AMD GPU access](https://rocm.docs.amd.com/projects/install-on-linux/en/latest/install/prerequisites.html#configuring-permissions-for-gpu-access).
+
+From the project root, install the [Linux runtime requirements](flash-linux-rocm-requirements.txt) in a dedicated environment.
+
+~~~sh
+uv venv --python 3.14 .tools/flash-linux
+uv pip install --python .tools/flash-linux/bin/python -r local/flash-linux-rocm-requirements.txt '.[api]'
+~~~
+
+Check which GPU indices PyTorch sees. ROCm uses PyTorch's `cuda:N` device syntax.
+
+~~~sh
+.tools/flash-linux/bin/python -c 'import torch; print("ROCm:", torch.version.hip); print([(i, torch.cuda.get_device_name(i)) for i in range(torch.cuda.device_count())])'
+~~~
+
+Once the target GPU appears, download the pinned checkpoint and start the browser demo. Pass `--device cuda:N` if the intended GPU has a different index.
+
+~~~sh
+uv run python -m benchmarks.setup_pplx_flash --version 1.3
+.tools/flash-linux/bin/python -m scripts.flash_web_ui --profile local/flash-v13-linux-rocm-profile.json
+~~~
+
+To run the HTTP API by itself, use the same environment and checkpoint.
+
+~~~sh
+.tools/flash-linux/bin/liw serve --backend flash --device cuda:0 \
+    --checkpoint .tools/model-reference/pplx-flash-v1.3
+~~~
+
+Submit a short request to the standalone API to exercise GPU inference.
+
+~~~sh
+curl -fsS http://127.0.0.1:8000/v1/prune -H 'Content-Type: application/json' -d '{"text":"Hello! The VPN connection drops after five minutes."}'
+~~~
+
+The Linux packages installed and imported in a Debian container on Docker Desktop with Python 3.14. The container detected the RX 9070 XT through WSL2, but a basic PyTorch BF16 GPU operation failed with `HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION`. Flash inference on native Linux still needs a hardware test. The published Flash inference measurements use Windows with ROCm. [Related AMD WSL2 issue](https://github.com/ROCm/rocm-systems/issues/13291).
+
+## Flash with NVIDIA CUDA
+
+The [CUDA requirements](flash-cuda-requirements.txt) target Linux and Windows x86-64 with Python 3.14, PyTorch 2.14.0 and CUDA 13.0. Use a CUDA 13-compatible NVIDIA driver and an Ampere or newer GPU with native BF16 support. Flash v1.3 needs about 8.5 GiB of VRAM for its weights plus memory for inference. [NVIDIA driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html) · [NVIDIA BF16 support](https://docs.nvidia.com/deeplearning/transformer-engine/support_matrix.html) · [Flash v1.3 requirements](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3#usage).
+
+Both platforms use the same Flash checkpoint and FastAPI app. Linux installs upstream Triton and needs a C compiler such as GCC for Triton JIT. Windows installs the corresponding Triton Windows build and needs the x64 Visual C++ Redistributable. [Triton compiler lookup](https://github.com/triton-lang/triton/blob/v3.8.0/python/triton/runtime/build.py) · [Triton Windows prerequisites](https://github.com/triton-lang/triton-windows#6-vcredist).
+
+From the project root, create the environment and check which GPU indices PyTorch sees before downloading the checkpoint.
+
+### CUDA on Linux
+
+~~~sh
+uv venv --python 3.14 .tools/flash-linux-cuda
+uv pip install --python .tools/flash-linux-cuda/bin/python -r local/flash-cuda-requirements.txt '.[api]'
+.tools/flash-linux-cuda/bin/python -c "import torch, triton; print(torch.version.cuda, triton.__version__); print([(i, torch.cuda.get_device_name(i)) for i in range(torch.cuda.device_count())])"
+~~~
+
+~~~sh
+.tools/flash-linux-cuda/bin/python -m benchmarks.setup_pplx_flash --version 1.3
+.tools/flash-linux-cuda/bin/python -m scripts.flash_web_ui --profile local/flash-v13-linux-cuda-profile.json
+~~~
+
+Use the following command for the standalone HTTP API.
+
+~~~sh
+.tools/flash-linux-cuda/bin/liw serve --backend flash --device cuda:0 --checkpoint .tools/model-reference/pplx-flash-v1.3
+~~~
+
+### CUDA on Windows
+
+~~~powershell
+uv venv --python 3.14 .tools/flash-windows-cuda
+uv pip install --python .tools/flash-windows-cuda/Scripts/python.exe -r local/flash-cuda-requirements.txt '.[api]'
+.\.tools\flash-windows-cuda\Scripts\python.exe -c "import torch, triton; print(torch.version.cuda, triton.__version__); print([(i, torch.cuda.get_device_name(i)) for i in range(torch.cuda.device_count())])"
+~~~
+
+~~~powershell
+.\.tools\flash-windows-cuda\Scripts\python.exe -m benchmarks.setup_pplx_flash --version 1.3
+.\.tools\flash-windows-cuda\Scripts\python.exe -m scripts.flash_web_ui --profile local/flash-v13-windows-cuda-profile.json
+~~~
+
+Use the following command for the standalone HTTP API.
+
+~~~powershell
+.\.tools\flash-windows-cuda\Scripts\liw.exe serve --backend flash --device cuda:0 --checkpoint .tools/model-reference/pplx-flash-v1.3
+~~~
+
+Open the browser demo at `http://127.0.0.1:8088` and submit text, or send a short `POST /v1/prune` from the standalone API docs at `http://127.0.0.1:8000/docs`. Use `--device cuda:N` with either launcher if the intended GPU has a different index.
+
+The CUDA packages installed and imported in a Debian container with Python 3.14. The LessIsWise BF16 convolution compiled for NVIDIA compute capabilities 8.6, 8.9, and 12.0. A live NVIDIA prune is pending. The profile uses Triton 3.8 to match the checkpoint's PyTorch version. Flash Linear Attention recommends Triton 3.9 or newer on Hopper and Blackwell. [Flash Linear Attention installation notes](https://github.com/fla-org/flash-linear-attention/blob/main/INSTALL.md#from-pypi).
 
 ## Web UI
 
-Double-click [Open LessWise.cmd](../Open%20LessWise.cmd) from the project root. It starts the installed model servers and UI at **http://127.0.0.1:8088**. Select a model, paste input, click **Clean text**, then read or copy the output. Expand **Inspect model decisions** to see every passage's removable/information scores. Model changes preserve input and clear output; a failed selection never silently uses another model.
+Double-click [Open LessIsWise.cmd](../Open%20LessIsWise.cmd) to start the configured checkout. It serves **Perplexity Flash v1.3 · BF16 isolated** at **http://127.0.0.1:8088**. The [local profile](flash-v13-profile.json) specifies the ROCm Python environment, GPU and checkpoint. On the tested Radeon RX 9070 XT the device is `cuda:1`. The launcher uses the fused convolution and the measured FLA configuration for `gfx1201`. See [Flash setup and measurements](../docs/PPLX_FLASH_EVALUATION.md).
 
-In **Passages · fast** and **Passages → words**, the result pane initially shows **Changes**: the original
-text with actual removals highlighted and crossed out. Uncheck **Show removals**
-to read or copy the cleaned text. The view uses the final source map, including
-deleted passages, individual words, clause punctuation and spacing; rejected edits are shown as retained.
-Pasted HTML is displayed as text. Editing input or changing settings clears the
-old diff. Word mode also keeps its detailed word inspection view below the result.
-
-| UI selection | Profile | Loopback port | Weight file |
-| --- | --- | ---: | ---: |
-| Decider 4B · shared scoring (default) | [decider-4b-shared-profile.json](decider-4b-shared-profile.json) | 8090 | Existing 2.71 GB Q4_K_M |
-| Decider 4B · legacy comparison | [decider-4b-profile.json](decider-4b-profile.json) | 8089 | Same 2.71 GB Q4_K_M |
-| Decider 0.8B · original | [llama-profile.json](llama-profile.json) | 8087 | 0.53 GB Q4_K_M |
-
-[ui-models.json](ui-models.json) is the explicit local allowlist and default selection. The browser submits a model ID; it cannot submit server URLs or profile file paths. Both decision checkpoints are installed in this checkout. Servers use 32,768 context positions and Vulkan GPU offload. The native worker accepts up to 256 isolated question slots per request: it evaluates the document prefix once, then question branches in groups of up to eight. The legacy servers use separate completion prompts. The launcher skips missing weights on other checkouts and shows those models as offline in the UI.
-
-The shared profile's `server.parallel_questions` setting accepts integers 1–32, capped by `max_slots`, and requires a worker restart. Keep the checked-in value of eight: [the 8/16/32 experiment](../docs/NATIVE_GROUPS.md) found the larger settings slower and more memory-intensive on both tested inputs. `/props` reports the running value. This setting does not increase the document token budget.
-
-The optional [QA reader profile](qa-reader-profile.json) is for the
-[downstream benchmark](../benchmarks/PASSAGE_QUALITY.md) only. It starts a
-generative stock Qwen3.5 4B model on port 8091 with an 8,192-token context, separate
-from the pruning workers. It reuses already installed weights in this checkout
-and is not in the UI registry. A fresh checkout can install its pinned runtime
-and weights with `scripts/install_local.py --profile local/qa-reader-profile.json`.
-Start it with `powershell -File scripts/local-server.ps1 -ProfilePath local/qa-reader-profile.json`;
-add `-Action Stop` when finished. The reader benchmark verifies the local weight
-hash and endpoint alias and sends documents only to the loopback address.
+From the project root, sync the regular Python environment and download the pinned checkpoint and upstream model code. The checkpoint weights take about 9.1 GB of disk space. Create a separate Python 3.14 environment for the GPU runtime, then install compatible PyTorch and Flash Linear Attention builds for your GPU. See the versions used on the RX 9070 XT and the AMD wheel instructions in the [Flash setup notes](../docs/PPLX_FLASH_EVALUATION.md#flash-v13-with-isolated-questions). Set `runtime.python` and `runtime.device` in the profile to match your environment.
 
 ~~~powershell
+uv sync --locked
+uv run python -m benchmarks.setup_pplx_flash --version 1.3
+uv venv --python 3.14 .tools/pplx-v13-compiled
+~~~
+
+After installing the GPU packages, install the API extra into the GPU environment and start the UI.
+
+~~~powershell
+uv pip install --python .tools/pplx-v13-compiled/Scripts/python.exe '.[api]'
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -OpenBrowser
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -Action Status
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -Action Stop
 ~~~
 
-Stopping the UI leaves the models running. Stop the larger model with `scripts/local-server.ps1 -ProfilePath local/decider-4b-profile.json -Action Stop`; use `-ProfilePath local/llama-profile.json` for the smaller model. Both launchers record process identity and only stop their own saved process. UI logs are in `.tools/web-ui/`; model logs use `.tools/local-server-8089/` and `.tools/local-server/`. Input and output are not written by the UI. The UI accepts at most 100,000 characters, while the model's smaller context and execution budgets can still prevent processing.
+FastAPI serves the demo and `POST /v1/prune` on port 8088. The local UI and the versioned endpoint share the Flash worker. To switch the UI to OpenAI Decisions, set `OPENAI_API_KEY` in the launching shell and select **OpenAI Decisions · gpt-6-luna**. To run OpenAI without loading Flash, use the [standalone browser command](../README.md#openai-decisions).
 
-The UI defaults to **Passages · fast**, with joint passage decisions and a final supplied-material check. **Passages → words · experimental** additionally scores every eligible word/pair deletion on retained text using exact local before/after excerpts. Model choices distinguish dispensable wording, substantive content, and review material. Sliders expose the passage (70% default) and word (90% default) cutoffs; lower values allow more edits. Combined general preservation and separate subject/value/constraint/relation checks still apply. **The model can still misclassify content or lose distinctions; review the output.** [Current word design and evaluation](../docs/WORD_PRUNING.md) records the settings, improvements, and failures.
+Use **Passages** to clean sentences and clauses. **Passages → words · experimental** adds word and pair decisions on the remaining text. The Flash provider ranks larger candidate sets before exact edit scoring. **Group paragraphs and lists first** is optional in both modes. **Remove routine boilerplate** is on by default, while **Remove contact details** is off. See [current controls and thresholds](../docs/CURRENT_STATE.md#web-ui) and [word scoring](../docs/WORD_PRUNING.md).
 
-Choose **Passages · fast** for `PruningPolicy.model_driven()` (`model-v1`). The shared model scores sentences and separable clauses using the complete document. Both modes use model judgments without the earlier social-scope rules, and both honor caller-protected ranges in the Python API. Cutoffs are uncalibrated; ties are retained. Word mode caps fine candidates at 512 and reserves up to eight combined reviews. All word runs defer fine planning until passage cleanup; if retained text still cannot fit, checked passage output is returned with an explicit word-stage skip notice. HTTP inference limits are 128 requests and a 180-second overall deadline; sync I/O can overrun that deadline before returning.
+The result opens in **Changes**, which highlights actual removals. Clear **Show removals** to read or copy the cleaned text. **Inspect model decisions** exposes passage scores and, in word mode, the ranking and edit audit. The editor accepts up to 100,000 characters. Model context, candidate limits and execution budgets can constrain individual runs.
 
-**Remove routine boilerplate** is enabled in the UI. It lets the decision model discard whole ancillary passages even when they contain generic statements or instructions, such as a misdirected-email notice. Case-specific content and text-review requests are retention votes. Word-mode fine edits are checked against the remaining substantive message. Turn the checkbox off for the strict objective, or use `remove_boilerplate=True` / `--remove-boilerplate` to opt in from Python/CLI. The role scores are visible under **Inspect model decisions**. [Details and the reported footer regression](../docs/BOILERPLATE_SCOPE.md).
+The launcher starts a hidden process and verifies its identity before stopping it. Logs are under `.tools/web-ui/`. Stopping the UI releases its GPU allocations. For the measured latency increase under shared video-memory use, see [runtime troubleshooting](../docs/RUNTIME_PERFORMANCE.md#flash-v13-on-the-radeon-rx-9070-xt).
 
-To run the UI in a foreground terminal with an already running model:
+To run the same UI in a foreground terminal:
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m lesswise web --models local/ui-models.json
+.\.tools\pplx-v13-compiled\Scripts\python.exe -m scripts.flash_web_ui --profile local/flash-v13-profile.json
 ~~~
 
-The same model-driven policy is available through `prune --provider local --policy-profile model-v1`. Default CLI behavior remains the original conservative general policy. The UI reports failed inference as an error and leaves the input available; an actual keep-all decision shows unchanged output with inspectable scores. Neither result establishes semantic accuracy.
+## Flash HTTP service
 
-Install or verify the larger decision model with:
+Use the standalone service commands in the [NVIDIA CUDA](#flash-with-nvidia-cuda) or [Linux AMD ROCm](#flash-on-linux-with-amd-rocm) setup. For AMD on Windows, use the [checkpoint and GPU environment](#web-ui) for the service as well. On the tested Radeon, use `cuda:1`.
 
 ~~~powershell
-.\.venv\Scripts\python.exe scripts/install_local.py --profile local/decider-4b-profile.json
+uv pip install --python .tools/pplx-v13-compiled/Scripts/python.exe '.[api]'
+$env:FLA_CONFIG_DIR = (Resolve-Path local/flash-fla-gfx1201).Path
+$env:FLA_CACHE_MODE = 'default'
+.\.tools\pplx-v13-compiled\Scripts\liw.exe serve --backend flash --device cuda:1 --checkpoint .tools/model-reference/pplx-flash-v1.3
 ~~~
 
-The decision-model profiles pin the source revision, file size, and SHA-256. The local adapter accepts the Decider plain layout only. The earlier stock-Qwen chat readout, UI entry, and active profile have been removed; its diagnostic results remain in the historical comparison report.
+The FLA settings shown above apply to the tested `gfx1201` GPU. The server loads the checkpoint once per process, so run one process per assigned GPU when scaling to multiple devices. Both backend deployments expose the same [pruning HTTP API](../README.md#integrate-over-http).
 
-Decider 4B uses the publisher's v3 Q4_K_M conversion and fitted yes/no readout temperature 2.795. The publisher also ships a benchmark-sharpened 0.05 setting; we do not use it. With the fixed 0.5 decision cutoffs, either positive temperature gives the same binary decisions. Neither setting is calibrated for our pruning task or this Vulkan quantization. See the [publisher's model card](https://huggingface.co/Mapika/decider-4b) and our [comparison and limitations](../benchmarks/MODEL_COMPARISON.md).
+## QA reader benchmark
 
-## Installed components
-
-| Component | Version / source |
-| --- | --- |
-| Runtime | [llama.cpp b11669, Windows x64 Vulkan](https://github.com/ggml-org/llama.cpp/releases/tag/b11669), selected by stable v0.7.0 |
-| Decision model | [Mapika/decider-0.8b](https://huggingface.co/Mapika/decider-0.8b), based on Qwen3.5-0.8B-Base, Apache-2.0 |
-| Quantized weights | [mindchain/decider-0.8b-GGUF](https://huggingface.co/mindchain/decider-0.8b-GGUF), Q4_K_M, 529,297,440 bytes (505 MiB) |
-| Context | 32,768 tokens; one server slot; GPU `Vulkan0` |
-| API model name | `lesswise-decider-0.8b` |
-| Authentication | None by default on loopback; optional explicit local bearer token |
-
-Exact download revisions, URLs, sizes, and SHA-256 checksums are pinned in [llama-profile.json](llama-profile.json). Binaries, model files, logs, process state, and reports stay in the ignored `.tools/` directory. The default server loads the original downloaded GGUF. The earlier metadata-prepared copy remains available but is unused by this adapter.
-
-## Start, check, stop
-
-Run these commands from the project root in PowerShell:
+The [QA reader profile](qa-reader-profile.json) runs stock Qwen3.5 4B on port 8091 for downstream answer-preservation comparisons. It generates QA answers from the original and pruned inputs. The Flash model handles pruning. [Passage quality benchmark](../benchmarks/PASSAGE_QUALITY.md).
 
 ~~~powershell
+uv run python scripts/install_local.py
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-server.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-server.ps1 -Action Status
-.\.venv\Scripts\python.exe scripts/smoke_local.py
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-server.ps1 -Action Stop
 ~~~
 
-The launcher starts a hidden background process, waits for model readiness, and records its identity. It checks the executable and creation time before stopping a saved PID. Start is repeatable and refuses an occupied port. It does not install a Windows service or start at login. The endpoint is available while the process is running.
-
-Logs are `.tools/local-server/stdout.log` and `stderr.log`. The smoke check writes `.tools/local-server/smoke.json` with real scores, timings, usage, pruning decisions, and output for the bundled synthetic example.
-
-The launcher's `-ExecutionPolicy Bypass` applies to that PowerShell invocation. It does not change the machine's saved policy.
-
-## Use LessWise
-
-~~~python
-from lesswise import Pruner
-from lesswise.providers import LlamaCppProvider
-
-provider = LlamaCppProvider.from_profile("local/llama-profile.json")
-with Pruner(provider) as pruner:
-    result = pruner.prune("Hello! My application is broken. Please help.")
-print(result.text)
-print(result.status)
-~~~
-
-The CLI uses the local adapter without environment variables:
-
-~~~powershell
-.\.venv\Scripts\python.exe -m lesswise prune examples/message.txt --provider local --strict
-.\.venv\Scripts\python.exe -m lesswise plan examples/message.txt --provider local --local-profile local/llama-profile.json
-~~~
-
-To reproduce the earlier rule-assisted social-cleanup experiment, add `--policy-profile decider-social-v1`:
-
-~~~powershell
-.\.venv\Scripts\python.exe -m lesswise prune input.txt --provider local --policy-profile decider-social-v1 --strict --output cleaned.txt --report report.json
-~~~
-
-This profile keeps non-social text, explicit requests, and structurally protected content. It applies two short questions to each eligible social passage. Its thresholds are fixed at 0.50 filler / 0.125 information for the installed Decider model; the original general thresholds remain unchanged. Use `PruningPolicy.social_cleanup()` with the Python API. It is restricted to preserve-facts mode without tone preservation. [Evaluation details](../benchmarks/SOCIAL_EVALUATION.md) include the failed first validation and the fresh confirmation results.
-
-`LlamaCppProvider()` uses this installation's defaults without reading a file. Explicit settings include `model`, `base_url` (a loopback origin, without an endpoint path), `context_size`, `temperature`, `top_logprobs`, `max_questions`, and optional `api_key`. `from_profile(path)` reads only that file and accepts explicit overrides. For async execution, use `AsyncPruner`; `await provider.acheck()` is also available.
-
-The native server returns a top-N vocabulary score list. A very unlikely decision label can fall outside the initial 64 entries even when the response is otherwise valid. In that case the adapter expands to 512 entries and asks the engine to retry that batch within the configured attempt, request, and time limits. Both attempts' reported usage is counted. Subsequent batches on that provider use the wider list. If either exact label is still missing, or a score is invalid, pruning fails safely rather than inventing a probability. The question text, thresholds, and A/no–B/yes temperature calculation are unchanged by this recovery.
-
-Construction and planning do not contact the server. `provider.check()` verifies its alias and available context; inference repeats that check before sending source text. If authentication is enabled, put a local token in the profile's `server.api_key` or pass `api_key` explicitly. No cloud environment variable is read during normal local execution.
-
-Run the existing eight-case synthetic selection evaluation against real local scores with:
-
-~~~powershell
-New-Item -ItemType Directory -Path benchmark-results -Force | Out-Null
-.\.venv\Scripts\python.exe -m benchmarks.run --provider local --local-profile local/llama-profile.json --output benchmark-results/local.json
-~~~
-
-Choose a new output filename for subsequent runs. This evaluates selection and required-span retention, not downstream answer quality.
-
-## Reinstall
-
-With the project's Python 3.14 environment:
-
-~~~powershell
-.\.venv\Scripts\python.exe scripts/install_local.py
-~~~
-
-The installer verifies existing files, downloads missing artifacts, and checks their pinned hashes. It does not modify model metadata or install a GGUF Python package. Stop the server before replacing its binaries. For a standalone library installation, `pip install 'lesswise[local]'` adds HTTPX; llama.cpp and its weights remain separately managed.
-
-## How the decision readout works
-
-The adapter uses the checkpoint's plain layout:
-
-~~~text
-Context:
-<context: original document plus selected passage for model-v1>
-
-Question: <predicate question>
-Options:
-(A) no
-(B) yes
-Answer: (
-~~~
-
-One `/completion` request batches up to 16 separate prompts by default. Each requests one token and its top 64 **pre-sampling** log-probabilities. The generated token is ignored. The adapter requires the exact `A` and `B` entries, discards whitespace variants, and computes `P(yes) = softmax([logprob(A), logprob(B)] / 1.03)[1]`. This normalizes over the two options; the full-vocabulary normalizer cancels. The HTTP request uses greedy generation, with calibration applied in Python to the original log-probabilities.
-
-If either label is absent from the returned top-K, the adapter rejects the result. It never replaces a missing score with zero or infers it from generated text. Reordered batch results are matched by index; duplicates, missing rows, wrong aliases, invalid scores, and truncated input cause fallback to the original text. `--strict` raises these failures instead. Scores are limited to this Decider plain-layout checkpoint family; arbitrary Qwen chat models need their own prompt and evaluation.
-
-The context limit reserves one position for the answer token. The planner's provider-token estimate remains a heuristic and counts the repeated state for every question before splitting batches or estimating cost. Usage sums actual input and generated-token counts across all prompts. This does not implement Decider's multi-slot shared forward pass. Each inference attempt also makes one bounded `/props` metadata request within the same timeout. Attempt budgets count inference attempts, including retries.
-
-This is a local integration of a community quantization, not an upstream-certified Decider deployment. References: [Decider prompt construction](https://github.com/Mapika/decider/blob/main/decider/prompt.py), [llama.cpp completion API](https://github.com/ggml-org/llama.cpp/blob/b11669/tools/server/README.md).
-
-The previous [metadata preparation script](../scripts/prepare_local.py) and [native noul template](decider-noul.jinja) are retained for reproducing the earlier `/v1/systemone` experiment. They are not part of the default installation or launch path.
-
-## Observed result and limits
-
-On this machine, the dedicated adapter's initial four-question smoke check took about 0.12 seconds, assigning 0.985 to the stated name, 0.0023 to a wrong name, 0.984 to the broken application, and 0.0009 to a cooking request. LessWise processed the bundled example in about 0.15 seconds. These are individual smoke-check timings, not throughput measurements.
-
-The default general pruning policy retained the entire example because its scores did not satisfy the deletion thresholds of 0.98 / 0.02. The opt-in social profile is a separate, narrow experiment evaluated on synthetic examples; it can also retain uncertain pleasantries. Useful compression and meaning preservation on representative real data still require a labeled evaluation. Quantization, prompting, and option order can affect scores. Model probabilities are not newly calibrated by this experiment.
+Historical 4B Decider comparisons use [benchmark-only profiles and tools](../benchmarks/legacy/README.md).

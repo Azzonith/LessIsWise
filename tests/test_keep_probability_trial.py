@@ -7,8 +7,8 @@ import pytest
 from test_boilerplate_scope import ScopedProvider
 
 from benchmarks.keep_probability import prune_binary
-from lesswise import PruningPolicy, SourceRange
-from lesswise.rendering import validate_mapping
+from lessiswise import PruningPolicy, SourceRange
+from lessiswise.rendering import validate_mapping
 
 
 class KeepProvider(ScopedProvider):

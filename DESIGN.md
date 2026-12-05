@@ -1,6 +1,6 @@
-# LessWise: design document
+# LessIsWise: design document
 
-Current implementation update, 2026-10-24: the active UI defaults to Decider 4B v3 with native shared scoring and passage cleanup. Boilerplate and redundant contacts are judged in one joint scoring phase; a document review guard shares that evaluation, and changed output receives a final material check. Optional word compression retains conservative combined checks. The original meaning-preservation and cost-saving aims below remain evaluation objectives, not guarantees. **[Current state](docs/CURRENT_STATE.md)** is the canonical implementation overview; **[shared scoring](docs/SHARED_SCORING.md)** records the runtime, API, measurements, and limitations.
+The release uses Flash v1.3 for local inference and OpenAI Decisions for hosted inference. The browser demo and versioned API use FastAPI. The [current state](docs/CURRENT_STATE.md) describes the active implementation, and the [benchmark archive](benchmarks/legacy/README.md) contains the earlier 4B and Jev comparison tools.
 
 ## Original scope and earlier implementation notes
 
@@ -13,11 +13,11 @@ The following sections preserve the initial scope and earlier implementation his
 
 Implementation note: the extraction engine, sync/async APIs, CLI, fixture replay, provider adapters, and cost accounting are implemented. Windows CPython 3.14.9 checks use fixtures and mocked HTTP. Real local inference through `LlamaCppProvider` is verified with the Qwen3.5-based Decider 0.8B GGUF. Hosted inference, threshold calibration, the full downstream benchmark, and observed hosted CI results remain pending. The sections below retain the intended version 0.1 scope and release objectives.
 
-An opt-in `decider-social-v1` profile now provides an initial scoped threshold-selection experiment for the installed local model. It uses candidate-only social classification and an explicit-request guard. Its development, failed first validation, and fresh confirmation results are recorded in [the evaluation report](benchmarks/SOCIAL_EVALUATION.md). General defaults remain unchanged; representative calibration and downstream validation are still pending.
+The original `decider-social-v1` experiment used candidate-only social classification and an explicit-request keyword guard. A later revision scored eligible prose directly. See [both evaluations](benchmarks/SOCIAL_EVALUATION.md).
 
 ## 1. Purpose
 
-LessWise reduces the amount of text sent to a downstream language model by selecting which source passages to retain. Cheap decision models evaluate candidate passages; Python applies the decisions and assembles the output.
+LessIsWise reduces the amount of text sent to a downstream language model by selecting which source passages to retain. Cheap decision models evaluate candidate passages; Python applies the decisions and assembles the output.
 
 The product promise is measurable reduction in input cost while preserving the information needed by the application. Retained content stays verbatim and traceable to the original. Semantic preservation is an empirical quality objective, not a losslessness guarantee.
 
@@ -73,7 +73,7 @@ Markdown is accepted conservatively: recognized structured blocks are preserved,
 | Explicit cost and tokenizer configuration | Prices, tokenizer mappings, and cache behavior vary by application. |
 | Benchmark before selecting shipped thresholds | Provider probabilities do not establish omission risk on our workload. |
 
-The working package and command name are `lesswise`. Registry availability and licensing remain release decisions.
+The Python package is `lessiswise` and the console command is `liw`. Registry availability and licensing remain release decisions.
 
 ## 4. Architecture
 
@@ -246,8 +246,8 @@ These structural invariants do not prove preservation of meaning. Downstream eva
 The following public interface is implemented. Policy profiles currently expose explicit experimental thresholds and are not calibrated. Examples using remote providers require credentials and endpoint access.
 
 ~~~python
-from lesswise import Pruner, PruningPolicy
-from lesswise.providers import JevProvider
+from lessiswise import Pruner, PruningPolicy
+from lessiswise.providers import JevProvider
 
 text = (
     "Hello, nice to meet you and how are you doing this morning? "
@@ -288,10 +288,10 @@ The library has no implicit provider, no import-time network access, and no glob
 Proposed commands:
 
 ~~~text
-lesswise prune input.txt --provider jev --model jev-1.13.0 --output cleaned.txt
-lesswise prune input.txt --provider openai --model gpt-6-luna --mode task-focused --goal "Diagnose the reported application failure" --output cleaned.txt --report report.json
-lesswise prune - --provider jev --model jev-1.13.0
-lesswise plan input.txt --provider jev --model jev-1.13.0
+liw prune input.txt --provider jev --model jev-1.13.0 --output cleaned.txt
+liw prune input.txt --provider openai --model gpt-6-luna --mode task-focused --goal "Diagnose the reported application failure" --output cleaned.txt --report report.json
+liw prune - --provider jev --model jev-1.13.0
+liw plan input.txt --provider jev --model jev-1.13.0
 ~~~
 
 `plan` performs segmentation and request estimation without contacting a provider. It cannot predict semantic deletion decisions. Provider-side and downstream cache hits remain unknown.
@@ -373,7 +373,7 @@ Include difficult cases: negation, exceptions, numeric units, dates, corrections
 
 Keep calibration and held-out evaluation separated by document or conversation. Tune thresholds on the calibration split only. Freeze prompts, profiles, and model identifiers before evaluating the held-out split.
 
-Compare unpruned input, simple deterministic cleanup, LessWise with each remote provider, LLMLingua-2, and a small-model summary. Add a reranker baseline for task-focused retrieval. Optional local-model baselines can run in an isolated environment if their dependencies do not yet support Python 3.14.
+Compare unpruned input, simple deterministic cleanup, LessIsWise with each remote provider, LLMLingua-2, and a small-model summary. Add a reranker baseline for task-focused retrieval. Optional local-model baselines can run in an isolated environment if their dependencies do not yet support Python 3.14.
 
 Measure downstream task correctness and required-fact retention alongside compression. Default-mode evaluation must include multiple probe questions per document, so it does not merely reward preserving the one question seen during selection.
 
@@ -400,7 +400,7 @@ pyproject.toml
 README.md
 DESIGN.md
 src/
-  lesswise/
+  lessiswise/
     __init__.py
     py.typed
     models.py
@@ -434,7 +434,7 @@ Use `requires-python = ">=3.14"` and initially test standard CPython 3.14 on Win
 
 The core data model, policy, CLI, and renderer use the standard library. Remote providers depend on an optional `remote` extra containing HTTPX; the local server adapter uses a `local` extra with HTTPX. Exact tokenization uses an optional `tokens` extra. No GPU or local model runtime is required for installation.
 
-Use a `src` package layout, a standard PEP 517 build backend, and a `lesswise` console entry point. Select and lock development-tool versions after confirming Python 3.14 compatibility. Proposed tools are pytest for tests, Hypothesis for source-map properties, Ruff for lint/formatting, and a static type checker. Do not introduce an application framework solely for the CLI.
+Use a `src` package layout, a standard PEP 517 build backend, and a `liw` console entry point. Select and lock development-tool versions after confirming Python 3.14 compatibility. Proposed tools are pytest for tests, Hypothesis for source-map properties, Ruff for lint/formatting, and a static type checker. Do not introduce an application framework solely for the CLI.
 
 ## 16. Implementation sequence
 
@@ -466,5 +466,5 @@ The initial implementation has been installed and checked on Windows CPython 3.1
 - [fast-jev-compaction](https://github.com/tamaratran/fast-jev-compaction): an existing Jev-based library for retaining agent tool context.
 - [Prompt Compression in the Wild](https://arxiv.org/abs/2604.02985): preprocessing overhead must be included in latency evaluation.
 
-These sources establish prior approaches and evaluation concerns. They do not establish LessWise's quality, speed, or savings.
+These sources establish prior approaches and evaluation concerns. They do not establish LessIsWise's quality, speed, or savings.
 

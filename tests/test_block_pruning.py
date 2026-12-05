@@ -7,9 +7,9 @@ from dataclasses import replace
 import pytest
 from test_boilerplate_scope import ScopedProvider
 
-from lesswise import AsyncPruner, ExecutionLimits, Pruner, PruningPolicy, SourceRange
-from lesswise.block_pruning import BLOCK_NAMES, block_units
-from lesswise.rendering import validate_mapping
+from lessiswise import AsyncPruner, ExecutionLimits, Pruner, PruningPolicy, SourceRange
+from lessiswise.block_pruning import BLOCK_NAMES, block_units
+from lessiswise.rendering import validate_mapping
 
 
 class BlocksProvider(ScopedProvider):
@@ -38,6 +38,14 @@ class BlocksProvider(ScopedProvider):
                 answers[q.name] = vector[q.option_index]
             elif q.unit_id.startswith("b") and q.name.endswith((".information", ".author_intent")):
                 answers[q.name] = 0.9 if selected in self.vetoes else 0.01
+            elif q.unit_id.startswith("s"):
+                if q.options:
+                    chosen = 1 if selected in self.boilerplate else 0
+                    answers[q.name] = (
+                        1 - 0.01 * (len(q.options) - 1) if q.option_index == chosen else 0.01
+                    )
+                else:
+                    answers[q.name] = 0.9 if selected in self.vetoes else 0.01
             if self.final_reject and q.unit_id == "material_check":
                 answers[q.name] = 0.98 if q.option_index == 2 else 0.01
         return replace(response, answers=answers)
@@ -97,6 +105,47 @@ def test_guard_veto_on_whole_block_triggers_refinement_instead_of_deletion():
     assert result.text == "Server C7 fails. Retry failed. Keep the log."
     block = result.provenance["word_pruning"]["block_pruning"]["blocks"][0]
     assert block["initial_action"] == "remove" and block["action"] == "refined"
+
+
+@pytest.mark.parametrize(
+    ("kept_before", "removable", "kept_after"),
+    [
+        ("  > Error on A7.\r\n  >\r\n", "  > Best wishes!\r\n", "  > Retry failed.\r\n"),
+        ("| State | Note |\n| --- | --- |\n| A7 | Error |\n", "| — | Thanks |\n", ""),
+        ("State | Note\n--- | ---\nA7 | Error\n", "— | Thanks\n", ""),
+        ("```python\n    update()\n", "    # Best wishes!\n", "    verify()\n```\n"),
+    ],
+)
+def test_structured_refinement_drops_only_selected_lines(kept_before, removable, kept_after):
+    text = kept_before + removable + kept_after
+    provider = BlocksProvider({text.strip(): "refine"}, [removable.strip()])
+    result = Pruner(provider, policy=policy()).prune(text)
+    assert result.text == kept_before + kept_after
+    audit = result.provenance["word_pruning"]["block_pruning"]
+    assert audit["blocks"][0]["action"] == "refined"
+    assert audit["refinement_shared_guard_batch"]
+    validate_mapping(text, result.text, result.source_map)
+
+
+def test_structured_lines_receive_the_model_veto_and_respect_caller_protections():
+    required = "    values = load_configuration()"
+    protected_line = "    # User-protected wording."
+    text = f"```python\n{required}\n{protected_line}\n    update(values)\n```"
+    start = text.index(protected_line)
+    protected = (SourceRange(start, start + len(protected_line)),)
+    provider = BlocksProvider(
+        boilerplate=[required.strip(), protected_line.strip()], vetoes=[required.strip()]
+    )
+    result = Pruner(provider, policy=policy()).prune(text, protected_ranges=protected)
+    assert result.text == text
+    assert any("behavior or validity" in q.instructions for q in provider.questions)
+    assert all(
+        protected_line not in e["selected"]
+        for c in provider.calls
+        for e in c["edits"]
+        if e["id"].startswith("s")
+    )
+    validate_mapping(text, result.text, result.source_map, protected)
 
 
 @pytest.mark.parametrize("vector", [(0.05, 0.9, 0.05), (0.34, 0.33, 0.33)])

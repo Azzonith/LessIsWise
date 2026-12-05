@@ -28,7 +28,7 @@
   "server": {
     "host": "127.0.0.1",
     "port": 8091,
-    "alias": "lesswise-qa-reader-qwen3.5-4b",
+    "alias": "liw-qa-reader-qwen3.5-4b",
     "context_size": 8192,
     "api_key": null
   }

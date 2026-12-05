@@ -69,14 +69,14 @@ The owned shared worker was restored with group size eight after measurement. 42
 Stop other GPU model workers using their owned launchers first. Use a new report path; the benchmark refuses to overwrite an existing report.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/native-server.ps1 -Action Stop
+powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/legacy/native-server.ps1 -Action Stop
 try {
     .venv/Scripts/python.exe -m benchmarks.native_groups `
         --input benchmark-results/keep-markdown-input.md `
         --input benchmarks/datasets/block-first-list-workload-v1.txt `
         --output benchmarks/results/native-groups-NEW.json
 } finally {
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/native-server.ps1 -Action Start
+    powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/legacy/native-server.ps1 -Action Start
 }
 ```
 

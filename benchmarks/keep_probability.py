@@ -8,13 +8,13 @@ import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.errors import ConfigurationError, ResponseError
-from lesswise.models import Question, merge_ranges, text_hash
-from lesswise.passage_spans import deletion_groups, partition_passages
-from lesswise.providers import NativeSlotsProvider
-from lesswise.rendering import identity_map, validate_mapping
-from lesswise.staged_pruning import (
+from benchmarks.legacy import NativeSlotsProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.errors import ConfigurationError, ResponseError
+from lessiswise.models import Question, merge_ranges, text_hash
+from lessiswise.passage_spans import deletion_groups, partition_passages
+from lessiswise.rendering import identity_map, validate_mapping
+from lessiswise.staged_pruning import (
     MATERIAL_NAMES,
     material_requests,
     passage_removals,
@@ -22,7 +22,7 @@ from lesswise.staged_pruning import (
     role_questions,
     role_units,
 )
-from lesswise.word_pruning import WORDS, edit_requests, render_deletions
+from lessiswise.word_pruning import WORDS, edit_requests, render_deletions
 
 from .passage_regressions import DATASETS, ROOT
 from .word_eval import remaining_target_words
@@ -190,7 +190,7 @@ def summary_row(result, trial):
 
 
 def run_case(text, policy, trial, question_factory=None, veto_factory=None):
-    provider = NativeSlotsProvider.from_profile("local/decider-4b-shared-profile.json")
+    provider = NativeSlotsProvider.from_profile("benchmarks/legacy/decider-4b-shared-profile.json")
     try:
         if trial:
             return prune_binary(

@@ -1,6 +1,6 @@
 # Sentence and clause decisions
 
-Updated 2026-10-25. Active native recipe: `shared-span-actions-v3`, with `english-source-clauses-v1` boundaries. The checkpoint remains Decider 4B v3 Q4_K_M. V3 refines the contextual information question; see [current passage quality and downstream QA](../benchmarks/PASSAGE_QUALITY.md). The measurements below describe v2. No new pruning model or contact detector was installed.
+The active native recipe is `shared-span-actions-v3`, with `delimited-source-clauses-v2` boundaries. V3 refines the contextual information question. The measurements below describe v2. See [passage quality and downstream QA](../benchmarks/PASSAGE_QUALITY.md).
 
 ## What was wrong
 
@@ -10,7 +10,7 @@ There was also an inference bug: later questions could attend to earlier unanswe
 
 ## Current decisions
 
-Python groups source text into sentences and separable English clauses. It does not determine whether a topic is useful. Commas and semicolons outside nested brackets can supply boundaries; numeric separators do not. Short fragments attach to neighbours. Relative, contrastive and conditional continuations stay with their claims, avoiding orphan qualifications. Structured fields, quotes, caller-protected passages and unsupported constructions remain grouped. This conservative syntax handling can still retain some mixed padding.
+Python groups source text into sentences and clause candidates. Commas and semicolons outside matched quotations, inline markup and brackets can supply boundaries. Numeric separators stay with their values, short fragments attach to neighbours, and caller-protected passages stay intact. The model judges whether a qualification, condition or reference needs to remain.
 
 For every selected span, the model sees the full message and, for a clause, its enclosing sentence. Three mutually exclusive descriptions share one answer slot:
 
@@ -20,7 +20,7 @@ For every selected span, the model sees the full message and, for a clause, its 
 
 The cleanup flags map the last two categories to permitted removal actions. Their enabled probabilities are summed before the passage cutoff. Contact cleanup does not add a separate phase or change the category count. A broad two-action trial retained too many contact fields; the explicit contact category and consistent instructions-before-selected-span layout repaired that regression.
 
-Two additional span-local readouts protect useful information and actual author requests. The request readout distinguishes substantive requests from routine reachability/footer instructions and non-requests. At defaults, deletion requires removal >0.7, useful information <0.7, and actual request <0.5. The library exposes `passage_information_threshold` independently. These are operating cutoffs, not calibrated safety probabilities.
+Two additional span-local readouts protect useful information and actual author requests. For clause deletions the information check also sees the resulting enclosing passage. The request readout distinguishes substantive requests from routine reachability/footer instructions and non-requests. At defaults, deletion requires removal >0.7, useful information <0.7, and actual request <0.5. The library exposes `passage_information_threshold` independently.
 
 Keep every substantive topic, including real secondary requests. A specific detail mentioned as unrelated small talk is not automatically a topic. Potential causes, environment changes, uncertainty, negation, constraints and action recipients remain useful context. No semantic regex, phrase list or benchmark sentence determines removal.
 

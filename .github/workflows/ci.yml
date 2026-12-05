@@ -27,7 +27,7 @@ jobs:
       - name: Format
         run: python -m ruff format --check src tests benchmarks
       - name: Types
-        run: python -m mypy src/lesswise
+        run: python -m mypy src/lessiswise
       - name: Distribution
         run: python -m build
 

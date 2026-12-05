@@ -4,11 +4,11 @@ import argparse
 import json
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import text_hash
-from lesswise.providers import NativeSlotsProvider
-from lesswise.rendering import validate_mapping
-from lesswise.word_pruning import WORDS
+from benchmarks.legacy import NativeSlotsProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import text_hash
+from lessiswise.rendering import validate_mapping
+from lessiswise.word_pruning import WORDS
 
 from .passage_regressions import DATASETS, ROOT
 from .word_eval import remaining_target_words
@@ -37,7 +37,7 @@ def main():
         data = dataset.read_text(encoding="utf-8")
         contacts = dataset.stem in DATASETS
         with Pruner(
-            NativeSlotsProvider.from_profile("local/decider-4b-shared-profile.json"),
+            NativeSlotsProvider.from_profile("benchmarks/legacy/decider-4b-shared-profile.json"),
             policy=PruningPolicy.model_driven(
                 shared_scoring=True,
                 passage_strategy="keep-veto",

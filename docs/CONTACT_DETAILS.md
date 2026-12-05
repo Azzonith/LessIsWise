@@ -1,31 +1,31 @@
-# Redundant requester contact passages
+# Contact details
 
-**Current default:** the shared backend uses `shared-retention-v2`, with boilerplate and redundant contact details in one joint scoring phase. See [current shared policy](SHARED_SCORING.md) and [current state](CURRENT_STATE.md). The separate contact-pass recipe below is retained for the legacy comparison adapter and as evaluation history.
+The shared backend scores boilerplate and redundant contacts in one phase. See [current shared policy](SHARED_SCORING.md) and [current state](CURRENT_STATE.md).
 
-The optional `remove_contact_details=True` policy uses the existing local decision model. The UI checkbox **Remove redundant contact details** is off by default and independent of **Remove routine boilerplate**. It is available on `word-v1` and `model-v1` with a categorical provider, currently the local Decider adapter.
+The UI checkbox **Remove contact details** is off by default and independent of **Remove routine boilerplate**. The same option on `word-v1` and `model-v1` is `remove_contact_details=True` or `--remove-contact-details`.
 
-Enabling the policy asserts that routine requester email and phone fields are already available in ticket metadata. This version does not fetch metadata or compare values with a ticket system. The model judges each passage's role using the full input and proposed deletion. No contact-value detector, regex gate, or replacement generator is added.
+Enable it to remove routine contact details such as email addresses and phone numbers. The model uses the text to distinguish contact details from issue details, affected accounts, required recipients and evidence.
 
 ## Legacy implementation and evaluation history
 
 Recipe `staged-contact-roles-v3` (or `sentence-contact-roles-v3`) keeps the normal four-role boilerplate decision unchanged. When both options are enabled, it first runs that original classifier, then runs a contact-only decision on surviving eligible passages. Already removed passages and exact review protections are never reconsidered. The contact decision uses the five-role recipe with `redundant_contact` appended, but can remove only a confident contact-role winner. It does not combine weaker ancillary, preamble, and contact scores. Each policy retains its existing default 0.7 cutoff.
 
-The substantive option explicitly excludes routine requester contact fields duplicated in metadata. Its instruction retains affected account identifiers, fault evidence, required recipients, destination changes, and wording requested for review. Mixed contact-and-issue passages remain available for ordinary word scoring; this option does not relax the fine-edit checks or promise to remove every inline contact value.
+The contact role covers routine contact information. Affected account identifiers, fault evidence, required recipients, destination changes and wording requested for review are substantive. Mixed contact-and-issue passages remain available for ordinary word scoring with its own preservation checks.
 
 All five contact readouts use one categorical distribution from one native prompt per eligible retained passage, including option E. With both policies enabled, this is additional work after the boilerplate decisions. Contact-only mode uses just the contact role pass. Five readouts must fit atomically in the provider's question batch. Planning reserves the worst-case additional requests and token work before inference; actual work and retries count against the existing execution limits. These operating scores are uncalibrated model judgments.
 
 In word mode, retained text receives the existing word/pair stage with its unchanged preservation checks. In sentence mode with this option enabled, the same role stages run without word compression. Both paths use caller protections, exact review-material protection, the final supplied-material check for changed nonempty output, source-map validation, budgets, and fail-safe rollback. Boilerplate roles cause whole-passage deletion only when the separate boilerplate option is enabled. Contact scoring uses the original message and original source coordinates, preserving the established contact question context.
 
 ```python
-from lesswise import Pruner, PruningPolicy
-from lesswise.providers import LlamaCppProvider
+from lessiswise import Pruner, PruningPolicy
+from lessiswise.providers import OpenAIDecisionsProvider
 
 policy = PruningPolicy.word_pruning(
     remove_boilerplate=True,
     remove_contact_details=True,
 )
 with Pruner(
-    LlamaCppProvider.from_profile("local/decider-4b-profile.json"),
+    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
     policy=policy,
 ) as pruner:
     result = pruner.prune(text)
@@ -34,7 +34,7 @@ with Pruner(
 For passages without word compression, use `PruningPolicy.model_driven(remove_contact_details=True)`. A matching CLI run is:
 
 ```powershell
-.\.venv\Scripts\python.exe -m lesswise prune input.txt --provider local --local-profile local/decider-4b-profile.json --policy-profile word-v1 --remove-boilerplate --remove-contact-details --max-requests 128 --deadline 180
+.\.venv\Scripts\python.exe -m lessiswise prune input.txt --provider openai --policy-profile word-v1 --remove-boilerplate --remove-contact-details --max-requests 128 --deadline 180
 ```
 
 The output provenance records the enabled policy, prompt version, actual role names/options/instructions, distributions, source ranges, and applied removals. `role_stages` records each policy's recipe, scored count, and questions. Rows identify their `role_stage`, individual policy `removal_probability`, and earlier `boilerplate_evaluation` when contact scoring followed it. `removal_rule` is `independent_policy_passes` when both run. `redundant_contact_passage_removed` identifies contact removals. The web inspector shows the deciding policy and earlier boilerplate retention. This is contextual compression of redundant contact information, not comprehensive PII anonymization.

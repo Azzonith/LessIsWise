@@ -1,19 +1,17 @@
 """Local HTTP/UI contract tests with mocked model scores, never external inference."""
 
 import json
-import threading
 from dataclasses import replace
-from http.client import HTTPConnection
-from pathlib import Path
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 from test_model_policy import removable_handler
 
-from lesswise.cli import main
-from lesswise.errors import ConfigurationError, ProviderError
-from lesswise.providers import LlamaCppProvider
-from lesswise.web import LocalWebServer, WebApplication, application_from_registry
+from benchmarks.legacy import LlamaCppProvider
+from lessiswise.cli import main
+from lessiswise.errors import ProviderError
+from lessiswise.web import WebApplication, create_demo_app
 
 
 @pytest.fixture
@@ -26,24 +24,16 @@ def local_ui():
         return LlamaCppProvider(client=client)
 
     application = WebApplication(factory)
-    with LocalWebServer(("127.0.0.1", 0), application) as server:
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
+    app = create_demo_app(application, port=8088)
+    with TestClient(app, base_url="http://127.0.0.1:8088") as browser:
 
         def request(method, path, body=None, headers=None):
-            connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
-            try:
-                connection.request(method, path, body=body, headers=headers or {})
-                response = connection.getresponse()
-                return response.status, dict(response.getheaders()), response.read()
-            finally:
-                connection.close()
+            response = browser.request(method, path, content=body, headers=headers)
+            return response.status_code, response.headers, response.content
 
         try:
             yield application, request
         finally:
-            server.shutdown()
-            thread.join(timeout=5)
             for client in clients:
                 client.close()
 
@@ -53,14 +43,86 @@ def test_ui_assets_and_model_status(local_ui):
     status, headers, body = request("GET", "/")
     assert status == 200
     assert body.count(b"<textarea") == 2
+    assert b"<title>LessIsWise" in body
     assert b'button id="clean"' in body
+    assert b'value="sentences" selected>Passages</option>' in body
+    assert b"maxlength" not in body
+    assert b"sentences-fast" not in body
     assert "script-src 'self'" in headers["Content-Security-Policy"]
     assert headers["Cache-Control"] == "no-store"
     for path in ("/app.js", "/style.css"):
         assert request("GET", path)[0] == 200
     status, _, body = request("GET", "/api/status")
-    assert status == 200 and json.loads(body)["ready"] is True
+    data = json.loads(body)
+    assert status == 200 and data["ready"] is True
+    assert data["limits"] == {
+        "input_characters": 100_000,
+        "request_bytes": 1_000_000,
+        "context_tokens": 32_767,
+    }
     assert request("GET", "/missing")[0] == 404
+
+
+def test_clean_timing_diagnostics_are_opt_in(local_ui):
+    application, request = local_ui
+
+    class TimedProvider(LlamaCppProvider):
+        enabled = False
+
+        def enable_timings(self):
+            self.enabled = True
+
+        def timings(self):
+            assert self.enabled
+            return [{"batches": [{"sequence_tokens": [450]}]}]
+
+    with httpx.Client(transport=httpx.MockTransport(removable_handler)) as client:
+        application.provider_factory = lambda: TimedProvider(client=client)
+        headers = {"Content-Type": "application/json"}
+        payload = {"text": "Hello! Server A7 failed."}
+        status, _, body = request("POST", "/api/clean", json.dumps(payload), headers)
+        assert status == 200
+        plain = json.loads(body)
+        assert "timings" not in plain
+        traced = payload | {"include_timings": True}
+        status, _, body = request("POST", "/api/clean", json.dumps(traced), headers)
+    assert status == 200
+    result = json.loads(body)
+    assert result["timings"] == [{"batches": [{"sequence_tokens": [450]}]}]
+    for field in ("text", "source_map", "work", "decisions"):
+        assert result[field] == plain[field]
+
+
+def test_clean_rejects_non_boolean_timing_flag_before_provider_creation(local_ui):
+    application, request = local_ui
+    application.provider_factory = lambda: pytest.fail("Invalid timing flag reached the model")
+    status, _, _ = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": "Hello!", "include_timings": "yes"}),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 400
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"guard_batch_tokens": False},
+        {"guard_batch_tokens": 6144, "mode": "words"},
+        {"guard_batch_tokens": 6144, "block_first": True},
+    ],
+)
+def test_guard_batch_override_requires_guarded_passages_and_an_integer(local_ui, options):
+    application, request = local_ui
+    application.provider_factory = lambda: pytest.fail("Invalid guard limit reached the model")
+    status, _, _ = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": "Hello!", **options}),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 400
 
 
 def test_fast_passage_endpoint_uses_keep_scores_and_conditional_checks(local_ui):
@@ -84,7 +146,7 @@ def test_fast_passage_endpoint_uses_keep_scores_and_conditional_checks(local_ui)
     data = json.loads(body)
     assert status == 200 and data["text"] == "Keep this case.\n"
     assert data["mode"] == "sentences" and data["passage_strategy"] == "keep-veto"
-    assert data["word_pruning"]["passage_execution"] == "loss-then-keep-veto-v1"
+    assert data["word_pruning"]["passage_execution"] == "loss-then-keep-veto-v2"
     kept, removed = data["decisions"]
     assert kept["scores"]["keep_probability"] == 0.99
     assert kept["scores"]["keep_confirmation"] is None
@@ -163,9 +225,56 @@ def test_clean_endpoint_returns_actual_model_decisions(local_ui):
     assert data["profile"] == "model-v1"
     assert data["text"] == ""
     assert data["source_map"] == []
+    assert data["limit_notices"] == []
     assert data["decisions"][0]["keep"] is False
     assert data["decisions"][0]["scores"]["removable"] > 0.99
     assert data["decisions"][0]["scores"]["information"] < 0.01
+
+
+@pytest.mark.parametrize("mode", ["sentences", "words"])
+def test_api_reports_a_passage_limit_before_model_calls(local_ui, mode):
+    from test_boilerplate_scope import ScopedProvider
+
+    application, request = local_ui
+    provider = ScopedProvider()
+    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    application.provider_factory = lambda: provider
+    original = "Record failed.\n" * 513
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps({"text": original, "mode": mode}),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200 and data["status"] == "skipped"
+    assert data["text"] == original and not provider.calls
+    assert data["limit_notices"] == [
+        {"stage": "passages", "reason": "word_candidate_limit", "maximum": 512}
+    ]
+
+
+def test_api_reports_word_limit_with_the_completed_passage_result(local_ui):
+    from test_boilerplate_scope import ScopedProvider
+
+    application, request = local_ui
+    provider = ScopedProvider(["Generic notice."])
+    application.provider_factory = lambda: provider
+    retained = "Record " * 270 + "needs review."
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps(
+            {"text": f"Generic notice.\n{retained}", "mode": "words", "remove_boilerplate": True}
+        ),
+        {"Content-Type": "application/json"},
+    )
+    data = json.loads(body)
+    assert status == 200 and data["status"] == "pruned"
+    assert data["text"] == retained
+    assert data["limit_notices"] == [
+        {"stage": "word_edits", "reason": "word_candidate_limit", "maximum": 512}
+    ]
 
 
 def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui):
@@ -292,9 +401,10 @@ def test_model_failure_and_busy_are_errors_not_successful_unchanged_text(local_u
 
 def test_web_cli_dispatch(monkeypatch):
     calls = []
-    monkeypatch.setattr("lesswise.web.serve", lambda **kwargs: calls.append(kwargs))
-    assert main(["web", "--port", "9090", "--local-profile", "local.json"]) == 0
-    assert calls == [{"port": 9090, "profile_path": Path("local.json"), "models_path": None}]
+    monkeypatch.setattr("lessiswise.web.serve", lambda **kwargs: calls.append(kwargs))
+    assert main(["web", "--port", "9090"]) == 0
+    assert main(["web", "--openai"]) == 0
+    assert calls == [{"port": 9090}, {"port": 8088}]
 
 
 def test_model_selection_routes_readiness_and_cleaning_to_selected_factory(local_ui):
@@ -328,7 +438,79 @@ def test_model_selection_routes_readiness_and_cleaning_to_selected_factory(local
     assert calls == ["another", "another"]
 
 
-@pytest.mark.parametrize("model", ["unregistered", "../local/llama-profile.json", [], 4])
+@pytest.mark.parametrize("mode", ["sentences", "words"])
+def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeypatch, mode):
+    application, request = local_ui
+    calls = []
+
+    def decisions(transport, outgoing):
+        assert outgoing.url == "https://api.openai.com/v1/decisions"
+        assert outgoing.headers["authorization"] == "Bearer fake-key"
+        body = json.loads(outgoing.content)
+        assert "The VPN disconnects every five minutes." in body["input"]
+        calls.append(body)
+        answers = []
+        for question in body["questions"]:
+            answer = {"name": question["name"], "type": question["type"]}
+            if question["type"] == "choice":
+                # Word edits put dispensable wording first and substantive content second.
+                selected_option = 1 if question["name"].startswith("e") else 0
+                answer["probabilities"] = [
+                    {"value": option["value"], "probability": float(index == selected_option)}
+                    for index, option in enumerate(question["choices"])
+                ]
+            else:
+                answer["probability"] = 0
+            answers.append(answer)
+        return httpx.Response(200, json={"model": body["model"], "answers": answers})
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", decisions)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    application.add_openai()
+    _, _, body = request("GET", "/api/models")
+    models = json.loads(body)
+    assert models["default"] == "default"
+    assert models["models"][-1] == {
+        "id": "openai",
+        "label": "OpenAI Decisions · gpt-6-luna",
+        "remote": True,
+    }
+
+    _, _, body = request("GET", "/api/status?model=openai")
+    status = json.loads(body)
+    assert not status["ready"]
+    assert "OPENAI_API_KEY" in status["error"]
+    monkeypatch.setenv("OPENAI_API_KEY", "fake-key")
+    _, _, body = request("GET", "/api/status?model=openai")
+    status = json.loads(body)
+    assert status["ready"] and not status["supports_block_passages"]
+    assert not calls
+    assert b"fake-key" not in body
+
+    source = "The VPN disconnects every five minutes."
+    status_code, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps(
+            {
+                "model": "openai",
+                "text": source,
+                "mode": mode,
+                "remove_contact_details": True,
+            }
+        ),
+        {"Content-Type": "application/json"},
+    )
+    assert status_code == 200
+    result = json.loads(body)
+    assert result["selected"] == "openai"
+    assert result["text"] == source
+    choices = [q for call in calls for q in call["questions"] if q["type"] == "choice"]
+    assert choices
+    assert all(len(q["choices"]) >= 2 for q in choices)
+
+
+@pytest.mark.parametrize("model", ["unregistered", "../local/example-profile.json", [], 4])
 def test_unregistered_models_cannot_choose_files_or_silently_fall_back(local_ui, model):
     application, request = local_ui
     application.provider_factory = lambda: pytest.fail("Unknown model reached inference")
@@ -340,17 +522,6 @@ def test_unregistered_models_cannot_choose_files_or_silently_fall_back(local_ui,
     )
     assert status == 400
     assert request("GET", "/api/status?model=unregistered")[0] == 400
-
-
-def test_model_registry_loads_offline_and_rejects_invalid_configuration(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    application = application_from_registry(root / "local/ui-models.json")
-    assert application.default_model == "decider-4b-shared"
-    assert set(application.models) == {"decider-4b-shared", "decider-4b", "decider-0.8b"}
-    broken = tmp_path / "models.json"
-    broken.write_text(json.dumps({"schema_version": 1, "models": [], "default": "missing"}))
-    with pytest.raises(ConfigurationError):
-        application_from_registry(broken)
 
 
 def test_word_mode_endpoint_exposes_per_word_scores_and_review_work(local_ui):
@@ -465,6 +636,8 @@ def test_contact_option_is_independent_and_reaches_model_passage_decisions(local
     _, _, html = request("GET", "/")
     assert b'id="remove-contact-details" aria-describedby="contact-note"' in html
     assert b'id="remove-contact-details" checked' not in html
+    assert b"Remove contact details" in html
+    assert b"ticket metadata" not in html
 
 
 @pytest.mark.parametrize("value", ["true", 1, None])
