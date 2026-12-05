@@ -5,6 +5,7 @@ import json
 import math
 import os
 import time
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import TYPE_CHECKING, Any, Self
@@ -63,6 +64,23 @@ def probability(value: Any) -> float:
     return float(value)
 
 
+class BoundedResponseBody:
+    def __init__(self, max_bytes: int, *, deadline: float | None = None) -> None:
+        self._data = bytearray()
+        self._max_bytes = max_bytes
+        self._deadline = deadline
+
+    def append(self, chunk: bytes) -> None:
+        if len(self._data) + len(chunk) > self._max_bytes:
+            raise ProviderError("response_size_limit")
+        if self._deadline is not None and time.monotonic() > self._deadline:
+            raise ProviderError("request_timeout", retryable=True)
+        self._data.extend(chunk)
+
+    def finish(self) -> bytes:
+        return bytes(self._data)
+
+
 class RemoteProvider:
     name: str
     environment_key: str
@@ -115,7 +133,7 @@ class RemoteProvider:
             raise ConfigurationError(f"Set {cls.environment_key} or pass an explicit API key.")
         return cls(model=model, api_key=key, **kwargs)
 
-    def payload(self, request: DecisionRequest) -> dict[str, Any]:
+    def payload(self, request: DecisionRequest) -> Mapping[str, Any]:
         raise NotImplementedError
 
     def parse(
@@ -187,7 +205,7 @@ class RemoteProvider:
         self,
         method: str,
         url: str,
-        payload: dict[str, Any] | None,
+        payload: Mapping[str, Any] | None,
         timeout: float,
         max_response_bytes: int,
     ) -> tuple[bytes, str | None]:
@@ -212,16 +230,10 @@ class RemoteProvider:
                 follow_redirects=False,
             ) as response:
                 self._check_status(response.status_code, response.headers.get("retry-after"))
-                chunks: list[bytes] = []
-                size = 0
+                body = BoundedResponseBody(max_response_bytes, deadline=deadline)
                 for chunk in response.iter_bytes():
-                    size += len(chunk)
-                    if size > max_response_bytes:
-                        raise ProviderError("response_size_limit")
-                    if time.monotonic() > deadline:
-                        raise ProviderError("request_timeout", retryable=True)
-                    chunks.append(chunk)
-                return b"".join(chunks), response.headers.get("x-request-id")
+                    body.append(chunk)
+                return body.finish(), response.headers.get("x-request-id")
         except httpx.InvalidURL:
             raise ConfigurationError("Invalid provider endpoint URL.") from None
         except httpx.TimeoutException:
@@ -245,7 +257,7 @@ class RemoteProvider:
         self,
         method: str,
         url: str,
-        payload: dict[str, Any] | None,
+        payload: Mapping[str, Any] | None,
         timeout: float,
         max_response_bytes: int,
     ) -> tuple[bytes, str | None]:
@@ -269,14 +281,10 @@ class RemoteProvider:
                     follow_redirects=False,
                 ) as response:
                     self._check_status(response.status_code, response.headers.get("retry-after"))
-                    chunks: list[bytes] = []
-                    size = 0
+                    body = BoundedResponseBody(max_response_bytes)
                     async for chunk in response.aiter_bytes():
-                        size += len(chunk)
-                        if size > max_response_bytes:
-                            raise ProviderError("response_size_limit")
-                        chunks.append(chunk)
-                    return b"".join(chunks), response.headers.get("x-request-id")
+                        body.append(chunk)
+                    return body.finish(), response.headers.get("x-request-id")
         except httpx.InvalidURL:
             raise ConfigurationError("Invalid provider endpoint URL.") from None
         except httpx.TimeoutException, TimeoutError:

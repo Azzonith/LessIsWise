@@ -81,6 +81,7 @@ class Question:
 class DecisionRequest:
     state: str
     questions: tuple[Question, ...]
+    shared_edit_context: bool = False
 
 
 @dataclass(frozen=True, slots=True)

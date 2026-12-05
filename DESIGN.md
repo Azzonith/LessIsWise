@@ -1,6 +1,6 @@
 # LessIsWise: design document
 
-The release uses Flash v1.3 for local inference and OpenAI Decisions for hosted inference. The browser demo and versioned API use FastAPI. The [current state](docs/CURRENT_STATE.md) describes the active implementation, and the [benchmark archive](benchmarks/legacy/README.md) contains the earlier 4B and Jev comparison tools.
+The release uses Flash v1.3 for local inference and OpenAI Decisions for hosted inference. The browser demo and versioned API use FastAPI. The [current state](docs/CURRENT_STATE.md) describes the active implementation, and the [benchmark index](benchmarks/README.md) links to the earlier 4B and Jev comparison tools.
 
 ## Original scope and earlier implementation notes
 

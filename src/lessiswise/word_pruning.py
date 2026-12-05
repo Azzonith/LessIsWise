@@ -338,7 +338,11 @@ def _choice_questions(edit_id: str, policy: PruningPolicy) -> tuple[Question, ..
 
 
 def _request(
-    text: str, entries: list[dict[str, str]], questions: list[Question], goal: str | None
+    text: str,
+    entries: list[dict[str, str]],
+    questions: list[Question],
+    goal: str | None,
+    policy: PruningPolicy,
 ) -> DecisionRequest:
     return DecisionRequest(
         json.dumps(
@@ -353,6 +357,7 @@ def _request(
             separators=(",", ":"),
         ),
         tuple(questions),
+        shared_edit_context=policy.shared_scoring,
     )
 
 
@@ -401,13 +406,13 @@ def edit_requests(
         for group in groups:
             if len(group) > caps.max_questions:
                 raise ConfigurationError("Categorical readouts must fit together in one request.")
-            single = _request(text, [entry], group, goal)
+            single = _request(text, [entry], group, goal, policy)
             if _estimate(provider, single) > min(caps.max_context_tokens, caps.max_request_tokens):
                 raise ConfigurationError("word_context_limit")
             proposed_entries = (
                 pending_entries if entry in pending_entries else pending_entries + [entry]
             )
-            proposed = _request(text, proposed_entries, pending_questions + group, goal)
+            proposed = _request(text, proposed_entries, pending_questions + group, goal, policy)
             estimate = (
                 _estimate(provider, proposed)
                 if len(proposed.questions) <= caps.max_questions
@@ -421,7 +426,7 @@ def edit_requests(
                     and estimate > caps.max_context_tokens
                 )
             ):
-                request = _request(text, pending_entries, pending_questions, goal)
+                request = _request(text, pending_entries, pending_questions, goal, policy)
                 requests.append(request)
                 estimates.append(_estimate(provider, request))
                 pending_entries, pending_questions = [entry], group
@@ -431,7 +436,7 @@ def edit_requests(
                     pending_questions + group,
                 )
     if pending_questions:
-        request = _request(text, pending_entries, pending_questions, goal)
+        request = _request(text, pending_entries, pending_questions, goal, policy)
         requests.append(request)
         estimates.append(_estimate(provider, request))
     return tuple(requests), tuple(estimates)

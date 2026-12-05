@@ -59,10 +59,6 @@ The deployed independent-pass [contact report](../benchmarks/results/contact-pol
 
 The exact original UI template was also rerun locally with both options enabled: 359 characters become 129, with the footer, greeting, preamble and redundant contact rows removed. The fault, midnight timing, help request and urgency remain. The footer again receives the original four-role 72.0% ancillary decision. The UI was restarted and its live inspector checked; the private input was not added to committed datasets.
 
-Reproduce into a new output file:
-
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.word_eval --dataset benchmarks/datasets/contact-policy-v1.jsonl --remove-boilerplate --remove-contact-details --encoding o200k_base --output benchmark-results/contact-new.json
-```
+The original word-run command is in the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/CONTACT_DETAILS.md).
 
 Contract tests separately cover opt-in behavior, boilerplate independence, atomic five-way readouts, unchanged word objectives, Unicode/CRLF mappings, explicit caller protections, review protection and rollback, sync/async execution, CLI planning, HTTP validation, and an empty successful result. Mock scores exercise pipeline behavior and do not establish semantic accuracy.

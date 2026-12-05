@@ -13,12 +13,13 @@ requires-python = ">=3.14"
 dependencies = []
 
 [project.optional-dependencies]
-remote = ["httpx>=0.28,<1"]
+remote = ["httpx>=0.28,<1", "openai>=3.65.0,<4"]
 tokens = ["tiktoken>=0.12,<1"]
 api = [
     "fastapi>=0.115,<1",
     "uvicorn>=0.34,<1",
     "httpx>=0.28,<1",
+    "openai>=3.65.0,<4",
     "prometheus-client>=0.21,<1",
 ]
 
@@ -28,6 +29,7 @@ liw = "lessiswise.cli:main"
 [dependency-groups]
 dev = [
     "httpx>=0.28,<1",
+    "openai>=3.65.0,<4",
     "pytest>=8.4",
     "hypothesis>=6.140",
     "ruff>=0.14",

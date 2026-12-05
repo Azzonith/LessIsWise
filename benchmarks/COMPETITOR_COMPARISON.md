@@ -133,8 +133,8 @@ end-to-end latency or cost saving claim. No downstream reader was run.
 ## Reproduce
 
 The [runner](compare_llmlingua.py) keeps LessIsWise and LLMLingua dependencies in
-separate interpreters. The existing LessIsWise worker must be healthy on port
-8090; this run reused it without restarting or modifying it. LLMLingua's exact
+separate interpreters. Run the LessIsWise stage in the [Flash environment](../local/README.md)
+and select the PyTorch device for your GPU. LLMLingua's exact
 installed package versions are in [llmlingua-requirements.txt](llmlingua-requirements.txt).
 The large model and baseline environment live under ignored `.tools/baselines/`.
 
@@ -143,7 +143,8 @@ uv venv --python 3.13 .tools/baselines/llmlingua
 uv pip install --python .tools/baselines/llmlingua/Scripts/python.exe -r benchmarks/llmlingua-requirements.txt --index https://download.pytorch.org/whl/cpu --index https://pypi.org/simple --index-strategy unsafe-best-match
 $env:HF_HOME = Join-Path (Get-Location) '.tools/baselines/hf-cache'
 $env:PYTHONUTF8 = '1'
-.venv/Scripts/python.exe -m benchmarks.compare_llmlingua liw --output benchmark-results/replay-liw.json
+uv pip install --python (Get-Command python).Source ".[tokens]"
+python -m benchmarks.compare_llmlingua liw --device cuda --output benchmark-results/replay-liw.json
 .tools/baselines/llmlingua/Scripts/python.exe benchmarks/compare_llmlingua.py llmlingua --liw-results benchmark-results/replay-liw.json --output benchmark-results/replay-competitor.json
 ```
 

@@ -23,15 +23,7 @@ The isolated runs used three sequences, one per dependent scoring round. Every a
 
 Across the eight existing detail-dense and courtesy cases, both Decider 4B and accelerated isolated Flash retained all required and exact wording. Flash removed 34 of 36 labelled filler words and Decider 4B removed 36. Median elapsed time across the eight different cases was 491 ms for Flash and 529 ms for Decider 4B. Every source map validated.
 
-Reproduce the official isolated reference trial from the project root with a PyTorch environment for the intended GPU. The Radeon is `cuda:1` in the tested ROCm environment because PyTorch enumerated the integrated Radeon first.
-
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.setup_pplx_flash --version 1.3
-$env:PYTHONPATH = 'src'
-.\.tools\pplx-v13-rocm\Scripts\python.exe -m benchmarks.evaluate_pplx_flash --model pplx-v1.3 --pplx-device cuda:1 --variants guarded --input benchmark-results/keep-markdown-input.md --output benchmark-results/pplx-v13-isolated-new.json
-```
-
-The ROCm reference environment used AMD's `torch 2.15.0+rocm10.2.0` and `torchvision 0.29.2+rocm10.2.0` wheels for `gfx1201`, Transformers 5.17.0, Safetensors 0.8.0, Pillow 12.3.0, and Hugging Face Hub 1.31.0. To reproduce the accelerated run in this checkout, use `.tools/pplx-v13-compiled/Scripts/python.exe` in the final command and add `--pplx-fast eager`. That environment adds Triton for Windows 3.9.0.post30 and Flash Linear Attention 0.6.0. The first kernel tuning run exceeded the ordinary 180-second processing deadline, so the benchmark allows a longer deadline for its excluded warmup. [AMD wheel index instructions](https://github.com/ROCm/TheRock/blob/main/RELEASES.md#installing-multi-arch-releases).
+Install the checkpoint with `python -m scripts.setup_flash` in your [Flash environment](../local/README.md), then run the [current Flash regression](FLASH_REGRESSION.md). The original comparison commands are in the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/PPLX_FLASH_EVALUATION.md#flash-v13-with-isolated-questions).
 
 ### Fused depthwise convolution
 
@@ -125,7 +117,7 @@ Pinned artifacts:
 
 ## Correct protocol matters
 
-The official GGUF card explicitly says stock llama-server's `/v1/systemone` implements an older protocol. A normal completion or that endpoint would not reproduce this checkpoint. The benchmark-only [adapter](../benchmarks/pplx_flash.py) therefore:
+The official GGUF card explicitly says stock llama-server's `/v1/systemone` implements an older protocol. A normal completion or that endpoint would not reproduce this checkpoint. The benchmark-only [adapter](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/benchmarks/pplx_flash.py) therefore:
 
 1. Reproduces protocol-v3 text framing, including literal special-token neutralization and one inline marker per question.
 2. Uses noncausal full attention, leaving the model's linear-attention layers native. The GGUF metadata and live context both report noncausal attention.
@@ -209,22 +201,10 @@ Working explanations for content-selection misses are prompt/cleanup-policy mism
 
 A single initial full-email run with the existing keep-veto policy removed the VBR version, server IP and supporting keyboard fault description. This configuration was not selected for adoption.
 
-A separate compact shared-policy experiment moved the cleanup rules into the common state and shortened each passage question. It took about 2.03 seconds on the known email but removed the complete request and multiple technical details. It also removed the explicit request from a detail-dense development message. This is a failed quality trial, not a speed improvement at matched quality. The frozen prompt remains in [pplx_compact.py](../benchmarks/pplx_compact.py); private outputs remain ignored.
+A separate compact shared-policy experiment moved the cleanup rules into the common state and shortened each passage question. It took about 2.03 seconds on the known email but removed the complete request and multiple technical details. It also removed the explicit request from a detail-dense development message. This is a failed quality trial, not a speed improvement at matched quality. The frozen prompt remains in [pplx_compact.py](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/benchmarks/pplx_compact.py); private outputs remain ignored.
 
 [Source-free initial and rejected trial evidence](../benchmarks/results/pplx-initial-policy-trials-v1.json).
 
-## Reproduce
+## Reproduce earlier experiments
 
-The setup command reuses b11669 and the existing isolated `gguf-tools` Python. It verifies the large model's pinned checksum and the reference files against the publisher's manifest.
-
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.setup_pplx_flash --version 1.2
-.\.venv\Scripts\python.exe -m benchmarks.evaluate_pplx_flash --output benchmark-results/pplx-joint-new.json
-.\.venv\Scripts\python.exe -m benchmarks.evaluate_pplx_flash --pplx-grouping independent --output benchmark-results/pplx-independent-new.json
-.\.venv\Scripts\python.exe -m benchmarks.evaluate_pplx_flash --variants binary --input benchmark-results/keep-markdown-input.md --output benchmark-results/pplx-email-new.json
-.\.venv\Scripts\python.exe -m benchmarks.evaluate_pplx_flash --model current --variants guarded keep-veto --input benchmark-results/keep-markdown-input.md --output benchmark-results/current-email-new.json
-```
-
-Choose new output paths. The adapter runs in-process for this isolated benchmark and cannot preempt a native decode at the Python timeout; it is not a production HTTP provider. Context overflow is rejected without truncation. No GPU model is left loaded by these commands after completion.
-
-Validation: 394 offline tests pass; Ruff lint/format checks and strict source typing pass. Setup was rerun to verify its pinned files and metadata extraction. No website/UI code was changed during this experiment.
+The Flash v1.2, GGUF, and experimental precision runners are available in the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/PPLX_FLASH_EVALUATION.md#reproduce).

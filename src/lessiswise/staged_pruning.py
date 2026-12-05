@@ -556,7 +556,7 @@ def make_staged_plan(
     if not provider.capabilities.supports_choice_readout:
         raise ConfigurationError("Staged pruning requires a categorical decision provider.")
     if policy.shared_scoring and not provider.capabilities.supports_shared_scoring:
-        raise ConfigurationError("Shared scoring requires the native multi-slot adapter.")
+        raise ConfigurationError("The selected cleanup policy requires shared edit scoring.")
     protected = merge_ranges(protected_ranges, len(text))
     if policy.passage_strategy == "block-first":
         from .block_pruning import make_block_plan
@@ -921,7 +921,6 @@ def staged_program(
         passage_strategy="guarded",
         remove_boilerplate=False,
         remove_contact_details=False,
-        shared_scoring=False,
         delete_threshold=policy.word_delete_threshold,
         retain_threshold=policy.word_retain_threshold,
     )

@@ -1,4 +1,4 @@
-"""Replay the frozen regression suite against the running Flash v1.3 web UI."""
+"""Replay the frozen regression suite against the running LessIsWise web UI."""
 
 import argparse
 import json
@@ -16,6 +16,7 @@ import httpx
 
 from lessiswise.errors import InvariantError
 from lessiswise.models import SourceMapEntry, SourceRange, Status, text_hash
+from lessiswise.policy import PruningPolicy
 from lessiswise.rendering import validate_mapping
 from lessiswise.word_pruning import WORDS
 
@@ -28,6 +29,9 @@ QA_DATASET = "passage-qa-evaluation-v1.jsonl"
 MODEL_ID = "flash-v1.3"
 MODEL = "pplx-decider-flash-v1.3-BF16-isolated"
 METHODS = ("guarded", "keep-veto", "block-first", "words")
+OPENAI_ID = "openai"
+MODEL_NAMES = {MODEL_ID: MODEL, OPENAI_ID: "gpt-6-luna"}
+PAIRED_METHODS = ("guarded", "words")
 LABELS = ("missing_required", "missing_exact", "missed_removals")
 SETTINGS = {"remove_boilerplate": True, "passage_threshold": 0.7, "word_threshold": 0.9}
 
@@ -95,16 +99,23 @@ def load_suite() -> tuple[str, dict[str, str], list[Case]]:
     return text_hash(manifest_text), hashes, cases
 
 
-def score_result(case: Case, method: str, data: dict[str, Any]) -> dict[str, Any]:
+def score_result(
+    case: Case, method: str, data: dict[str, Any], *, model_id: str = MODEL_ID
+) -> dict[str, Any]:
     mode = "words" if method == "words" else "sentences"
     strategy = "guarded" if method == "words" else method
     if (data["selected"], data["model"], data["mode"], data["passage_strategy"]) != (
-        MODEL_ID,
-        MODEL,
+        model_id,
+        MODEL_NAMES[model_id],
         mode,
         strategy,
     ):
         raise ValueError("Unexpected model, mode, or passage strategy.")
+    expected_prompt = PruningPolicy.cleanup(
+        words=method == "words", passage_strategy=strategy
+    ).prompt_version
+    if data["shared_scoring"] is not True or data["prompt_version"] != expected_prompt:
+        raise ValueError("The UI did not apply the shared cleanup policy.")
     if (
         data["remove_contact_details"] is not case.contacts
         or data["remove_boilerplate"] is not SETTINGS["remove_boilerplate"]
@@ -134,7 +145,8 @@ def score_result(case: Case, method: str, data: dict[str, Any]) -> dict[str, Any
         "reason": data["reason"],
         "word_skip_reason": audit.get("skip_reason"),
         "refinement_skip_reason": (audit.get("block_pruning") or {}).get("refinement_skip_reason"),
-        "prompt_version": audit.get("prompt_version"),
+        "prompt_version": data["prompt_version"],
+        "segmenter_version": data["segmenter_version"],
         "passage_execution": audit.get("passage_execution"),
         "source_map_valid": True,
         "output_sha256": text_hash(output),
@@ -160,6 +172,7 @@ def evaluate(
     case: Case,
     method: str,
     *,
+    model_id: str = MODEL_ID,
     include_timings: bool = False,
     guard_batch_tokens: int | None = None,
 ) -> tuple[dict[str, Any], str | None]:
@@ -177,7 +190,7 @@ def evaluate(
             json={
                 **SETTINGS,
                 "text": case.text,
-                "model": MODEL_ID,
+                "model": model_id,
                 "mode": {"words": "words", "keep-veto": "sentences-fast"}.get(method, "sentences"),
                 "remove_contact_details": case.contacts,
                 "block_first": method == "block-first",
@@ -193,7 +206,20 @@ def evaluate(
         data = response.json()
         if data.get("guard_batch_tokens") != guard_batch_tokens:
             raise ValueError("The UI did not apply the requested guard batch limit.")
-        scored = score_result(case, method, data)
+        scored = score_result(case, method, data, model_id=model_id)
+        if model_id == OPENAI_ID:
+            scored["provider_usage"] = [
+                {
+                    key: usage.get(key)
+                    for key in (
+                        "input_tokens",
+                        "output_tokens",
+                        "cached_tokens",
+                        "cache_write_tokens",
+                    )
+                }
+                for usage in data["stats"]["usage"]
+            ]
         if include_timings:
             scored["timings"] = data["timings"]
         if guard_batch_tokens is not None:
@@ -238,7 +264,11 @@ def case_key(row: dict[str, Any]) -> tuple[str, str, str, bool]:
     return row["dataset"], row["id"], row["source_sha256"], row["remove_contact_details"]
 
 
-def compare(comparisons: Iterable[tuple[dict[str, Any], dict[str, Any]]]) -> dict[str, Any]:
+def compare(
+    comparisons: Iterable[tuple[dict[str, Any], dict[str, Any]]],
+    *,
+    compare_token_counts: bool = True,
+) -> dict[str, Any]:
     pairs = []
     errors = 0
     for before, row in comparisons:
@@ -255,7 +285,7 @@ def compare(comparisons: Iterable[tuple[dict[str, Any], dict[str, Any]]]) -> dic
         before_tokens = before["work"]["model_input_tokens"]
         pair["delta_model_input_tokens"] = (
             after_tokens - before_tokens
-            if after_tokens is not None and before_tokens is not None
+            if compare_token_counts and after_tokens is not None and before_tokens is not None
             else None
         )
         pair["output_changed"] = row["output_sha256"] != before["output_sha256"]
@@ -300,9 +330,11 @@ def main() -> int:
     parser.add_argument("--baseline", type=Path, help="Compare against a report from this suite")
     parser.add_argument("--qa-output", type=Path, help="Export cleaned QA variants for reader_eval")
     parser.add_argument("--method", action="append", choices=METHODS)
+    parser.add_argument("--model", choices=tuple(MODEL_NAMES), default=MODEL_ID)
     parser.add_argument("--port", type=int, default=8088, help="Loopback UI port")
     args = parser.parse_args()
-    methods = tuple(dict.fromkeys(args.method or METHODS))
+    default_methods = METHODS if args.model == MODEL_ID else PAIRED_METHODS
+    methods = tuple(dict.fromkeys(args.method or default_methods))
     outputs = [args.output] + ([args.qa_output] if args.qa_output else [])
     if len({p.resolve() for p in outputs}) != len(outputs) or any(p.exists() for p in outputs):
         parser.error("Choose distinct new output files.")
@@ -324,6 +356,7 @@ def main() -> int:
         offset = index % len(selected) if selected else 0
         jobs.extend((case, m) for m in (*selected[offset:], *selected[:offset]))
     baseline = None
+    compare_token_counts = True
     if args.baseline:
         previous = json.loads(args.baseline.read_text(encoding="utf-8"))
         if any(previous.get(k) != v for k, v in provenance.items()):
@@ -332,6 +365,15 @@ def main() -> int:
         expected = {((c.dataset, c.id, text_hash(c.text), c.contacts), m) for c, m in jobs}
         if len(baseline) != len(previous["rows"]) or not expected <= baseline.keys():
             parser.error("Baseline must include one matching row per requested case and method.")
+        for key in expected:
+            method = key[1]
+            expected_policy = PruningPolicy.cleanup(
+                words=method == "words", passage_strategy="guarded" if method == "words" else method
+            )
+            row = baseline[key]
+            if "error" not in row and row.get("prompt_version") != expected_policy.prompt_version:
+                parser.error("Baseline has a different cleanup policy.")
+        compare_token_counts = previous.get("server", {}).get("model") == MODEL_NAMES[args.model]
 
     rows = []
     qa_rows = []
@@ -341,7 +383,7 @@ def main() -> int:
     ) as client:
         try:
             status = (
-                client.get("/api/status", params={"model": MODEL_ID}, timeout=5)
+                client.get("/api/status", params={"model": args.model}, timeout=5)
                 .raise_for_status()
                 .json()
             )
@@ -350,9 +392,9 @@ def main() -> int:
         if (
             not isinstance(status, dict)
             or status.get("ready") is not True
-            or status.get("model") != MODEL
+            or status.get("model") != MODEL_NAMES[args.model]
         ):
-            parser.error("The Flash v1.3 BF16 isolated web UI must be running.")
+            parser.error(f"The local web UI must be ready for {MODEL_NAMES[args.model]}.")
         warm = Case(
             "warmup",
             "warmup",
@@ -365,11 +407,11 @@ def main() -> int:
             (),
         )
         for method in methods:
-            warm_result, _ = evaluate(client, warm, method)
+            warm_result, _ = evaluate(client, warm, method, model_id=args.model)
             if "error" in warm_result:
                 parser.error(f"Warmup for {method} failed: {warm_result['error']}")
         for index, (case, method) in enumerate(jobs, 1):
-            row, text = evaluate(client, case, method)
+            row, text = evaluate(client, case, method, model_id=args.model)
             rows.append(row)
             if "error" in row:
                 print(f"{case.dataset}/{case.id} ({method}): {row['error']}", flush=True)
@@ -388,7 +430,10 @@ def main() -> int:
         "rows": rows,
     }
     if baseline is not None:
-        report["comparison"] = compare((baseline[case_key(r), r["method"]], r) for r in rows)
+        report["comparison"] = compare(
+            ((baseline[case_key(r), r["method"]], r) for r in rows),
+            compare_token_counts=compare_token_counts,
+        )
         report["baseline_sha256"] = sha256(args.baseline.read_bytes())
     if "guarded" in methods and len(methods) > 1:
         guarded = {case_key(r): r for r in rows if r["method"] == "guarded"}

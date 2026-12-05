@@ -24,12 +24,4 @@ Review of the five removals found headings, a greeting, a thank-you, and a sign-
 
 ## Reproduce
 
-Start the two decision-model servers using their profiles, then run:
-
-~~~powershell
-.\.venv\Scripts\python.exe -m benchmarks.compare_local --output benchmark-results/comparison-new.json
-~~~
-
-This now compares only Decider 0.8B and Decider 4B. Add `--input path/to/input.txt` for an unlabelled real input. The result omits source text and removed snippets; it includes hashes, offsets, scores, and reduction statistics. It refuses to overwrite an existing report. The checked-in historical report contains only the synthetic cases, including the earlier stock-Qwen diagnostic.
-
-In that historical run, stock Qwen used its official non-thinking chat layout and temperature 1; Decider 0.8B used its plain layout and temperature 1.03; Decider 4B used its plain layout and the publisher's fitted yes/no temperature 2.795. These values were fixed before the comparison. Softmax temperature changes confidence but not which binary label wins at our 0.5 cutoff. No pruning-specific probability calibration is claimed. The supported decision-model sources and checksums are in the two profiles under `local/`.
+Reproduce these runs from the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/benchmarks/MODEL_COMPARISON.md#reproduce).

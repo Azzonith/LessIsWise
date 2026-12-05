@@ -19,6 +19,17 @@ Individual omissions are reported alongside compute cost. The command exits succ
 
 The main report omits complete input and output texts. It includes labels from the synthetic corpus, their dataset hashes, policy versions and the runtime metadata returned by the server. A comparison can show where a change spent more compute, saved a required detail or removed less filler. Judge the severity of each change using the labelled case and the intended workflow.
 
+## Compare with OpenAI Decisions
+
+Run the common methods against Flash first. Then start the [OpenAI Decisions demo](../README.md#openai-decisions) and run the same suite with the Flash report as the baseline. Both servers may listen on different loopback ports. Set the OpenAI API key in the demo server's environment.
+
+```powershell
+uv run python -m benchmarks.flash_regression --method guarded --method words --output benchmark-results/flash-paired.json
+uv run python -m benchmarks.flash_regression --model openai --port 8089 --baseline benchmark-results/flash-paired.json --output benchmark-results/openai-paired.json
+```
+
+Run the OpenAI demo with `uv run liw web --port 8089` for the commands above. Both backends use the same candidates, question wording, cutoffs, and guards. Later stages depend on the accepted edits from the earlier stages. The runner verifies the policy version, pairs the source hashes and settings, and records the cloud token usage separately from local model token counts. See the [recorded OpenAI and Flash comparison](../benchmarks/OPENAI_FLASH_COMPARISON.md).
+
 ## Downstream QA
 
 `--qa-output` exports the cleaned text for the bundled QA cases. It produces a file that the existing reader benchmark can load, with one row per case and selected passage method. Run the separate [QA reader](../local/README.md#qa-reader-benchmark) and pass the export to `reader_eval`.

@@ -1,63 +1,18 @@
-"""Frozen publisher-format fixtures and scalar/slot mapping; no model required."""
+"""Flash v1.3 protocol and scalar/slot mapping without loading the model."""
 
 import json
 import sys
 from dataclasses import replace
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from benchmarks.pplx_flash import JointNative, PplxFlashProvider, render_joint
-from benchmarks.pplx_flash_v13 import (
-    MARKER,
-    SEPARATOR,
-    SYSTEM_V13,
-    FlashV13Native,
-)
-from lessiswise.errors import ConfigurationError
 from lessiswise.models import DecisionRequest, Question
-from lessiswise.providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
-
-METADATA = {
-    "pplx_decider.codes": list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
-    "pplx_decider.marker": "<|fim_suffix|>",
-    "pplx_decider.escape_tokens": [
-        "<|vision_start|>",
-        "<|audio_start|>",
-        "<|vision_end|>",
-        "<|fim_suffix|>",
-        "<|audio_pad|>",
-        "<|endoftext|>",
-        "<|image_pad|>",
-        "<|video_pad|>",
-        "<|audio_end|>",
-        "<|im_end|>",
-    ],
-}
-
-
-@pytest.mark.parametrize(
-    "fixture",
-    json.loads(
-        (
-            Path(__file__).resolve().parents[1]
-            / "benchmarks/datasets/pplx-protocol-reference-v1.json"
-        ).read_text(encoding="utf-8")
-    ),
+from lessiswise.providers.flash import (
+    FlashScoringProvider,
+    FlashV13Isolated,
+    FlashV13IsolatedProvider,
 )
-def test_joint_text_matches_frozen_publisher_template_and_special_token_escape(fixture):
-    request = fixture["request"]
-    questions = [
-        {
-            "instructions": q["instructions"],
-            "options": list(q["criteria"]) if q["type"] == "choice" else ["no", "yes"],
-            "categorical": q["type"] == "choice",
-        }
-        for q in request["questions"].values()
-    ]
-    assert render_joint(request["state"], questions, METADATA) == fixture["text"]
-    assert fixture["text"].count("<|fim_suffix|>") == len(questions)
 
 
 def sample_request(instructions="Classify the selected span."):
@@ -95,76 +50,15 @@ class FakeJoint:
 
 
 def test_shared_categorical_distribution_maps_back_to_every_scalar_readout():
-    provider = PplxFlashProvider(FakeJoint())
+    class FlashProvider(FlashScoringProvider):
+        model = "flash-test"
+
+    provider = FlashProvider(FakeJoint())
     response = provider.evaluate(sample_request(), timeout=10, max_response_bytes=1000)
     assert response.answers == {"p1.role0": 0.1, "p1.role1": 0.8, "p1.role2": 0.1}
     assert response.usage.decision_slots == response.usage.model_evaluations == 1
     assert response.usage.output_tokens == 0
     assert response.usage.input_tokens == 123
-
-
-def test_shared_policy_is_added_only_to_the_explicit_compact_experiment():
-    provider = PplxFlashProvider(FakeJoint(), shared_policy={"length_target": "none"})
-    regular, _ = provider.wire(sample_request())
-    compact, _ = provider.wire(sample_request("Using the supplied cleanup policy, keep this span?"))
-    assert "length_target" not in regular["context"]
-    assert compact["context"].count('"length_target": "none"') == 1
-    assert compact["context"].endswith(regular["context"])
-
-
-@pytest.mark.parametrize(
-    ("ids", "questions", "size", "error"),
-    [
-        ([1, 99], [], 512, "question limit"),
-        ([1, 99, 99], [{}], 512, "markers"),
-        ([1, 99], [{}], 1, "context"),
-    ],
-)
-def test_joint_preflight_rejects_unsupported_requests_without_truncating(
-    ids, questions, size, error
-):
-    native = JointNative.__new__(JointNative)
-    native.max_slots = 256
-    native.context_size = size
-    native.marker_id = 99
-    native.metadata = METADATA
-    native.tokenize = lambda text: ids
-    questions = [
-        {"instructions": "Keep?", "options": ["no", "yes"], "categorical": False} for _ in questions
-    ]
-    with pytest.raises(ConfigurationError, match=error):
-        native.encode("source", questions)
-
-
-def test_flash_v13_tokenizes_state_and_each_question_separately():
-    native = FlashV13Native.__new__(FlashV13Native)
-    native.context_size, native.max_slots = 64, 4
-    native.marker_id, native.separator_id = 99, 98
-    native.metadata = {
-        "pplx_decider.codes": ["A", "B"],
-        "pplx_decider.escape_tokens": [MARKER, SEPARATOR],
-    }
-    chunks = []
-
-    def tokenize(text):
-        chunks.append(text)
-        return [len(chunks)]
-
-    native.tokenize = tokenize
-    sequences = native.encode_independent(
-        f"VPN outage {SEPARATOR}\n",
-        [
-            {"instructions": "", "options": ["no", "yes"], "categorical": False},
-            {"instructions": f"Issue? {MARKER}", "options": ["VPN", "Email"], "categorical": True},
-        ],
-    )
-    assert chunks == [
-        f"<|im_start|>system\n{SYSTEM_V13}<|im_end|>\n"
-        "<|im_start|>user\nState:\nVPN outage ＜|fim_middle|＞\n",
-        "Question:\nChoose the best matching option.\nOptions:\nA: No / false\nB: Yes / true",
-        "Question:\nIssue? ＜|fim_suffix|＞\nOptions:\nA: VPN\nB: Email",
-    ]
-    assert sequences == [([1, 98, 2, 99], [3]), ([1, 98, 3, 99], [3])]
 
 
 def test_optional_batch_trace_records_sizes_and_restores_forward(monkeypatch):

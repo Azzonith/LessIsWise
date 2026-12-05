@@ -103,20 +103,20 @@ def summarize(rows: list[dict]) -> list[dict]:
 
 
 def liw_stage(args, cases, counter) -> dict:
-    from benchmarks.legacy import NativeSlotsProvider
     from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+    from lessiswise.providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
     from lessiswise.rendering import validate_mapping
 
-    profile = json.loads(args.profile.read_text(encoding="utf-8"))
-    policy = PruningPolicy.model_driven(
-        shared_scoring=True,
+    native = FlashV13Isolated.from_checkpoint(args.checkpoint, device=args.device)
+    provider = FlashV13IsolatedProvider.for_cleanup(native)
+    policy = PruningPolicy.cleanup(
         remove_boilerplate=True,
         remove_contact_details=args.remove_contact_details,
         on_provider_error="raise",
     )
     rows = [measure(case, case["text"], "unpruned", 0, counter) for case in cases]
     with Pruner(
-        NativeSlotsProvider.from_profile(args.profile),
+        provider,
         policy=policy,
         limits=ExecutionLimits(max_provider_requests=128, timeout_seconds=60, deadline_seconds=180),
     ) as pruner:
@@ -154,7 +154,8 @@ def liw_stage(args, cases, counter) -> dict:
             )
     return {
         "liw": {
-            "profile": profile,
+            "checkpoint": args.checkpoint.name,
+            "device": args.device,
             "policy": {
                 "mode": "model-v1, passages only, shared scoring",
                 "prompt_version": policy.prompt_version,
@@ -166,7 +167,7 @@ def liw_stage(args, cases, counter) -> dict:
                 ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
             ).strip(),
             "python": sys.version,
-            "backend": "llama.cpp b11669, Q4_K_M, Vulkan GPU",
+            "backend": provider.model,
         },
         "rows": rows,
     }
@@ -254,8 +255,9 @@ def main() -> None:
         "--dataset", type=Path, default=ROOT / "benchmarks/datasets/competitor-smoke-v1.jsonl"
     )
     parser.add_argument(
-        "--profile", type=Path, default=ROOT / "benchmarks/legacy/decider-4b-shared-profile.json"
+        "--checkpoint", type=Path, default=ROOT / ".tools/model-reference/pplx-flash-v1.3"
     )
+    parser.add_argument("--device", default="cuda", help="PyTorch device for the Flash stage")
     parser.add_argument("--liw-results", type=Path)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--remove-contact-details", action="store_true")

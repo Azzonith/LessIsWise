@@ -7,15 +7,18 @@ LessIsWise is an experimental Python library for pruning text before passing it 
 From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"`. Set `OPENAI_API_KEY` to use OpenAI Decisions.
 
 ~~~python
-from lessiswise import Pruner
+from lessiswise import Pruner, PruningPolicy
 from lessiswise.providers import OpenAIDecisionsProvider
 
-with Pruner(OpenAIDecisionsProvider.from_env(model="gpt-6-luna")) as pruner:
+with Pruner(
+    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
+    policy=PruningPolicy.cleanup(remove_boilerplate=True),
+) as pruner:
     result = pruner.prune("Hello! The VPN connection drops after five minutes.")
     downstream_input = result.text
 ~~~
 
-Reuse the pruner across inputs. Inspect `result.status` and `result.reason` to distinguish a completed pass from a skipped or failed one. The library also provides an async API and offline fixtures. [Python API](#python-api).
+Reuse the pruner across inputs. `PruningPolicy.cleanup()` selects the guarded policy used by both the OpenAI and Flash services. Inspect `result.status` and `result.reason` to distinguish a completed pass from a skipped or failed one. The library also provides an async API and offline fixtures. [Python API](#python-api).
 
 ## Integrate over HTTP
 
@@ -138,7 +141,7 @@ runtime = FlashV13Isolated.from_checkpoint(
 try:
     with Pruner(
         FlashV13IsolatedProvider.for_cleanup(runtime),
-        policy=PruningPolicy.cleanup(remove_boilerplate=True, shared_scoring=True),
+        policy=PruningPolicy.cleanup(remove_boilerplate=True),
     ) as pruner:
         result = pruner.prune("Hello! My application crashes.")
 finally:
@@ -176,7 +179,7 @@ Pass `protected_ranges=(SourceRange(start, end), ...)` to preserve content uncon
 
 ## OpenAI Decisions from the CLI
 
-Set `OPENAI_API_KEY` before pruning. The library adapter accepts an explicit `api_key`, a full endpoint `url`, and optional injected HTTPX clients. The CLI uses `--endpoint URL` for compatible endpoints. [OpenAI Decisions documentation](https://developers.openai.com/api/docs/guides/decisions).
+Set `OPENAI_API_KEY` before pruning. The OpenAI adapter uses the official Python SDK with LessIsWise handling retries and response limits. The library also accepts an explicit `api_key`, a full endpoint `url`, and caller-owned HTTPX clients for compatible transports. The CLI uses `--endpoint URL` for compatible endpoints. [OpenAI Decisions documentation](https://developers.openai.com/api/docs/guides/decisions).
 
 ~~~text
 liw prune input.txt --provider openai --mode task-focused --goal "Diagnose the application failure"
@@ -211,7 +214,7 @@ Automated tests block live HTTP. They cover provenance properties, Unicode/CRLF,
 
 For the running Flash web UI, the [Flash regression suite](docs/FLASH_REGRESSION.md) reports quality and compute per case, pairs each method with guarded passage scoring, and exports inputs for the downstream reader.
 
-The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. Use the [Flash regression suite](docs/FLASH_REGRESSION.md) for the local backend and `--provider openai` for live OpenAI selection runs. The [initial LLMLingua-2 comparison](benchmarks/COMPETITOR_COMPARISON.md) measures wording retention. The newer [passage quality and downstream QA benchmark](benchmarks/PASSAGE_QUALITY.md) compares unpruned input, LessIsWise v2/v3, and LLMLingua-2 with a separate fixed local generative reader, 60 questions, paired answer changes, and raw outputs. V3 refines the useful-information question and improves filler removal in the known regression corpus. These synthetic tests do not establish representative production accuracy or monetary savings.
+The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. The [OpenAI Decisions and Flash comparison](benchmarks/OPENAI_FLASH_COMPARISON.md) runs both backends on the same frozen cases. The [initial LLMLingua-2 comparison](benchmarks/COMPETITOR_COMPARISON.md) measures wording retention. The newer [passage quality and downstream QA benchmark](benchmarks/PASSAGE_QUALITY.md) compares unpruned input, LessIsWise v2/v3, and LLMLingua-2 with a separate fixed local generative reader, 60 questions, paired answer changes, and raw outputs. V3 refines the useful-information question and improves filler removal in the known regression corpus. These synthetic tests do not establish representative production accuracy or monetary savings.
 
 GitLab CI runs the offline checks on Python 3.14 and attaches the wheel and source distribution to the job. The GitHub workflow also checks Windows, Linux and macOS.
 
@@ -221,7 +224,7 @@ The general policy operates on English sentences and blocks. Experimental `word-
 
 The entire indexed document goes to the selected remote provider, including passages protected from deletion. Inputs exceeding the conservative context budget return unchanged; local-window pruning is deferred.
 
-Retaining source wording does not guarantee that deleting other passages preserves meaning. See the [design notes](DESIGN.md) and [model comparisons](benchmarks/MODEL_COMPARISON.md).
+Retaining source wording does not guarantee that deleting other passages preserves meaning. See the [design notes](DESIGN.md) and [benchmark index](benchmarks/README.md).
 
 ## License
 

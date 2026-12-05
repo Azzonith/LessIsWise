@@ -12,7 +12,7 @@ Isolation contract tests exercise 35 questions at group sizes 1, 2, 8, 16 and 32
 
 ## Method
 
-[The benchmark](../benchmarks/native_groups.py) loads one engine at a time, in order 8, 16, 32, using the installed Decider 4B v3 Q4_K_M checkpoint and pinned b11669 Vulkan runtime on the RX 9070 XT. Other local model workers and the test suite were stopped during measurement. There is one excluded full-input warmup per strategy/input, then three measured runs; strategy order alternates between repeats. Group settings run sequentially, so this is not a randomized multi-session performance study.
+[The benchmark](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/benchmarks/native_groups.py) loads one engine at a time, in order 8, 16, 32, using the installed Decider 4B v3 Q4_K_M checkpoint and pinned b11669 Vulkan runtime on the RX 9070 XT. Other local model workers and the test suite were stopped during measurement. There is one excluded full-input warmup per strategy/input, then three measured runs; strategy order alternates between repeats. Group settings run sequentially, so this is not a randomized multi-session performance study.
 
 All settings use the same application wire construction, model temperatures, source, questions, flags and thresholds. HTTP transport is excluded equally; the timings below are in-process pipeline measurements and should not replace the earlier browser/HTTP figures. Worker/model startup and GPU counter collection are outside the measured operations.
 
@@ -56,7 +56,7 @@ Numeric scores are not identical. Across 610 identical native request wires and 
 
 All baseline request wires were observed in the candidate pipeline executions; no extra replay was needed. The changed distribution winners did not change final pruning decisions in these cases. That does not guarantee parity for unseen inputs, particularly near a threshold. Known synthetic data is regression evidence, not a real-message pilot or general quality proof.
 
-[Full source-free report](../benchmarks/results/native-groups-v1.json) contains 54 timing rows, all 1,152 case results, dataset/source hashes, temperatures, decode counts, memory snapshots and score drift. Source text, output text and question text are not serialized.
+[Full source-free report](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/benchmarks/results/native-groups-v1.json) contains 54 timing rows, all 1,152 case results, dataset/source hashes, temperatures, decode counts, memory snapshots and score drift. Source text, output text and question text are not serialized.
 
 ## Decision and next step
 
@@ -66,18 +66,4 @@ The owned shared worker was restored with group size eight after measurement. 42
 
 ## Reproduce
 
-Stop other GPU model workers using their owned launchers first. Use a new report path; the benchmark refuses to overwrite an existing report.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/legacy/native-server.ps1 -Action Stop
-try {
-    .venv/Scripts/python.exe -m benchmarks.native_groups `
-        --input benchmark-results/keep-markdown-input.md `
-        --input benchmarks/datasets/block-first-list-workload-v1.txt `
-        --output benchmarks/results/native-groups-NEW.json
-} finally {
-    powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/legacy/native-server.ps1 -Action Start
-}
-```
-
-The private email file remains ignored. Omit its `--input` argument to reproduce the public list workload and all synthetic checks. `--skip-quality` is available for timing-only experiments; it does not qualify a setting for promotion. The benchmark itself does not stop unrelated processes or alter the active profile.
+Reproduce these runs from the [historical checkout](https://github.com/Azzonith/LessIsWise/blob/b28d61a0cff503daf5f9083ffa61c49e683ba129/docs/NATIVE_GROUPS.md#reproduce).
