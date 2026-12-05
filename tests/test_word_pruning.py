@@ -7,7 +7,8 @@ from decimal import Decimal
 
 import pytest
 
-from lesswise import (
+from benchmarks.legacy import LlamaCppProvider
+from lessiswise import (
     AsyncPruner,
     ExecutionLimits,
     Pruner,
@@ -16,10 +17,14 @@ from lesswise import (
     SourceRange,
     TargetProfile,
 )
-from lesswise.models import DecisionResponse, ProviderCapabilities, ProviderUsage
-from lesswise.providers import LlamaCppProvider
-from lesswise.rendering import validate_mapping
-from lesswise.word_pruning import render_deletions, word_candidates
+from lessiswise.models import DecisionResponse, ProviderCapabilities, ProviderUsage
+from lessiswise.rendering import validate_mapping
+from lessiswise.word_pruning import (
+    make_word_plan,
+    make_word_ranking_plan,
+    render_deletions,
+    word_candidates,
+)
 
 
 class EditProvider:
@@ -184,11 +189,7 @@ def test_caller_protection_blocks_words_pairs_and_punctuation_expansion():
     validate_mapping(text, result.text, result.source_map, (protected,))
 
 
-def test_all_words_reach_scoring_without_social_or_constraint_gates(monkeypatch):
-    def forbidden(*args, **kwargs):
-        raise AssertionError("Word pruning must not use social scope rules")
-
-    monkeypatch.setattr("lesswise.planning.social_candidate", forbidden)
+def test_all_words_reach_scoring_without_social_or_constraint_gates():
     text = "Do not delete ACCT-204 or version 2.1."
     pruner = Pruner(EditProvider(), policy=policy())
     plan = pruner.plan(text)
@@ -202,6 +203,93 @@ def test_all_words_reach_scoring_without_social_or_constraint_gates(monkeypatch)
     words = [text[u.source.start : u.source.end] for u in plan.units]
     assert "ACCT-204" in words and "2.1" in words and "not" in words
     assert not any(u.protections for u in plan.units)
+
+
+@pytest.mark.parametrize("preferred", [50, 70])
+def test_fine_word_batch_preference_keeps_all_readouts_and_review_budget(preferred):
+    class CostedProvider(EditProvider):
+        capabilities = replace(EditProvider.capabilities, supports_choice_readout=True)
+
+        def estimate_request_tokens(self, request):
+            return 30 + 10 * len(request.questions)
+
+    provider = CostedProvider()
+    text = "The application still fails."
+    baseline = make_word_plan(text, provider, policy(), None, (), fine_only=True)
+    provider.capabilities = replace(provider.capabilities, preferred_word_batch_tokens=preferred)
+    capped = make_word_plan(text, provider, policy(), None, (), fine_only=True)
+
+    assert capped.skip_reason is None
+    assert len(capped.requests) > len(baseline.requests)
+    assert all(len(request.questions) == 3 for request in capped.requests)
+    assert [q for req in capped.requests for q in req.questions] == [
+        q for req in baseline.requests for q in req.questions
+    ]
+    assert capped.reserved_requests == baseline.reserved_requests
+    assert capped.reserved_input_tokens == baseline.reserved_input_tokens
+
+
+def test_staged_word_ranking_shortlists_then_scores_without_inventing_scores():
+    class RankingProvider(EditProvider):
+        capabilities = replace(
+            EditProvider.capabilities,
+            supports_choice_readout=True,
+            supports_word_candidate_ranking=True,
+        )
+
+        def evaluate(self, request, **kwargs):
+            if not request.questions[0].unit_id.startswith("g"):
+                return super().evaluate(request, **kwargs)
+            self.calls.append(json.loads(request.state))
+            return DecisionResponse(
+                {q.name: float(q.option_index == 0) for q in request.questions}, self.model
+            )
+
+    original = "repeat.\n\n" + " ".join(["repeat"] * 35) + "."
+    protected = (SourceRange(0, 6),)
+    provider = RankingProvider()
+    configured = policy(passage_first=True, on_provider_error="raise")
+    result = Pruner(provider, policy=configured).prune(original, protected_ranges=protected)
+    audit = result.provenance["word_pruning"]
+
+    assert result.text == original
+    assert audit["candidate_ranking"]["proposals"] == 69
+    assert audit["candidate_ranking"]["shortlisted"] == audit["candidate_count"] == 12
+    planned = make_word_ranking_plan(original, provider, configured, None, protected)
+    assert planned is not None
+    expected = [
+        question.name
+        for request in planned.requests
+        for question in request.questions
+        if 1 <= question.option_index <= 2
+    ]
+    assert [row["id"] for row in audit["candidates"]] == expected
+    assert any(not row.probabilities for row in result.decisions if row.source.start >= 6)
+    assert all(row["start"] >= 6 for row in audit["candidates"])
+    assert not audit["checks"]
+    validate_mapping(original, result.text, result.source_map, protected)
+
+
+def test_word_ranking_keeps_field_and_abbreviation_candidates_for_model_judgment():
+    provider = EditProvider()
+    provider.capabilities = replace(
+        provider.capabilities, supports_choice_readout=True, supports_word_candidate_ranking=True
+    )
+    text = (
+        "Delayed Replication (DR) and local mirrors (LM) are tracked.\n\n"
+        "- Time of last failure: 03:58 UTC\n\n"
+        + " ".join(["repeat"] * 36)
+        + ". DR starts at 04:00."
+    )
+    plan = make_word_ranking_plan(text, provider, policy(passage_first=True), None, ())
+    assert plan is not None
+    assert not plan.protected_ranges
+    _, all_edits = word_candidates(text, (), fine_only=True)
+    ranked_ids = {q.name for request in plan.requests for q in request.questions}
+    assert {edit.id for edit in all_edits} <= ranked_ids
+    # Both parts of the same reference are eligible for model scoring.
+    selected = {text[edit.source.start : edit.source.end].strip() for edit in all_edits}
+    assert {"(DR)", "DR", "failure"} <= selected
 
 
 @pytest.mark.parametrize("limit", [1, 2])
@@ -317,12 +405,12 @@ def test_exact_target_counter_can_roll_back_token_expansion():
 
 
 def test_word_cli_profile_and_limits(tmp_path, monkeypatch, capsys):
-    from lesswise.cli import main
+    from lessiswise.cli import main
 
     source = tmp_path / "source.txt"
     source.write_text("alpha as such omega.")
-    monkeypatch.setattr("lesswise.cli._provider", lambda args: EditProvider(["alpha omega."]))
-    args = ["prune", str(source), "--provider", "local", "--policy-profile", "word-v1"]
+    monkeypatch.setattr("lessiswise.cli._provider", lambda args: EditProvider(["alpha omega."]))
+    args = ["prune", str(source), "--provider", "openai", "--policy-profile", "word-v1"]
     assert main([*args, "--max-word-candidates", "20", "--max-validation-rounds", "2"]) == 0
     assert capsys.readouterr().out == "alpha omega."
     assert main([*args, "--max-word-candidates", "0"]) == 2

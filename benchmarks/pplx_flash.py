@@ -14,10 +14,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lesswise.errors import ConfigurationError, ResponseError
-from lesswise.models import DecisionRequest, DecisionResponse, ProviderCapabilities, ProviderUsage
-from lesswise.native_slots import NativeSlots
-from lesswise.providers.native import NativeSlotsProvider
+from benchmarks.legacy.native_slots import NativeSlots
+from lessiswise.errors import ConfigurationError, ResponseError
+from lessiswise.models import DecisionRequest
+from lessiswise.providers.flash import FlashScoringProvider
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / ".tools/model-reference/pplx-flash-v1.2"
@@ -67,21 +67,25 @@ def render_joint(context: str, questions: list[dict[str, Any]], metadata: dict[s
 class JointNative(NativeSlots):
     """Use the existing pinned structs; do not use isolated-prefix execution."""
 
+    runtime = ROOT / ".tools/llama.cpp/b11669"
+
     def __init__(
-        self, model: Path = MODEL, *, context_size: int = 32768, independent: bool = False
+        self,
+        model: Path = MODEL,
+        *,
+        context_size: int = 32768,
+        independent: bool = False,
+        parallel_questions: int = 4,
     ) -> None:
-        runtime = ROOT / ".tools/llama.cpp/b11669"
+        runtime = self.runtime
         if os.name != "nt" or C.sizeof(C.c_void_p) != 8:
-            raise ConfigurationError("This benchmark uses Windows x64 llama.cpp b11669.")
-        self.metadata = json.loads((REFERENCE / "gguf-metadata.json").read_text(encoding="utf-8"))
-        if (
-            self.metadata["pplx_decider.protocol_version"] != 3
-            or self.metadata["pplx_decider.template"] != "joint-question-inline-readout-v1"
-            or self.metadata["qwen35.attention.causal"] is not False
-        ):
-            raise ConfigurationError("Expected the official noncausal protocol-v3 conversion.")
+            raise ConfigurationError(f"This benchmark uses Windows x64 llama.cpp {runtime.name}.")
+        if not 1 <= parallel_questions <= 32:
+            raise ConfigurationError("Parallel questions must be between 1 and 32.")
+        self.metadata = self.load_metadata()
         self.context_size, self.max_slots = context_size, 256
         self.independent = independent
+        self.parallel_questions = parallel_questions if independent else 1
         self._encode_cache: dict[str, tuple[list[int], list[int]]] = {}
         self.last_profile: dict[str, Any] = {}
         self._dll_directory = os.add_dll_directory(str(runtime.resolve()))
@@ -116,13 +120,13 @@ class JointNative(NativeSlots):
         try:
             cp = self.lib.llama_context_default_params()
             cp.n_ctx = cp.n_batch = cp.n_ubatch = context_size
-            cp.n_seq_max = 4 if independent else 1
+            cp.n_seq_max = self.parallel_questions
             cp.n_rs_seq = 0
             cp.n_outputs_max = self.max_slots
             cp.n_outputs_max_per_seq = 1 if independent else self.max_slots
             cp.n_threads = cp.n_threads_batch = min(8, os.cpu_count() or 4)
             cp.kv_unified = True
-            cp.attention_type = 1  # LLAMA_ATTENTION_TYPE_NON_CAUSAL in b11669.
+            cp.attention_type = 1  # LLAMA_ATTENTION_TYPE_NON_CAUSAL.
             self.ctx = self.lib.llama_init_from_model(self.model, cp)
             if not self.ctx:
                 raise ConfigurationError("PPLX Flash noncausal context could not load.")
@@ -145,6 +149,16 @@ class JointNative(NativeSlots):
         except BaseException:
             self.close()
             raise
+
+    def load_metadata(self) -> dict[str, Any]:
+        metadata = json.loads((REFERENCE / "gguf-metadata.json").read_text(encoding="utf-8"))
+        if (
+            metadata["pplx_decider.protocol_version"] != 3
+            or metadata["pplx_decider.template"] != "joint-question-inline-readout-v1"
+            or metadata["qwen35.attention.causal"] is not False
+        ):
+            raise ConfigurationError("Expected the official noncausal protocol-v3 conversion.")
+        return metadata
 
     def encode(self, context: str, questions: list[dict[str, Any]]) -> tuple[list[int], list[int]]:
         if not 1 <= len(questions) <= self.max_slots:
@@ -202,24 +216,36 @@ class JointNative(NativeSlots):
         }
         return result, len(ids)
 
+    def encode_independent(
+        self, context: str, questions: list[dict[str, Any]]
+    ) -> list[tuple[list[int], list[int]]]:
+        return [self.encode(context, [question]) for question in questions]
+
     def score_independent(
         self, context: str, questions: list[dict[str, Any]]
     ) -> tuple[list[list[float]], int]:
-        """Publisher's one-question-per-request format, four isolated sequences per decode.
+        """Pack independent, complete noncausal sequences into one microbatch.
 
         Each sequence includes its entire state. Noncausal states are never cached
         across questions, and a complete sequence always fits one microbatch.
         """
         started = time.perf_counter()
-        encoded = [self.encode(context, [q]) for q in questions]
+        encoded = self.encode_independent(context, questions)
         tokens = sum(len(ids) for ids, _ in encoded)
         result = []
         evaluations = 0
         temperature = self.metadata["pplx_decider.temperature"]
-        for first in range(0, len(questions), 4):
-            group = encoded[first : first + 4]
-            if sum(len(ids) for ids, _ in group) > self.context_size:
-                raise ConfigurationError("Independent sequence group exceeds the microbatch.")
+        first = 0
+        while first < len(questions):
+            group = []
+            group_tokens = 0
+            for ids, markers in encoded[first : first + self.parallel_questions]:
+                if group_tokens + len(ids) > self.context_size:
+                    break
+                group.append((ids, markers))
+                group_tokens += len(ids)
+            if not group:
+                raise ConfigurationError("Independent sequence exceeds the microbatch.")
             self.lib.llama_memory_clear(self.lib.llama_get_memory(self.ctx), True)
             offset = 0
             readouts = []
@@ -250,6 +276,7 @@ class JointNative(NativeSlots):
                     raise ResponseError("Independent readout is not finite.")
                 weights = [math.exp((v - max(values)) / temperature) for v in values]
                 result.append([v / sum(weights) for v in weights])
+            first += len(group)
         self.last_profile = {
             "seconds": time.perf_counter() - started,
             "input_tokens": tokens,
@@ -260,61 +287,15 @@ class JointNative(NativeSlots):
         return result, tokens
 
 
-class PplxFlashProvider:
+class PplxFlashProvider(FlashScoringProvider[JointNative]):
     name = "pplx-flash-gguf-benchmark"
     model = "pplx-decider-flash-v1.2-Q8_0"
-    pricing = None
-    capabilities = ProviderCapabilities(
-        32768, 32768, 256, supports_choice_readout=True, supports_shared_scoring=True
-    )
-
-    def __init__(self, native: JointNative, *, shared_policy: dict[str, Any] | None = None) -> None:
-        self.native = native
-        self.mapper = NativeSlotsProvider(model=self.model)
-        self.calls: list[dict[str, Any]] = []
-        self.shared_policy = shared_policy
-
-    def wire(self, request: DecisionRequest) -> tuple[dict[str, Any], list[tuple[str, int, int]]]:
-        wire, readouts = self.mapper._wire(request)
-        for index, question in enumerate(wire["questions"]):
-            question["categorical"] = any(
-                q.options and slot == index
-                for q, (_, slot, _) in zip(request.questions, readouts, strict=True)
-            )
-        if self.shared_policy is not None and any(
-            q.instructions.startswith("Using the supplied cleanup policy,")
-            for q in request.questions
-        ):
-            wire["context"] = (
-                "Cleanup policy (use this policy to judge retention):\n"
-                + json.dumps(self.shared_policy, ensure_ascii=False)
-                + "\n\n"
-                + wire["context"]
-            )
-        return wire, readouts
 
     def estimate_request_tokens(self, request: DecisionRequest) -> int:
         wire, _ = self.wire(request)
         if self.native.independent:
-            return sum(len(self.native.encode(wire["context"], [q])[0]) for q in wire["questions"])
+            return sum(
+                len(ids)
+                for ids, _ in self.native.encode_independent(wire["context"], wire["questions"])
+            )
         return len(self.native.encode(wire["context"], wire["questions"])[0])
-
-    def evaluate(
-        self, request: DecisionRequest, *, timeout: float, max_response_bytes: int
-    ) -> DecisionResponse:
-        wire, readouts = self.wire(request)
-        vectors, tokens = self.native.score_joint(wire["context"], wire["questions"])
-        self.calls.append(dict(self.native.last_profile))
-        return DecisionResponse(
-            {name: vectors[slot][index] for name, slot, index in readouts},
-            self.model,
-            ProviderUsage(
-                tokens,
-                0,
-                model_evaluations=self.native.last_profile["decode_calls"],
-                decision_slots=len(vectors),
-            ),
-        )
-
-    def close(self) -> None:
-        self.mapper.close()

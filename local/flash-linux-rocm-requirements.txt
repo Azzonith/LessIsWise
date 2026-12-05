@@ -1,0 +1,11 @@
+# Linux x86-64, CPython 3.14, AMD gfx1201 (Radeon RX 9070 / XT).
+--extra-index-url https://stable.repo.amd.com/rocm/whl-next/
+rocm==10.2.0
+torch[device-gfx1201]==2.15.0+rocm10.2.0
+torchvision[device-gfx1201]==0.29.2+rocm10.2.0
+triton==3.9.0+git0a6e13e6.rocm10.2.0
+flash-linear-attention[rocm]==0.6.0
+transformers==5.17.0
+safetensors==0.8.0
+pillow==12.3.0
+huggingface-hub==1.31.0

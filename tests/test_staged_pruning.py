@@ -8,7 +8,7 @@ import pytest
 from test_boilerplate_scope import ScopedProvider
 from test_word_pruning import EditProvider
 
-from lesswise import (
+from lessiswise import (
     AsyncPruner,
     ConfigurationError,
     ExecutionLimits,
@@ -18,7 +18,7 @@ from lesswise import (
     SourceRange,
     TargetProfile,
 )
-from lesswise.rendering import validate_mapping
+from lessiswise.rendering import validate_mapping
 
 
 def policy():
@@ -83,7 +83,7 @@ def test_budget_rejects_before_roles_when_the_final_review_will_not_fit():
 def test_word_planning_and_scoring_only_receive_retained_passage_text(
     monkeypatch, shared, asynchronous
 ):
-    from lesswise import staged_pruning
+    from lessiswise import staged_pruning
 
     text = "🙂 Keep this case.\nGeneric notice."
     baseline, expected = "🙂 Keep this case.\n", "🙂 Keep case.\n"

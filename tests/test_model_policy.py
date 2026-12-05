@@ -6,11 +6,11 @@ import httpx
 import pytest
 from test_local_provider import props, row
 
-from lesswise import Pruner, PruningPolicy, SourceRange
-from lesswise.cli import main
-from lesswise.models import Unit
-from lesswise.providers import LlamaCppProvider
-from lesswise.rendering import validate_mapping
+from benchmarks.legacy import LlamaCppProvider
+from lessiswise import Pruner, PruningPolicy, SourceRange
+from lessiswise.cli import main
+from lessiswise.models import Unit
+from lessiswise.rendering import validate_mapping
 
 
 def removable_handler(request):
@@ -30,14 +30,7 @@ def removable_handler(request):
     )
 
 
-def test_every_passage_reaches_model_without_social_or_semantic_gates(monkeypatch):
-    def forbidden(*args, **kwargs):
-        raise AssertionError("The model-driven path must not use social rules.")
-
-    monkeypatch.setattr("lesswise.planning.social_candidate", forbidden)
-    monkeypatch.setattr("lesswise.providers.llama_cpp.social_candidate", forbidden)
-    monkeypatch.setattr("lesswise.providers.llama_cpp.social_profile", forbidden)
-    monkeypatch.setattr("lesswise.policy.social_profile", forbidden)
+def test_every_passage_reaches_model_without_semantic_gates():
     text = "# Incident\r\n\r\nDo not delete the cache.\r\n\r\n```\r\nexit(1)\r\n```\r\n"
     with httpx.Client(transport=httpx.MockTransport(removable_handler)) as client:
         with Pruner(LlamaCppProvider(client=client), policy=PruningPolicy.model_driven()) as pruner:
@@ -91,12 +84,15 @@ def test_tone_preservation_reaches_local_model_question():
 
 
 def test_model_driven_cli_uses_profile_defaults(tmp_path, monkeypatch, capsys):
+    from test_providers import handler_for
+
+    from lessiswise.providers import OpenAIDecisionsProvider
+
     source = tmp_path / "input.txt"
     source.write_text("An unprotected passage.")
-    with httpx.Client(transport=httpx.MockTransport(removable_handler)) as client:
-        monkeypatch.setattr(
-            "lesswise.cli.LlamaCppProvider", lambda **kwargs: LlamaCppProvider(client=client)
-        )
-        args = ["prune", str(source), "--provider", "local", "--policy-profile", "model-v1"]
+    with httpx.Client(transport=httpx.MockTransport(handler_for("openai"))) as client:
+        provider = OpenAIDecisionsProvider(api_key="fake-key", client=client)
+        monkeypatch.setattr(OpenAIDecisionsProvider, "from_env", lambda **kwargs: provider)
+        args = ["prune", str(source), "--provider", "openai", "--policy-profile", "model-v1"]
         assert main(args) == 0
     assert capsys.readouterr().out == ""

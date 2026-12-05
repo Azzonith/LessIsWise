@@ -1,9 +1,0 @@
-{
-  "schema_version": 1,
-  "default": "decider-4b-shared",
-  "models": [
-    {"id": "decider-4b-shared", "label": "Decider 4B · shared scoring", "profile": "decider-4b-shared-profile.json"},
-    {"id": "decider-4b", "label": "Decider 4B · legacy comparison", "profile": "decider-4b-profile.json"},
-    {"id": "decider-0.8b", "label": "Decider 0.8B · original", "profile": "llama-profile.json"}
-  ]
-}

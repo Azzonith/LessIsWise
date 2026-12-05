@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "datasets": [
+    {
+      "file": "compound-asides-v1.jsonl",
+      "sha256": "477073df3b438c877f28b7752a8c992e3b4f86cbfe1b5af265f750a5049d799c",
+      "contacts": true,
+      "words": false
+    },
+    {
+      "file": "contact-footer-scope-v1.jsonl",
+      "sha256": "74ab170956ae09045f5f33c21247885e2e785c7a70314b4925e529133c9cba20",
+      "contacts": true,
+      "words": true
+    },
+    {
+      "file": "contact-mixed-smoke-v1.jsonl",
+      "sha256": "b081520af558922126df88774dce08379221cf44f73900d82385bc060d1828f2",
+      "contacts": true,
+      "words": true
+    },
+    {
+      "file": "contact-policy-v1.jsonl",
+      "sha256": "01701a50f8913fe59f5d011cd57c09e9de7322bc1ae7f64fb0742e8e645b0c15",
+      "contacts": true,
+      "words": true
+    },
+    {
+      "file": "shared-fresh-smoke-v1.jsonl",
+      "sha256": "b38a2147c177d0e9f3bbfaaaa68a23e89973024f6cb3877d72734f918ac43b62",
+      "contacts": true,
+      "words": true
+    },
+    {
+      "file": "span-contribution-v1.jsonl",
+      "sha256": "44510f729c35ddca84ce279eed2d2cbde1a47f939a56c302957612fde016303c",
+      "contacts": true,
+      "words": false
+    },
+    {
+      "file": "staged-final-smoke-v1.jsonl",
+      "sha256": "9d871238954a872e8d7c8855994931f9bd2483e29c22c10bd77a3f86dab4720a",
+      "contacts": true,
+      "words": true
+    },
+    {
+      "file": "word-operational-v3.jsonl",
+      "sha256": "917e5f091a79b17e0141e2beb606e9674f4b6667b71154979de8956866a65cba",
+      "contacts": true,
+      "words": true
+    },
+    {
+      "file": "word-roles-fresh-v3.jsonl",
+      "sha256": "9cc504e74a81c299baa8be49de0718c91e2b8512e7097fbdc06e31964591ca92",
+      "contacts": true,
+      "words": true
+    },
+    {
+      "file": "passage-qa-evaluation-v1.jsonl",
+      "sha256": "47701af50baa41db29c1d65cf8df17aa945e789a2a0792166ad7041e7cb2eda5",
+      "contacts": false,
+      "words": false
+    },
+    {
+      "file": "keep-passage-validation-v1.jsonl",
+      "sha256": "72ed370383e967985fdcaca2eb73bee564f572da62b81e661306f4da7021c3c2",
+      "contacts": false,
+      "words": false
+    },
+    {
+      "file": "detail-dense-cleanup-v1.jsonl",
+      "sha256": "bae1be5e22163a8bee39949905b39520335a047fa7fce9cb3585489e2aed03b0",
+      "contacts": false,
+      "words": false
+    },
+    {
+      "file": "block-first-v1.jsonl",
+      "sha256": "eef923ee23dd75c8e5c2a7e2576a841108e1fca9836cf846e4aa297915e9119a",
+      "contacts": false,
+      "words": false
+    }
+  ]
+}

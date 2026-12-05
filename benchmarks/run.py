@@ -7,12 +7,11 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from lesswise import Pruner, PruningPolicy
-from lesswise.models import text_hash
-from lesswise.providers import (
+from benchmarks.legacy.jev import JevProvider
+from lessiswise import Pruner, PruningPolicy
+from lessiswise.models import text_hash
+from lessiswise.providers import (
     FixtureProvider,
-    JevProvider,
-    LlamaCppProvider,
     OpenAIDecisionsProvider,
 )
 
@@ -22,10 +21,7 @@ def main() -> int:
     parser.add_argument(
         "--dataset", type=Path, default=Path(__file__).parent / "datasets/smoke.jsonl"
     )
-    parser.add_argument(
-        "--provider", choices=("fixture", "jev", "openai", "local"), default="fixture"
-    )
-    parser.add_argument("--local-profile", type=Path)
+    parser.add_argument("--provider", choices=("fixture", "jev", "openai"), default="fixture")
     parser.add_argument("--model")
     parser.add_argument("--endpoint")
     parser.add_argument("--output", type=Path, required=True)
@@ -39,17 +35,6 @@ def main() -> int:
             provider: Any = FixtureProvider(case["scores"], source_sha256=text_hash(case["text"]))
         elif args.provider == "jev":
             provider = JevProvider.from_env(model=args.model or "jev-1.13.0", url=args.endpoint)
-        elif args.provider == "local":
-            options = {}
-            if args.model is not None:
-                options["model"] = args.model
-            if args.endpoint is not None:
-                options["base_url"] = args.endpoint
-            provider = (
-                LlamaCppProvider.from_profile(args.local_profile, **options)
-                if args.local_profile is not None
-                else LlamaCppProvider(**options)
-            )
         else:
             provider = OpenAIDecisionsProvider.from_env(
                 model=args.model or "gpt-6-luna", url=args.endpoint

@@ -1,12 +1,12 @@
-# LessWise versus LLMLingua-2
+# LessIsWise versus LLMLingua-2
 
-Recorded 2026-10-25. This first local comparison favors LessWise for preserving
+Recorded 2026-10-25. This first local comparison favors LessIsWise for preserving
 required wording at a similar output size. LLMLingua-2 can compress much further,
 but the inspected outputs include lost constraints and altered quoted evidence.
 This is a small synthetic smoke test, not a downstream accuracy benchmark.
 
 Follow-up: [passage quality and downstream QA](PASSAGE_QUALITY.md) tests the
-refined LessWise recipe and a separate fixed reader on a new corpus. The
+refined LessIsWise recipe and a separate fixed reader on a new corpus. The
 wording-check counts below remain the original observations, not answer accuracy.
 
 ## Choice of competitor
@@ -33,7 +33,7 @@ padding, negation, conditions, uncertainty, numbers, separate requests, contacts
 code, lists, quoted evidence, and wording-review tasks. They are short English
 support-style examples, not a representative sample of production documents.
 
-LessWise used the current UI default: Decider 4B v3 Q4_K_M, native shared scoring,
+LessIsWise used the current UI default: Decider 4B v3 Q4_K_M, native shared scoring,
 passage cleanup, 70% removal threshold, boilerplate cleanup enabled, and contact
 cleanup disabled. Experimental word compression was not tested.
 
@@ -44,7 +44,7 @@ are inferred. There are **953 source tokens** across the 20 cases.
 | Configuration | Output tokens | Token reduction | Required wording checks passed | Cases with a failed check |
 | --- | ---: | ---: | ---: | ---: |
 | Unpruned | 953 | 0% | 78 / 78 | 0 / 20 |
-| LessWise, passages / fast | 786 | **17.5%** | **78 / 78** | **0 / 20** |
+| LessIsWise, passages / fast | 786 | **17.5%** | **78 / 78** | **0 / 20** |
 | LLMLingua-2, matched budget | 795 | **16.6%** | **49 / 78** | 12 / 20 |
 | LLMLingua-2, keep 75% target | 714 | 25.1% | 26 / 78 | 19 / 20 |
 | LLMLingua-2, keep 50% target | 453 | 52.5% | 5 / 78 | 19 / 20 |
@@ -56,16 +56,16 @@ These are **wording-retention diagnostics, not percentages of facts preserved**.
 Removing an article can fail a check without changing meaning. The one
 pleasantry-only case has no required checks; case-failure counts include it.
 
-The matched configuration supplies each LessWise output token count as
+The matched configuration supplies each LessIsWise output token count as
 LLMLingua-2's `target_token`. This is approximate: 19 cases finish within two
 tokens of their target. For the pleasantry-only case, the requested target was
-zero but LLMLingua returned nine tokens; LessWise returned empty text. These gaps
+zero but LLMLingua returned nine tokens; LessIsWise returned empty text. These gaps
 are retained in the raw report. There was no rate search or quality-based tuning.
 
 LLMLingua used the publisher's demonstrated `force_tokens=['\n', '?']`, a single
 context, and token filtering. No gold words, negations, digits, quoted spans, or
 configuration lines were manually forced to remain. Its native purpose is token
-compression for a downstream reader; LessWise's purpose includes source wording
+compression for a downstream reader; LessIsWise's purpose includes source wording
 and supplied-material preservation. This test measures the latter goal and does
 not establish a winner for every LLMLingua use case.
 
@@ -76,7 +76,7 @@ outputs, alongside harmless lexical changes. These examples are illustrative;
 they do not constitute a separately scored semantic accuracy metric.
 
 **A constraint disappeared at the same output size.** In
-`conditional-operating-limit`, both tools returned 44 tokens. LessWise retained:
+`conditional-operating-limit`, both tools returned 44 tokens. LessIsWise retained:
 
 > Run the pump at no more than 2.5 litres per minute when the inlet temperature exceeds 40 C.
 
@@ -88,7 +88,7 @@ It also removed “immediately” from the stop instruction. The upper-bound
 qualification is no longer expressed.
 
 **A negation disappeared from supplied evidence.** In `quotation-is-evidence`,
-both tools returned 38 tokens. LessWise retained the exact log line:
+both tools returned 38 tokens. LessIsWise retained the exact log line:
 
 > 'Permission denied: user ops-reader cannot write /srv/archive'
 
@@ -106,17 +106,17 @@ would be incorrect. In `code-and-configuration`, configuration values remain,
 but LLMLingua adds leading spaces and drops the closing Markdown code fence;
 the exact block check includes a formatting difference.
 
-**LessWise still under-compresses.** It fully retained three annotated filler
+**LessIsWise still under-compresses.** It fully retained three annotated filler
 spans: an erroneous-recipient notice, the unrelated blue-notebook aside, and a
 generic help-request opening. This is a known tradeoff, not perfect cleanup.
 The report lists retained whole spans; breaking one substring is not credited
-as removal of all its words. Every LessWise output passed source-map validation.
+as removal of all its words. Every LessIsWise output passed source-map validation.
 
 ## Local runtime observations
 
 | Configuration | Median warm time per message | Device |
 | --- | ---: | --- |
-| LessWise fast | 0.728 s | Radeon RX 9070 XT, Vulkan |
+| LessIsWise fast | 0.728 s | Radeon RX 9070 XT, Vulkan |
 | LLMLingua-2 matched | 0.599 s | Ryzen 7 9800X3D CPU, eight Torch threads |
 | LLMLingua-2 keep 75% | 0.599 s | Same CPU configuration |
 | LLMLingua-2 keep 50% | 0.599 s | Same CPU configuration |
@@ -125,15 +125,15 @@ These are single-pass warm observations of the installed configurations, excludi
 downloads, model loading, and one separate warm-up message. Model loading took
 0.891 s for the cached LLMLingua checkpoint. Four matched cases request the full
 original size and take LLMLingua's immediate unchanged-output path. LLMLingua
-timings exclude later metric calculation; LessWise timing includes its pruning
+timings exclude later metric calculation; LessIsWise timing includes its pruning
 API's internal accounting and validation. The hardware and execution paths
 differ, so this table supports neither an equal-hardware speed claim nor an
 end-to-end latency or cost saving claim. No downstream reader was run.
 
 ## Reproduce
 
-The [runner](compare_llmlingua.py) keeps LessWise and LLMLingua dependencies in
-separate interpreters. The existing LessWise worker must be healthy on port
+The [runner](compare_llmlingua.py) keeps LessIsWise and LLMLingua dependencies in
+separate interpreters. The existing LessIsWise worker must be healthy on port
 8090; this run reused it without restarting or modifying it. LLMLingua's exact
 installed package versions are in [llmlingua-requirements.txt](llmlingua-requirements.txt).
 The large model and baseline environment live under ignored `.tools/baselines/`.
@@ -143,15 +143,15 @@ uv venv --python 3.13 .tools/baselines/llmlingua
 uv pip install --python .tools/baselines/llmlingua/Scripts/python.exe -r benchmarks/llmlingua-requirements.txt --index https://download.pytorch.org/whl/cpu --index https://pypi.org/simple --index-strategy unsafe-best-match
 $env:HF_HOME = Join-Path (Get-Location) '.tools/baselines/hf-cache'
 $env:PYTHONUTF8 = '1'
-.venv/Scripts/python.exe -m benchmarks.compare_llmlingua lesswise --output benchmark-results/replay-lesswise.json
-.tools/baselines/llmlingua/Scripts/python.exe benchmarks/compare_llmlingua.py llmlingua --lesswise-results benchmark-results/replay-lesswise.json --output benchmark-results/replay-competitor.json
+.venv/Scripts/python.exe -m benchmarks.compare_llmlingua liw --output benchmark-results/replay-liw.json
+.tools/baselines/llmlingua/Scripts/python.exe benchmarks/compare_llmlingua.py llmlingua --liw-results benchmark-results/replay-liw.json --output benchmark-results/replay-competitor.json
 ```
 
 The first LLMLingua run downloads the pinned checkpoint. Existing output paths
 are refused. The combined report verifies that both stages use the same dataset
 hash. The saved [raw results](results/competitor-smoke-v1.json) include all
 100 per-case outputs, requested budgets, actual token counts, missed checks,
-LessWise usage and profile, model hashes, dependency versions, hardware, and
+LessIsWise usage and profile, model hashes, dependency versions, hardware, and
 manual inspection notes. That saved copy adds provenance and the manual notes
 to the runner's original report; output predictions are unchanged.
 

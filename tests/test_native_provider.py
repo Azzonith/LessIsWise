@@ -11,13 +11,13 @@ from hypothesis import given
 from hypothesis import strategies as st
 from test_boilerplate_scope import ScopedProvider
 
-from lesswise import AsyncPruner, ConfigurationError, Pruner, PruningPolicy, SourceRange
-from lesswise.models import DecisionRequest, Question
-from lesswise.native_server import validate_payload
-from lesswise.native_slots import NativeSlots
-from lesswise.providers import NativeSlotsProvider, local_provider_from_profile
-from lesswise.providers.native import compact_edit, edit_excerpt
-from lesswise.rendering import validate_mapping
+from benchmarks.legacy import NativeSlotsProvider, local_provider_from_profile
+from benchmarks.legacy.native_server import validate_payload
+from benchmarks.legacy.native_slots import NativeSlots
+from lessiswise import AsyncPruner, ConfigurationError, Pruner, PruningPolicy, SourceRange
+from lessiswise.models import DecisionRequest, Question
+from lessiswise.providers.shared import compact_edit, edit_excerpt
+from lessiswise.rendering import validate_mapping
 
 
 @given(st.text(max_size=100), st.text(max_size=100))
@@ -139,7 +139,7 @@ def test_invalid_slot_distributions_are_rejected(vector):
             },
         }
     ).encode()
-    from lesswise.errors import ResponseError
+    from lessiswise.errors import ResponseError
 
     with pytest.raises(ResponseError):
         provider._parse_shared(body, request())
@@ -292,15 +292,15 @@ def test_joint_policy_requires_shared_backend_offline_and_respects_exact_protect
 
 
 def test_native_profile_construction_is_offline_and_keeps_checkpoint_identity():
-    provider = local_provider_from_profile("local/decider-4b-shared-profile.json")
+    provider = local_provider_from_profile("benchmarks/legacy/decider-4b-shared-profile.json")
     assert isinstance(provider, NativeSlotsProvider)
-    assert provider.model == "lesswise-decider-4b-shared"
+    assert provider.model == "liw-decider-4b-shared"
     assert provider.capabilities.supports_shared_scoring
     assert provider.base_url == "http://127.0.0.1:8090"
     provider.close()
     default = NativeSlotsProvider()
     assert default.base_url == "http://127.0.0.1:8090"
-    assert default.model == "lesswise-decider-4b-shared"
+    assert default.model == "liw-decider-4b-shared"
     assert (default.temperature, default.choice_temperature) == (2.795, 2.098)
     default.close()
 
@@ -311,7 +311,7 @@ def test_native_abi_guard_rejects_an_unpinned_runtime_before_loading_a_dll():
 
 
 def test_web_selects_shared_policy_and_reports_evaluations_without_fake_generated_tokens():
-    from lesswise.web import WebApplication
+    from lessiswise.web import WebApplication
 
     batches = []
 

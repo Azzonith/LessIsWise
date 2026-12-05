@@ -1,8 +1,8 @@
 """Frozen two-outcome deletion-loss candidate; no example-specific vocabulary gates."""
 
-from lesswise.models import Question
-from lesswise.policy import PruningPolicy
-from lesswise.staged_pruning import role_questions
+from lessiswise.models import Question
+from lessiswise.policy import PruningPolicy
+from lessiswise.staged_pruning import role_questions
 
 KEEP_LOSS_VERSION = "binary-deletion-loss-v1"
 

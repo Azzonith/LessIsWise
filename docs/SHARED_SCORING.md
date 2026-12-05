@@ -1,8 +1,10 @@
 # Shared native decision scoring
 
-The optional **Passages · faster** strategy uses the same native runtime with `shared-keep-loss-veto-v1` questions and reference-aware clauses. It is selectable in the UI or with `--passage-strategy keep-veto`. The default guarded schedule described below remains available. See [faster passage scoring](FASTER_PASSAGES.md) for the algorithm, validation and limitations.
+This page records the historical Decider 4B worker and describes the shared passage and word policy used by Flash. The Windows web UI uses Flash v1.3's isolated runtime. See the [active web configuration](CURRENT_STATE.md#web-ui) and [Flash execution](PPLX_FLASH_EVALUATION.md#flash-v13-with-isolated-questions).
 
-Updated 2026-10-25. Current staged recipe: `shared-span-actions-v3`; span boundaries: `english-source-clauses-v1`. V3 refines only the contextual information question; readout shapes, thresholds, and role/request/review questions retain v2 definitions. Execution now uses `role-then-candidate-guards-v1`: role scoring first, preservation checks only for possible removals. See [passage quality and downstream QA](../benchmarks/PASSAGE_QUALITY.md), [span actions](SPAN_ACTIONS.md), and [longer-input planning](INCIDENTAL_CONTENT.md). Four-role aggregation and parent-wide clause guards in older reports are historical.
+The experimental **keep-veto** strategy uses the same native runtime with `shared-keep-loss-veto-v1` questions. The experiment endpoint selects it with `mode: "sentences-fast"`. See [keep-veto passage scoring](FASTER_PASSAGES.md) for the algorithm and validation.
+
+The current staged recipe is `shared-span-actions-v3`, with `delimited-source-clauses-v2` boundaries. Execution uses `role-then-candidate-guards-v1`, with role scoring first and preservation checks for possible removals. The clause information check sees the source passage before and after a proposed deletion. See [passage quality and downstream QA](../benchmarks/PASSAGE_QUALITY.md), [span actions](SPAN_ACTIONS.md), and [longer-input planning](INCIDENTAL_CONTENT.md).
 
 ## What changed
 
@@ -11,6 +13,8 @@ The earlier adapter submitted separate `/completion` prompts and read the next-t
 The native adapter prefills a readable document prefix once per scoring request. It forks sequence 0's memory into isolated question sequences, then evaluates groups of up to eight questions. Every branch has the same unnumbered `Question` / `Options` / `Answer: (` format. A branch attends to the document and its own question, never earlier unanswered questions. The previous single causal sequence contaminated later scores and has been replaced; the protocol marker is now `native-slots-isolated-b11669`.
 
 The worker uses `llama_memory_seq_cp` / `llama_memory_seq_rm`, unified KV memory, and separate sequence IDs. It marks requested positions in `llama_batch.logits`, calls `llama_decode`, and reads exact A–Z option logits through `llama_get_logits_ith`. It never generates or inserts answer letters. Category readouts from one distribution share an answer slot. Temperatures remain 2.098 for Choice and 2.795 for binary readouts on 4B; these are not pruning-specific calibration.
+
+Eight is the current default concurrency, configurable through `server.parallel_questions` (1–32, capped by request slots). The [8/16/32 comparison](NATIVE_GROUPS.md) found larger groups slower and more memory-intensive on both tested inputs. Keep eight unless a new paired measurement supports a change. Worker `/props` and native timing diagnostics identify the actual setting; it does not increase context capacity.
 
 Sources: [Decider GGUF model card](https://huggingface.co/Mapika/decider-4b-GGUF), [upstream GGUF readout](https://github.com/Mapika/decider/blob/main/decider/engine_gguf.py), [pinned llama.cpp header](https://github.com/ggml-org/llama.cpp/blob/b11669/include/llama.h).
 
@@ -23,19 +27,19 @@ Sources: [Decider GGUF model card](https://huggingface.co/Mapika/decider-4b-GGUF
 5. In optional word mode, rebuild word/pair candidates on the retained text. One categorical distribution per edit distinguishes dispensable wording, substantive content, and review material. Default candidate cutoffs are deletion >0.9, other roles <0.1. Questions include exact containing-line before/after excerpts and the full shared source. Combined proposed changes receive a general preservation check at the same cutoffs, plus separate subject/value/constraint/relation checks requiring loss <0.5. There is no review request when no word edit is proposed. [Word pruning](WORD_PRUNING.md) describes the policy and evaluation.
 6. Changed nonempty output gets a separate final supplied-material check. Failures restore the original. Compose source maps and enforce exact caller protections.
 
-The fast path first scores passage roles and document review intent. If deletion is possible, a second round scores information/request checks only for those candidates. Changed nonempty output then gets the final check. An unchanged or document-review-protected message can finish after the role round. Each round may split into multiple requests to fit budgets. Each request uses one prefix decode plus one decode per group of up to eight isolated questions. The UI reports these native decode batches separately from HTTP attempts and question slots. GPU internal microbatches are not counted as separate calls. The document guard adds a question, not a separate PII phase. Additional questions and prompt tokens still cost work.
+The guarded path scores passage roles and document review intent first. Possible deletions receive conditional information and request checks. Changed, nonempty output receives the final check. Each round can split into multiple requests to fit budgets. On the Decider 4B worker, each request uses one prefix decode plus one decode per group of up to eight isolated questions under the default profile. The model evaluation and question slot counts describe those different units.
 
 Passage state contains the original message once. Word proposals are represented internally by exact replacement hunks. The native adapter derives exact containing-line excerpts from those hunks, including multi-line edits, and puts the before/after pair beside each decision question. This avoids requiring character-offset reconstruction. It repeats local excerpts while sharing the full original. A single combined review includes the complete actual edited message. Readable text and explicit questions are important: initial probes that moved preservation instructions into JSON metadata produced wrong decisions and were rejected.
 
 ## Runtime and API
 
-The optional `local` dependency remains HTTPX. No Torch, compiler, new weights, or llama-cpp-python installation is required. The worker calls the already installed Windows x64 b11669 DLL through a deliberately pinned ctypes ABI. Its model/context structs match that header. This binding refuses other runtime versions. A dedicated process owns the native model, keeping DLL failures separate from the UI process.
+The benchmark adapter uses HTTPX. The historical worker uses its pinned llama.cpp runtime and GGUF checkpoint. The worker calls the already installed Windows x64 b11669 DLL through a deliberately pinned ctypes ABI. Its model/context structs match that header. This binding refuses other runtime versions. A dedicated process owns the native model, keeping DLL failures separate from the UI process.
 
 ```python
-from lesswise import Pruner, PruningPolicy
-from lesswise.providers import NativeSlotsProvider
+from lessiswise import Pruner, PruningPolicy
+from benchmarks.legacy import NativeSlotsProvider
 
-provider = NativeSlotsProvider.from_profile("local/decider-4b-shared-profile.json")
+provider = NativeSlotsProvider.from_profile("benchmarks/legacy/decider-4b-shared-profile.json")
 policy = PruningPolicy.model_driven(
     shared_scoring=True,
     remove_boilerplate=True,
@@ -50,11 +54,10 @@ Use `PruningPolicy.word_pruning(shared_scoring=True, ...)` for optional fine com
 The web UI accepts `passage_threshold` and `word_threshold` in `POST /api/clean`, each a finite number from 0.5 to 1, defaulting to 0.7 and 0.9. Invalid types/values are rejected before model access. Word loss is the complement of the selected word threshold; the additional dimension-review limit remains separate at 0.5. Responses include effective thresholds and the decision audit. Sliders change the next run; they do not rescore already displayed output. Library callers can independently set `delete_threshold`, `word_delete_threshold`, `word_retain_threshold`, and `word_review_loss_threshold`.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/native-server.ps1
-.\.venv\Scripts\python.exe -m lesswise prune input.txt --provider local --local-profile local/decider-4b-shared-profile.json --policy-profile model-v1 --shared-scoring --remove-boilerplate --remove-contact-details --max-requests 128 --deadline 180
+powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/legacy/native-server.ps1
 ```
 
-`scripts/web-ui.ps1` starts the registered shared worker automatically. Stop it with `scripts/native-server.ps1 -Action Stop`; the launcher verifies the saved PID, executable, profile, and process creation time before controlling it.
+Start the shared Decider worker with `benchmarks/legacy/native-server.ps1`. Stop it with `benchmarks/legacy/native-server.ps1 -Action Stop`. The launcher verifies the saved PID, executable, profile, and process creation time before controlling it.
 
 The worker binds only 127.0.0.1:8090, rejects browser origins, validates model identity, question/slot limits and probability schemas, and never truncates an overlong prompt silently. It permits one evaluation at a time and reports busy requests. GPU execution cannot be interrupted mid-kernel; client deadlines still bound waiting and failures retain the input. Native text/HTTP request bodies are not logged.
 

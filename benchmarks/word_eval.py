@@ -5,13 +5,12 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy, TargetProfile, TiktokenCounter
-from lesswise.passage_spans import SPAN_SEGMENTER
-from lesswise.providers import LlamaCppProvider
-from lesswise.providers.native import NativeSlotsProvider
-from lesswise.rendering import validate_mapping
-from lesswise.staged_pruning import STAGED_SEGMENTER
-from lesswise.word_pruning import WORD_SEGMENTER, WORDS
+from benchmarks.legacy import LlamaCppProvider, NativeSlotsProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy, TargetProfile, TiktokenCounter
+from lessiswise.passage_spans import SPAN_SEGMENTER
+from lessiswise.rendering import validate_mapping
+from lessiswise.staged_pruning import STAGED_SEGMENTER
+from lessiswise.word_pruning import WORD_SEGMENTER, WORDS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,7 +33,9 @@ def remaining_target_words(text: str, phrase: str, source_map) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", type=Path, default=ROOT / "local/decider-4b-profile.json")
+    parser.add_argument(
+        "--profile", type=Path, default=ROOT / "benchmarks/legacy/decider-4b-profile.json"
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--encoding", help="Optional explicit reference tokenizer; not inferred")
     parser.add_argument("--remove-boilerplate", action="store_true")

@@ -5,17 +5,25 @@ import json
 import statistics
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import DecisionResponse, ProviderUsage, text_hash, to_jsonable
-from lesswise.native_slots import NativeSlots
-from lesswise.providers import NativeSlotsProvider
-from lesswise.rendering import validate_mapping
-from lesswise.word_pruning import WORDS
+from benchmarks.legacy import NativeSlotsProvider
+from benchmarks.legacy.native_slots import NativeSlots
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import DecisionResponse, ProviderUsage, text_hash, to_jsonable
+from lessiswise.providers.flash import FlashV13IsolatedProvider
+from lessiswise.rendering import validate_mapping
+from lessiswise.word_pruning import WORDS
 
 from .keep_probability import prune_binary, summary_row
 from .passage_regressions import DATASETS
 from .pplx_compact import cleanup_policy, compact_questions
 from .pplx_flash import MODEL, ROOT, JointNative, PplxFlashProvider
+from .pplx_flash_v13 import (
+    MODEL_V13,
+    REFERENCE_V13,
+    FlashV13Isolated,
+    FlashV13Native,
+    FlashV13Provider,
+)
 from .word_eval import remaining_target_words
 
 
@@ -38,7 +46,7 @@ class CurrentDirectProvider(NativeSlotsProvider):
         )
 
 
-def run(text, native, model, variant, contacts):
+def run(text, native, model, variant, contacts, *, warmup=False):
     policy = PruningPolicy.model_driven(
         shared_scoring=True,
         remove_boilerplate=True,
@@ -49,7 +57,11 @@ def run(text, native, model, variant, contacts):
     if model == "current":
         provider = CurrentDirectProvider(native)
     else:
-        provider = PplxFlashProvider(
+        if isinstance(native, FlashV13Isolated):
+            provider_class = FlashV13IsolatedProvider
+        else:
+            provider_class = FlashV13Provider if model == "pplx-v1.3" else PplxFlashProvider
+        provider = provider_class(
             native, shared_policy=cleanup_policy(policy) if variant == "compact-shared" else None
         )
     if variant in {"binary", "compact-shared"}:
@@ -60,11 +72,12 @@ def run(text, native, model, variant, contacts):
             question_factory=compact_questions if variant == "compact-shared" else None,
         )
     else:
+        deadline = 900 if warmup and isinstance(native, FlashV13Isolated) else 180
         with Pruner(
             provider,
             policy=policy,
             limits=ExecutionLimits(
-                max_provider_requests=128, timeout_seconds=60, deadline_seconds=180
+                max_provider_requests=128, timeout_seconds=60, deadline_seconds=deadline
             ),
         ) as pruner:
             result = pruner.prune(text)
@@ -77,8 +90,15 @@ def run(text, native, model, variant, contacts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=["pplx", "current"], default="pplx")
-    parser.add_argument("--pplx-grouping", choices=["joint", "independent"], default="joint")
+    parser.add_argument("--model", choices=["pplx", "pplx-v1.3", "current"], default="pplx")
+    parser.add_argument("--pplx-grouping", choices=["isolated", "joint", "independent"])
+    parser.add_argument("--pplx-device", default="cuda")
+    parser.add_argument(
+        "--pplx-fast",
+        nargs="?",
+        const="compiled",
+        choices=["eager", "compiled", "fused", "fused-fp8", "fused-fp8-linear"],
+    )
     parser.add_argument(
         "--variants",
         nargs="+",
@@ -94,13 +114,33 @@ def main():
         parser.error("Choose a new output path.")
     if args.model == "current" and "compact-shared" in args.variants:
         parser.error("The compact shared-policy experiment is specific to PPLX.")
+    if args.model == "pplx-v1.3" and args.pplx_grouping == "joint":
+        parser.error("Flash v1.3 supports isolated or independent question grouping.")
+    if args.model != "pplx-v1.3" and args.pplx_grouping == "isolated":
+        parser.error("The publisher's isolated mode requires Flash v1.3.")
+    use_isolated = args.model == "pplx-v1.3" and args.pplx_grouping != "independent"
+    if args.pplx_fast and not use_isolated:
+        parser.error("The accelerated path requires the native Flash v1.3 benchmark.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    if args.model == "pplx":
-        native = JointNative(independent=args.pplx_grouping == "independent")
+    if use_isolated:
+        weights, grouping = REFERENCE_V13, "isolated"
+        native = FlashV13Isolated(device=args.pplx_device, fast=args.pplx_fast)
+        runtime = f"Perplexity native PyTorch ({args.pplx_fast or 'reference'})"
+    elif args.model == "pplx-v1.3":
+        weights, grouping = MODEL_V13, "independent"
+        native = FlashV13Native()
+        runtime = "llama.cpp b12359 Vulkan"
+    elif args.model == "pplx":
+        weights, grouping = MODEL, args.pplx_grouping or "joint"
+        native = JointNative(independent=grouping == "independent")
+        runtime = "llama.cpp b11669 Vulkan"
     else:
+        weights = ROOT / ".tools/models/decider-4b-v3-Q4_K_M.gguf"
+        grouping = None
+        runtime = "llama.cpp b11669 Vulkan"
         native = NativeSlots(
             ROOT / ".tools/llama.cpp/b11669",
-            ROOT / ".tools/models/decider-4b-v3-Q4_K_M.gguf",
+            weights,
             context_size=32768,
             max_slots=256,
         )
@@ -112,12 +152,10 @@ def main():
         "models exclude model loading and HTTP; model precision, protocol "
         "and question interaction differ.",
         "model": args.model,
-        "weights": str(MODEL.relative_to(ROOT))
-        if args.model == "pplx"
-        else ".tools/models/decider-4b-v3-Q4_K_M.gguf",
-        "runtime": "llama.cpp b11669 Vulkan, AMD Radeon RX 9070 XT",
+        "weights": weights.relative_to(ROOT).as_posix(),
+        "runtime": runtime,
         "variants": args.variants,
-        "pplx_grouping": args.pplx_grouping if args.model == "pplx" else None,
+        "pplx_grouping": grouping,
         "removal_cutoff": 0.7,
         "rows": rows,
     }
@@ -132,18 +170,19 @@ def main():
             report["source_characters"] = len(text)
             report["warmups"] = "one full-input operation per variant, excluded"
             for variant in args.variants:
-                run(text, native, args.model, variant, False)
+                run(text, native, args.model, variant, False, warmup=True)
                 print("Warmup", variant, flush=True)
             for repeat in range(args.repeats):
                 order = args.variants if repeat % 2 == 0 else list(reversed(args.variants))
                 for variant in order:
                     result, row, calls = run(text, native, args.model, variant, False)
                     rows.append({**row, "repeat": repeat + 1, "calls": calls})
-                    grouping = f"-{args.pplx_grouping}" if args.model == "pplx" else ""
-                    private_stem = (
-                        ROOT / f"benchmark-results/pplx-comparison-{args.model}{grouping}-{variant}"
-                    )
-                    private_stem.with_suffix(".md").write_text(
+                    artifact_grouping = f"-{grouping}" if grouping else ""
+                    artifact_runtime = f"-{args.pplx_fast}" if args.pplx_fast else ""
+                    base_name = f"pplx-comparison-{args.model}"
+                    artifact_name = f"{base_name}{artifact_grouping}{artifact_runtime}-{variant}"
+                    private_stem = ROOT / "benchmark-results" / artifact_name
+                    Path(str(private_stem) + ".md").write_text(
                         result.text, encoding="utf-8", newline=""
                     )
                     Path(str(private_stem) + "-map.json").write_text(
@@ -189,6 +228,7 @@ def main():
                     args.model,
                     variant,
                     False,
+                    warmup=True,
                 )
             for path in paths:
                 data = path.read_text(encoding="utf-8")

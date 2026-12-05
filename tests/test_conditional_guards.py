@@ -6,8 +6,8 @@ from dataclasses import replace
 import pytest
 from test_boilerplate_scope import ScopedProvider
 
-from lesswise import AsyncPruner, ExecutionLimits, Pruner, PruningPolicy, SourceRange
-from lesswise import staged_pruning as staged
+from lessiswise import AsyncPruner, ExecutionLimits, Pruner, PruningPolicy, SourceRange
+from lessiswise import staged_pruning as staged
 
 
 class RecordingProvider(ScopedProvider):
@@ -42,6 +42,36 @@ def test_only_possible_removals_receive_both_preservation_checks():
     assert rows[0]["author_intent_probability"] is None
     assert rows[1]["preservation_checks"] == "checked" and rows[1]["removed"]
     assert "information" not in dict(result.decisions[0].probabilities)
+
+
+def test_guard_batch_budget_only_changes_preservation_requests_and_their_reservation():
+    class SizedProvider(RecordingProvider):
+        def estimate_request_tokens(self, request):
+            return 100 + 40 * len(request.questions)
+
+    text = "Keep the backup ID.\nGeneric notice.\nRoutine footer."
+    policy = PruningPolicy.model_driven(shared_scoring=True, remove_boilerplate=True)
+
+    def run(limit):
+        provider = SizedProvider(["Generic notice.", "Routine footer."])
+        provider.capabilities = replace(
+            provider.capabilities, preferred_passage_guard_batch_tokens=limit
+        )
+        with Pruner(provider, policy=policy) as pruner:
+            plan = pruner.plan(text)
+            result = pruner.prune(text)
+        return plan, result, provider.asked
+
+    plain_plan, plain, plain_batches = run(None)
+    capped_plan, capped, capped_batches = run(180)
+    assert plain_plan.requests == capped_plan.requests
+    assert capped_plan.reserved_requests > plain_plan.reserved_requests
+    assert len(capped_batches) > len(plain_batches)
+    assert capped_batches[0] == plain_batches[0]
+    assert capped_batches[-1] == plain_batches[-1]
+    assert [q for batch in capped_batches[1:-1] for q in batch] == list(plain_batches[1])
+    assert capped.text == plain.text == "Keep the backup ID.\n"
+    assert capped.source_map == plain.source_map
 
 
 @pytest.mark.parametrize("review,cleanup", [(True, True), (False, False)])

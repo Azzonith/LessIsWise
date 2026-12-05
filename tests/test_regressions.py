@@ -6,12 +6,13 @@ from decimal import Decimal
 
 import pytest
 
-from lesswise import ConfigurationError, Pruner, TargetProfile
-from lesswise.cli import main
-from lesswise.models import PriceSchedule, text_hash
-from lesswise.providers import FixtureProvider, JevProvider, OpenAIDecisionsProvider
-from lesswise.rendering import validate_mapping
-from lesswise.segmentation import segment
+from benchmarks.legacy.jev import JevProvider
+from lessiswise import ConfigurationError, Pruner, TargetProfile
+from lessiswise.cli import main
+from lessiswise.models import PriceSchedule, text_hash
+from lessiswise.providers import FixtureProvider, OpenAIDecisionsProvider
+from lessiswise.rendering import validate_mapping
+from lessiswise.segmentation import segment
 
 
 def test_indented_code_keeps_indentation_and_newline_when_surroundings_are_deleted():
@@ -77,8 +78,8 @@ def test_markdown_headings_do_not_protect_all_following_prose(newline, heading):
 
 
 def test_mid_sentence_deletion_joins_cannot_fuse_words():
-    from lesswise.models import SourceRange
-    from lesswise.rendering import render
+    from lessiswise.models import SourceRange
+    from lessiswise.rendering import render
 
     text = "first REMOVE last"
     output, mapping = render(text, (SourceRange(0, 5), SourceRange(13, 17)))

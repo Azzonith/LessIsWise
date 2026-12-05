@@ -7,11 +7,11 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from test_boilerplate_scope import ScopedProvider
 
-from lesswise import Pruner, PruningPolicy, SourceRange
-from lesswise.passage_spans import deletion_groups, partition_passages
-from lesswise.rendering import validate_mapping
-from lesswise.staged_pruning import passage_removal, role_units
-from lesswise.word_pruning import render_deletions
+from lessiswise import Pruner, PruningPolicy, SourceRange
+from lessiswise.passage_spans import deletion_groups, partition_passages
+from lessiswise.rendering import validate_mapping
+from lessiswise.staged_pruning import passage_removal, role_units
+from lessiswise.word_pruning import render_deletions
 
 
 def test_mixed_sentence_keeps_only_the_selected_clause_and_original_period():
@@ -21,28 +21,54 @@ def test_mixed_sentence_keeps_only_the_selected_clause_and_original_period():
     )
     parents = role_units(original, ())
     units = partition_passages(original, parents)
-    assert len(units) == 2
+    assert len(units) == 3
     removed = deletion_groups(parents, units, {unit.id for unit in units[1:]})
     output, mapping = render_deletions(original, tuple(source for source, _ in removed))
     assert output == "The system moved into another room."
     validate_mapping(original, output, mapping)
 
 
-def test_relative_qualification_stays_with_its_antecedent():
-    original = (
-        "We changed some furniture last month, which is unrelated to this incident, "
-        "but mention it in passing."
-    )
-    units = partition_passages(original, role_units(original, ()))
-    assert len(units) == 1
-    assert "which is unrelated" in original[units[0].source.start : units[0].source.end]
-
-
-def test_contrastive_qualification_stays_with_its_claim():
-    text = "A colleague suggested a cabling fault, but the trace does not support that."
+@pytest.mark.parametrize(
+    ("text", "second"),
+    [
+        (
+            "We changed the layout last month, which is unrelated to this incident.",
+            "which is unrelated to this incident",
+        ),
+        (
+            "A colleague suggested a cabling fault, but the trace does not support that.",
+            "but the trace does not support that",
+        ),
+        (
+            "If the vendor replaces the device, we can restart the tests.",
+            "we can restart the tests",
+        ),
+        ("We checked the failed job, and we had lunch afterward.", "and we had lunch afterward"),
+    ],
+)
+def test_qualifications_and_coordination_are_separate_candidates(text, second):
     units = partition_passages(text, role_units(text, ()))
-    assert len(units) == 1
-    assert units[0].source == SourceRange(0, len(text))
+    assert len(units) == 2
+    assert text[units[1].source.start : units[1].source.end] == second
+
+
+@pytest.mark.parametrize(
+    "literal",
+    ['"retry, then stop. Next step"', "«сбой, повтор. Дальше»", "`x, y. z`", "*first, then. next*"],
+)
+def test_delimiters_keep_their_contents_without_blocking_adjacent_cleanup(literal):
+    kept = f"Журнал этой операции содержит запись {literal}"
+    text = f"{kept}, а за окном идёт снег."
+    result = clean_passages(text, ["а за окном идёт снег"])
+    assert result.text == kept + "."
+    validate_mapping(text, result.text, result.source_map)
+
+
+def test_deleting_the_first_clause_preserves_the_markdown_prefix():
+    text = "- As a short friendly aside, the internal service restarted unexpectedly."
+    result = clean_passages(text, ["As a short friendly aside"])
+    assert result.text == "- the internal service restarted unexpectedly."
+    validate_mapping(text, result.text, result.source_map)
 
 
 @pytest.mark.parametrize("protected", [False, True])

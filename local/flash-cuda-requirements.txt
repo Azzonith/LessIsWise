@@ -1,0 +1,14 @@
+# Linux and Windows x86-64, CPython 3.14, NVIDIA CUDA 13.0.
+--find-links https://download.pytorch.org/whl/cu130/torch/
+--find-links https://download.pytorch.org/whl/cu130/torchvision/
+
+torch==2.14.0+cu130
+torchvision==0.29.0+cu130
+# Both distributions provide the `triton` module used by Flash.
+triton==3.8.0; sys_platform == "linux"
+triton-windows==3.8.0.post28; sys_platform == "win32"
+flash-linear-attention==0.6.0
+transformers==5.17.0
+safetensors==0.8.0
+pillow==12.3.0
+huggingface-hub==1.31.0

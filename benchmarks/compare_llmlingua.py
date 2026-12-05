@@ -102,10 +102,10 @@ def summarize(rows: list[dict]) -> list[dict]:
     return summaries
 
 
-def lesswise_stage(args, cases, counter) -> dict:
-    from lesswise import ExecutionLimits, Pruner, PruningPolicy
-    from lesswise.providers import NativeSlotsProvider
-    from lesswise.rendering import validate_mapping
+def liw_stage(args, cases, counter) -> dict:
+    from benchmarks.legacy import NativeSlotsProvider
+    from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+    from lessiswise.rendering import validate_mapping
 
     profile = json.loads(args.profile.read_text(encoding="utf-8"))
     policy = PruningPolicy.model_driven(
@@ -126,7 +126,7 @@ def lesswise_stage(args, cases, counter) -> dict:
             result = pruner.prune(case["text"])
             elapsed = time.perf_counter() - start
             validate_mapping(case["text"], result.text, result.source_map)
-            row = measure(case, result.text, "lesswise-fast", elapsed, counter)
+            row = measure(case, result.text, "liw-fast", elapsed, counter)
             row.update(
                 status=str(result.status),
                 reason=result.reason,
@@ -147,13 +147,13 @@ def lesswise_stage(args, cases, counter) -> dict:
             )
             rows.append(row)
             print(
-                f"LessWise {case['id']}: {row['output_tokens']}/{row['input_tokens']} tokens; "
+                f"LessIsWise {case['id']}: {row['output_tokens']}/{row['input_tokens']} tokens; "
                 f"{len(row['missing_required_fragments']) + len(row['missing_exact_material'])} "
                 f"missing checks; {elapsed:.3f}s",
                 flush=True,
             )
     return {
-        "lesswise": {
+        "liw": {
             "profile": profile,
             "policy": {
                 "mode": "model-v1, passages only, shared scoring",
@@ -176,12 +176,14 @@ def llmlingua_stage(args, cases, counter) -> dict:
     import torch
     from llmlingua import PromptCompressor
 
-    report = json.loads(args.lesswise_results.read_text(encoding="utf-8"))
+    report = json.loads(args.liw_results.read_text(encoding="utf-8"))
     if report["dataset_sha256"] != digest(args.dataset.read_bytes()):
-        raise ValueError("LessWise results must use the identical dataset")
-    targets = {row["id"]: row for row in report["rows"] if row["method"] == "lesswise-fast"}
+        raise ValueError("LessIsWise results must use the identical dataset")
+    targets = {
+        row["id"]: row for row in report["rows"] if row["method"] in {"liw-fast", "lesswise-fast"}
+    }
     if set(targets) != {case["id"] for case in cases}:
-        raise ValueError("Missing or unexpected LessWise cases")
+        raise ValueError("Missing or unexpected LessIsWise cases")
     torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
     start = time.perf_counter()
@@ -239,7 +241,7 @@ def llmlingua_stage(args, cases, counter) -> dict:
         "threads": args.threads,
         "load_seconds": load_seconds,
         "options": options,
-        "matched_budget": "Per-case LessWise cl100k_base output tokens; approximate target, "
+        "matched_budget": "Per-case LessIsWise cl100k_base output tokens; approximate target, "
         "not an exact output length guarantee. No rate search or quality-based tuning.",
     }
     return report
@@ -247,22 +249,22 @@ def llmlingua_stage(args, cases, counter) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("lesswise", "llmlingua"))
+    parser.add_argument("stage", choices=("liw", "llmlingua"))
     parser.add_argument(
         "--dataset", type=Path, default=ROOT / "benchmarks/datasets/competitor-smoke-v1.jsonl"
     )
     parser.add_argument(
-        "--profile", type=Path, default=ROOT / "local/decider-4b-shared-profile.json"
+        "--profile", type=Path, default=ROOT / "benchmarks/legacy/decider-4b-shared-profile.json"
     )
-    parser.add_argument("--lesswise-results", type=Path)
+    parser.add_argument("--liw-results", type=Path)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--remove-contact-details", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output file; results are never overwritten")
-    if args.stage == "llmlingua" and args.lesswise_results is None:
-        parser.error("The LLMLingua stage requires --lesswise-results")
+    if args.stage == "llmlingua" and args.liw_results is None:
+        parser.error("The LLMLingua stage requires --liw-results")
     if args.threads < 1:
         parser.error("Threads must be positive")
     import tiktoken
@@ -270,8 +272,8 @@ def main() -> None:
     cases = load_cases(args.dataset)
     counter = tiktoken.get_encoding(ENCODING)
     report = (
-        lesswise_stage(args, cases, counter)
-        if args.stage == "lesswise"
+        liw_stage(args, cases, counter)
+        if args.stage == "liw"
         else llmlingua_stage(args, cases, counter)
     )
     report.update(

@@ -1,8 +1,8 @@
 """Experimental shared-policy prompt, frozen separately from the matched-model tests."""
 
-from lesswise.models import Question
-from lesswise.policy import PruningPolicy
-from lesswise.staged_pruning import role_questions
+from lessiswise.models import Question
+from lessiswise.policy import PruningPolicy
+from lessiswise.staged_pruning import role_questions
 
 VERSION = "pplx-shared-policy-keep-v1"
 

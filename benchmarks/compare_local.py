@@ -8,10 +8,10 @@ import argparse
 import json
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import text_hash
-from lesswise.providers import LlamaCppProvider
-from lesswise.rendering import validate_mapping
+from benchmarks.legacy import LlamaCppProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import text_hash
+from lessiswise.rendering import validate_mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -120,8 +120,7 @@ def main() -> None:
     if args.output.exists():
         parser.error("Choose a new output file; existing results are not overwritten.")
     profiles = args.profile or [
-        ROOT / "local/llama-profile.json",
-        ROOT / "local/decider-4b-profile.json",
+        ROOT / "benchmarks/legacy/decider-4b-profile.json",
     ]
     result = compare(profiles, args.dataset, args.input)
     args.output.parent.mkdir(parents=True, exist_ok=True)

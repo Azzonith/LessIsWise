@@ -6,10 +6,10 @@ import statistics
 import time
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import text_hash
-from lesswise.providers import NativeSlotsProvider
-from lesswise.rendering import validate_mapping
+from benchmarks.legacy import NativeSlotsProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import text_hash
+from lessiswise.rendering import validate_mapping
 
 
 class ProfiledProvider(NativeSlotsProvider):
@@ -82,7 +82,7 @@ def main():
         "label": args.label,
         "source_sha256": text_hash(text),
         "source_characters": len(text),
-        "profile": "local/decider-4b-shared-profile.json",
+        "profile": "benchmarks/legacy/decider-4b-shared-profile.json",
         "contact_cleanup": args.contact_cleanup,
         "warmups_per_mode": args.warmups,
         "scope": "Sequential warm local runs on one known message; not a quality benchmark. "

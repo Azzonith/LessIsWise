@@ -1,0 +1,23 @@
+image: python:3.14
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG
+
+checks:
+  stage: test
+  before_script:
+    - python -m pip install uv
+    - uv sync --locked --all-extras
+  script:
+    - uv run --no-sync python -m pytest -q
+    - uv run --no-sync ruff check src tests benchmarks scripts
+    - uv run --no-sync ruff format --check src tests benchmarks scripts
+    - uv run --no-sync mypy src/lessiswise
+    - uv run --no-sync python -m build
+  artifacts:
+    paths:
+      - dist/

@@ -1,33 +1,35 @@
 # Large inputs and request limits
 
-Audited 2026-10-25 against the active `decider-4b-shared-profile.json` and native worker. These are application limits, not a claim about the checkpoint's maximum trained context.
+The editor and web execution limits apply to the Flash v1.3 UI. The separate Decider 4B worker has its own HTTP and native decode limits. See the [active setup](CURRENT_STATE.md#web-ui) and [native worker](SHARED_SCORING.md#runtime-and-api).
 
 ## Limits at each layer
 
 | Layer | Current limit | Behavior when exceeded |
 | --- | --- | --- |
-| Browser/API input | 100,000 Unicode characters; JSON body at most 1,000,000 bytes | API rejects the operation; the browser input remains intact. The character allowance does not guarantee model fit. |
-| Native request body | 4,000,000 bytes of JSON | Worker rejects the request. |
-| Native token budget | 32,768 actual tokens for the shared prefix **plus every question suffix in that request** | Checked with the model tokenizer before memory reset or inference; rejects overflow without truncation. |
-| Provider planning | 32,767 estimated tokens per request with this profile (one token inherited as reserve) | Question batches split when their estimated budget is full. A single question that cannot fit causes `context_limit`. Estimates use UTF-8 bytes/2 plus framing, not the exact tokenizer. |
-| Question budget | Provider: 256 scalar probability readouts; worker: 256 distinct question slots | Provider splits requests. Several readouts from one categorical distribution share one native slot and stay together. Consequently the provider often reaches its readout limit before the worker's slot limit. |
-| Native concurrency | One scoring request at a time; up to eight isolated questions per native question decode | Groups run successively. A simultaneous unrelated request gets a busy response. |
+| Browser/API input | 100,000 Unicode characters; JSON body at most 1,000,000 bytes | The editor keeps the full paste, shows the character count against the limit and disables cleaning above it. The API also rejects oversized input. Model fit depends on the text and the questions. |
+| Flash scoring request | 32,768 tokens in the planner, including shared state and question suffixes | The provider estimates with the checkpoint tokenizer and splits requests to fit. The web profile prefers batches of 8,192 tokens for guarded preservation checks and word scoring. |
+| Decider worker HTTP body | 4,000,000 bytes of JSON | Worker rejects oversized requests. |
+| Decider worker token budget | 32,768 actual tokens for the shared prefix and all question suffixes | The worker checks actual tokens before inference. This provider uses a conservative planning estimate with a one-token reserve. |
+| Question budget | 256 scalar probability readouts per request | The planner keeps all readouts from one categorical distribution in the same slot. |
+| Concurrency | One operation at a time in the web UI, one request at a time on the Decider worker | The Decider worker processes up to eight isolated questions per decode under its default profile. Flash packs isolated question groups using its own runtime. |
 | Passage plan | At most 512 sentence/clause candidates under the current default policy | Whole operation skips with `word_candidate_limit` (the internal setting is shared with word plans). |
 | Fine word plan | At most 512 word/pair deletion candidates on retained text | Staged mode keeps checked passage output and reports the word-stage skip. It never scores only the first 512 proposals. |
 | Web execution | 128 provider attempts, 60 seconds per attempt, 180 seconds per operation; up to two attempts per batch | Runtime budgets stop further requests. Provider/error rollback policy applies. Ordinary library defaults are 16 attempts, 20 seconds per attempt, 60 seconds overall. |
 
-There is no fixed word or character equivalent of the token budget. Tokenization, sentence lengths, selected excerpts, enabled policies, and question count affect fit. Word mode generally proposes both single-word and adjacent-pair deletions, so 512 candidates is substantially less than 512 words. Final reviews include both original and edited messages and must fit too.
+The 32,768-token context includes the full input, question text and model formatting. The planner also reserves a final review containing both the original and a copy as the edited-text estimate, so the source allowance can be much smaller. Tokenization, sentence lengths and selected excerpts affect fit. The 8,192-token batch preference applies to groups of questions. Word mode generally proposes both single-word and adjacent-pair deletions, so 512 candidates is substantially less than 512 words.
 
 ## What batching does
 
-The current implementation splits **questions**, not documents. Every passage request contains the complete original message, even if it asks about only a subset of passages. This preserves full-document context but repeats source evaluation across requests. Within each request the source is evaluated once; isolated question branches reuse it. KV memory is cleared at the start of the next request.
+The planner splits **questions** into requests. Each passage request includes the complete original message, and questions share the state within the request. With a different question set, the next Flash request recomputes the shared state. The Decider worker clears its KV memory for the next request.
 
-If a document or required review cannot fit even with a single question, offline planning returns the original unchanged with `status=skipped`, `reason=context_limit`, and no model calls. If the heuristic estimate fits but exact native tokenization overflows, the worker rejects it; normal library error policy returns the original (`fallback`), while the web's strict policy reports an error and leaves the editor input intact. There is no silent truncation, sliding window, document chunking, summarization, or partial-prefix cleanup.
+**Clean text** plans the work before calling the model. If the full document and a required question cannot fit together, the initial plan returns `status=skipped` with `reason=context_limit`, the original text, and zero model calls. The UI explains the model context, candidate, or request limit that stopped processing and suggests a shorter section. Execution time and request-budget errors leave the editor input available and have separate messages.
 
-Word compression follows passage cleanup. If retained text or its remaining budget cannot fit, the word stage is skipped and the passage result receives its final material check. Provider failures still follow the rollback policy; a failed final check restores the original.
+Word compression follows passage cleanup. If retained text or its remaining budget cannot fit, the word stage is skipped and the passage result receives its final material check. Block-first can keep blocks whole when their finer checks exceed a limit. The UI identifies which part of the work was skipped and shows the available result. A failed final check restores the original.
+
+`GET /api/status` exposes the editor, JSON request and model context limits in `limits`. Successful `POST /api/clean` responses include `limit_notices`, with entries containing the `stage` (`passages`, `word_edits`, or `block_refinement`), the existing `reason` code and the applicable `maximum`. The original status and stage audit fields remain available to API callers.
 
 ## Practical consequence and remaining gap
 
-Large texts can be accepted by the editor yet exceed planning limits. Users currently need to submit smaller excerpts themselves. Automatic processing of arbitrarily long documents is **not implemented**. Adding it needs a defined overlap/context strategy, document-level review protection, global source-map composition, and whole-operation budgeting; blindly chopping characters would change semantic behavior.
+When a document exceeds these limits, use shorter sections that can be read on their own and keep related references and instructions together. [The long-document improvement](IMPROVEMENT_PLAN.md#p5--automatically-process-long-documents-in-passages) covers windowing and testing cross-section dependencies.
 
 Boundary contracts are covered in `tests/test_large_inputs.py`: full-document question batching, context overflow, the passage-count limit, exact-token rejection before native work, and the web character cap. Existing staged tests cover retained-text limits and sync/async budget fallbacks. These mechanical checks do not establish model quality on long inputs.

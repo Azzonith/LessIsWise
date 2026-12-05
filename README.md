@@ -1,33 +1,103 @@
-# LessWise
+# LessIsWise
 
-An experimental Python 3.14 library, local web UI, and CLI for pruning text with inexpensive decision models. Retained text is copied from the original, with a source map for every edit.
+LessIsWise is an experimental Python library for pruning text before passing it to a downstream model or pipeline step. It removes passages and optional words while preserving the original wording of everything it keeps. Each result includes a status, usage data, and a source map of retained text.
 
-The first implementation includes sync/async APIs, Jev, OpenAI Decisions, and local llama.cpp adapters, offline planning, protected ranges, execution budgets, and usage/cost reports. All adapters have mocked HTTP tests. Local Decider 0.8B and Decider 4B are Qwen3.5-based decision checkpoints that return option probabilities. A small [model comparison](benchmarks/MODEL_COMPARISON.md) is available; hosted endpoint access and representative semantic quality evaluation are pending.
+## Integrate it into a Python pipeline
 
-## Try the local web UI
+From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"`. Set `OPENAI_API_KEY` to use OpenAI Decisions.
 
-On this configured Windows checkout, double-click **[Open LessWise.cmd](Open%20LessWise.cmd)**. It starts the installed local workers and UI at **http://127.0.0.1:8088**. The default is **Decider 4B · shared scoring** with **Passages · fast**. The same pinned checkpoint shares a document prefix across isolated question sequences. Legacy 4B and 0.8B remain available for comparison.
+~~~python
+from lessiswise import Pruner
+from lessiswise.providers import OpenAIDecisionsProvider
 
-**Remove routine boilerplate** is enabled; **Remove redundant contact details** is a separate opt-in checkbox. Both map the same substantive/ancillary/contact classifications to actions on sentences and separable clauses. Span-local information and request checks preserve useful context and real secondary topics without protecting neighbouring padding. There is no separate PII inference phase or contact regex detector. Document-review protection and a final supplied-material check remain. Inspect model decisions to see span scores, native decode batches, and actual usage.
+with Pruner(OpenAIDecisionsProvider.from_env(model="gpt-6-luna")) as pruner:
+    result = pruner.prune("Hello! The VPN connection drops after five minutes.")
+    downstream_input = result.text
+~~~
 
-Passage and passage/word results open a **Changes** view with all final removals highlighted and crossed out in the original text. Uncheck **Show removals** to read or copy the cleaned text.
+Reuse the pruner across inputs. Inspect `result.status` and `result.reason` to distinguish a completed pass from a skipped or failed one. The library also provides an async API and offline fixtures. [Python API](#python-api).
 
-**Passages → words · experimental** adds word/pair decisions with exact local before/after excerpts. The model distinguishes dispensable wording from substantive content and review material. The web UI exposes separate passage (70%) and word (90%) removal thresholds; lower settings allow more edits. Word candidates need strong deletion evidence, followed by combined preservation and information-loss checks. These are experimental operating cutoffs, not calibrated safety probabilities. Word mode costs additional evaluations and can still make semantic mistakes. There is no semantic stop-word or pleasantry list in the active path. See [word decisions and threshold controls](docs/WORD_PRUNING.md).
+## Integrate over HTTP
 
-See **[current intent and implementation](docs/CURRENT_STATE.md)** and **[shared scoring, measurements, and limits](docs/SHARED_SCORING.md)** for the active design. [Legacy staged pruning](docs/STAGED_PRUNING.md), [contact-policy history](docs/CONTACT_DETAILS.md), and raw failed reports remain available as history. The Python/CLI policy defaults remain explicit; use `shared_scoring=True` with `NativeSlotsProvider` or CLI `--shared-scoring` and the shared profile. Contact cleanup assumes requester email/phone are already in ticket metadata; it preserves identifiers and recipients needed for the issue and does not promise exhaustive PII removal.
+The FastAPI service wraps the same pruning library for callers in other languages or on other machines. Each process runs one configured backend.
 
-Cleanup aims to preserve all substantive topics, including genuine secondary requests, while removing incidental conversational asides. Mixed sentences can now lose individual clauses, with original punctuation and source mapping retained. Longer originals defer the word candidate limit until after passage cleanup; if fine scoring still cannot fit, checked passage output is returned with an explicit skip notice. See [span decisions, fixes, and remaining quality limits](docs/SPAN_ACTIONS.md) and [conditional budgets](docs/INCIDENTAL_CONTENT.md).
+~~~sh
+uv sync --locked --extra api
+uv run liw serve --backend openai
+~~~
 
-Pasted text stays in the browser and the loopback Python/llama.cpp processes. The UI server does not save or log it; the existing llama.cpp runtime has its own local diagnostic logs. See [local UI controls](local/README.md#web-ui) for startup and shutdown commands. A new checkout needs the Python environment and [local model installation](local/README.md) first.
+Set `OPENAI_API_KEY` in the server's environment before starting the OpenAI backend. OpenAI receives the full input when the service performs inference. To serve Flash v1.3 from a GPU worker, install the checkpoint and runtime in that worker's environment. [Flash service setup](local/README.md#flash-http-service).
 
-## Install and try it offline
+~~~sh
+curl http://127.0.0.1:8000/v1/prune \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Hello! The VPN connection drops after five minutes."}'
+~~~
 
-With a recent [uv](https://docs.astral.sh/uv/) installation:
+- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
+- The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
+- Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. Protected or unscored units can have an empty probability map.
+- `GET /healthz` reports the loaded backend. OpenAI readiness checks configuration at startup. Upstream access is exercised on a prune request. The schema and interactive reference are served at `/openapi.json` and `/docs`.
+- `--max-in-flight` bounds active and queued requests. The defaults are eight concurrent OpenAI requests or four Flash requests total, with one active Flash cleanup at a time. When the service is full, it returns HTTP 503 with `Retry-After`.
+
+The server binds to `127.0.0.1:8000` by default. For cross-machine calls, direct clients to a TLS-enabled ingress. You can set `LESSISWISE_API_TOKEN` to require `Authorization: Bearer <token>` on pruning requests. That token is separate from the server's OpenAI key.
+
+## Monitor with Prometheus
+
+Start the API with `--metrics` to expose `GET /metrics`. For example, with `OPENAI_API_KEY` set and the `api` extra installed, run `uv run liw serve --backend openai --metrics`. On the same machine, add this job to your Prometheus configuration.
+
+~~~yaml
+scrape_configs:
+  - job_name: lessiswise
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["127.0.0.1:8000"]
+~~~
+
+For remote scraping, use a private TLS route and set `LESSISWISE_METRICS_TOKEN`. When that setting is empty, the service uses `LESSISWISE_API_TOKEN` for scrapes. A non-loopback bind with `--metrics` requires one of these tokens. Supply the matching bearer token in the scrape job with `authorization.credentials_file`. [Prometheus scrape configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#scrape_config).
+
+| Metric | What it measures |
+| --- | --- |
+| `lessiswise_prune_requests_total` | Validated API requests by backend, mode, and outcome. Alert on `fallback` separately from HTTP errors. |
+| `lessiswise_prune_http_requests_total`, `lessiswise_prune_duration_seconds` | HTTP status and time from request handling to response readiness, including work queued for Flash. |
+| `lessiswise_active_requests`, `lessiswise_queued_requests` | Work currently running or waiting for the worker. |
+| `lessiswise_queue_wait_seconds`, `lessiswise_processing_duration_seconds` | Flash queue wait and worker processing time for each backend. |
+| `lessiswise_provider_attempts_total`, `lessiswise_provider_tokens_total` | Attempts and reported input/output tokens from pruning results, including fallback results that carry usage. |
+
+Metrics are process-local. Labels contain only backend, mode, outcome, status, or token direction. The scrape endpoint exports aggregate counts and durations.
+
+## Run the browser demo
+
+The demo shows what was removed and the scores behind each decision. FastAPI serves the browser and the experiment endpoints on localhost. To run it from this checkout with uv, sync the environment first. [Linux setup](local/README.md#linux) · [uv documentation](https://docs.astral.sh/uv/).
+
+~~~sh
+uv sync --locked --extra api
+~~~
+
+### OpenAI Decisions
+
+Set `OPENAI_API_KEY` in the environment of the shell that launches LessIsWise, then start the server.
+
+~~~sh
+uv run liw web
+~~~
+
+Open [http://127.0.0.1:8088](http://127.0.0.1:8088). The server uses `gpt-6-luna` via the [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions). OpenAI receives the full input each time you submit text for cleaning, and API charges can apply. The key stays in the server process. The status indicator checks local configuration, and the first clean request checks access to the model.
+
+### Local Perplexity Flash v1.3
+
+Install the checkpoint and choose the GPU setup for your platform. The browser demo opens on port 8088 with **Perplexity Flash v1.3 · BF16 isolated** selected. It also serves `POST /v1/prune` through the same GPU worker. The model picker offers **OpenAI Decisions** when you want to use your API key. [NVIDIA CUDA on Linux and Windows](local/README.md#flash-with-nvidia-cuda) · [AMD ROCm on Linux](local/README.md#flash-on-linux-with-amd-rocm) · [AMD ROCm on Windows](local/README.md#web-ui).
+
+### Review the result
+
+Start with **Passages**. **Remove routine boilerplate** is on by default, and **Remove contact details** is opt-in. The **Changes** view crosses out the removed text. Clear **Show removals** to read or copy the result. **Passages → words** adds experimental word and pair deletion, with separate thresholds for passage and word scores. Review the output before reusing it. [Scoring and thresholds](docs/WORD_PRUNING.md).
+
+## CLI and offline example
+
+The `liw` command is useful for file and stdin workflows and offline fixture replay. The Python package is `lessiswise`.
 
 ~~~powershell
-uv sync --python 3.14 --all-extras
-uv run lesswise plan examples/message.txt --provider jev
-uv run lesswise prune examples/message.txt --provider fixture --fixture examples/message_fixture.json
+uv run liw prune examples/message.txt --provider fixture --fixture examples/message_fixture.json
 ~~~
 
 The fixture example produces:
@@ -41,75 +111,45 @@ Fixture scores are manually authored decisions bound to the exact input hash. Th
 The local environment is also usable directly on Windows:
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m lesswise prune examples/message.txt --provider fixture --fixture examples/message_fixture.json
+.\.venv\Scripts\python.exe -m lessiswise prune examples/message.txt --provider fixture --fixture examples/message_fixture.json
 ~~~
 
 Save cleaned text and an audit report with:
 
 ~~~powershell
-uv run lesswise prune examples/message.txt --provider fixture --fixture examples/message_fixture.json --output cleaned.txt --report report.json
+uv run liw prune examples/message.txt --provider fixture --fixture examples/message_fixture.json --output cleaned.txt --report report.json
 ~~~
 
 Reports omit source text and removed snippets. Existing destinations require `--overwrite`. The CLI refuses to overwrite its source input.
 
-## Native shared model on Windows
+## Local Flash from Python
 
-The configured launcher starts the shared worker automatically. Its Python API is:
-
-~~~python
-from lesswise import Pruner, PruningPolicy
-from lesswise.providers import NativeSlotsProvider
-
-with Pruner(
-    NativeSlotsProvider.from_profile("local/decider-4b-shared-profile.json"),
-    policy=PruningPolicy.model_driven(
-        shared_scoring=True,
-        remove_boilerplate=True,
-        remove_contact_details=True,
-    ),
-) as cleaner:
-    result = cleaner.prune(text)
-~~~
-
-Use `PruningPolicy.word_pruning(shared_scoring=True, ...)` for optional word compression. See [native startup, CLI, and runtime limits](docs/SHARED_SCORING.md).
-
-The optional **Passages · faster** UI mode uses keep scoring with a conditional preservation check. Python/CLI callers can choose `passage_strategy="keep-veto"` / `--passage-strategy keep-veto`. See [measurements and limits](docs/FASTER_PASSAGES.md); existing defaults remain unchanged.
-
-The shared model also offers **Group paragraphs and lists first** in **Passages · fast** and **Passages → words**. It keeps useful whole blocks and refines mixed/uncertain blocks; small blocks use direct span questions. Python/CLI callers choose `passage_strategy="block-first"` / `--passage-strategy block-first`. On the supplied email it produces the guarded output in 3.82 seconds versus 4.04, with 73 questions versus 82. Gains are modest and it leaves more filler on the synthetic checks, so it remains optional. See [block-first behavior, measurements and limits](docs/BLOCK_FIRST.md).
-
-## Legacy local HTTP adapter on Windows
-
-llama.cpp with Vulkan and the original Q4_K_M of Qwen3.5-based Decider 0.8B are installed in the ignored `.tools/` directory. `LlamaCppProvider` owns the Decider prompt and computes yes/no probabilities from exact option-token log-probabilities at `/completion`. No GGUF metadata modification or TypeSafe credentials are required. See [local setup and usage](local/README.md) for details. A standalone installation needs the optional `local` extra (`pip install 'lesswise[local]'`).
-
-~~~powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-server.ps1
-.\.venv\Scripts\python.exe scripts/smoke_local.py
-.\.venv\Scripts\python.exe -m lesswise prune examples/message.txt --provider local --strict
-~~~
+Install the native checkpoint and GPU runtime, then load Flash once in the inference process. The HTTP service provides its own bounded worker if another process owns the pipeline. [Flash setup](local/README.md#flash-http-service).
 
 ~~~python
-from lesswise import Pruner
-from lesswise.providers import LlamaCppProvider
+from pathlib import Path
 
-with Pruner(LlamaCppProvider()) as pruner:
-    result = pruner.prune("Hello! My application is broken.")
+from lessiswise import Pruner, PruningPolicy
+from lessiswise.providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
+
+runtime = FlashV13Isolated.from_checkpoint(
+    Path(".tools/model-reference/pplx-flash-v1.3"), device="cuda:1"
+)
+try:
+    with Pruner(
+        FlashV13IsolatedProvider.for_cleanup(runtime),
+        policy=PruningPolicy.cleanup(remove_boilerplate=True, shared_scoring=True),
+    ) as pruner:
+        result = pruner.prune("Hello! My application crashes.")
+finally:
+    runtime.close()
 ~~~
-
-Use `LlamaCppProvider.from_profile("local/llama-profile.json")` or CLI `--local-profile local/llama-profile.json` to load explicit model and server settings. Construction and planning are offline. Inference checks the server's model alias and context limit, batches separate prompts, and retains the original on missing candidate scores or truncated input. Async execution uses `AsyncPruner`.
-
-An earlier opt-in **rule-assisted social-cleanup experiment** remains available for the installed Decider 0.8B model. It is not used by the web UI:
-
-~~~powershell
-.\.venv\Scripts\python.exe -m lesswise prune input.txt --provider local --policy-profile decider-social-v1 --strict --output cleaned.txt --report report.json
-~~~
-
-The Python equivalent is `Pruner(LlamaCppProvider(), policy=PruningPolicy.social_cleanup())`. This narrow profile uses short candidate-only questions and fixed, empirically selected thresholds. It retains explicit requests and material outside the social scope. On a fresh 48-case synthetic confirmation set it removed 14 of 16 pleasantries and kept all 32 required-content examples unchanged. The first validation exposed one bad deletion, which prompted the request guard. These small synthetic results do not establish general quality; see the [evaluation record](benchmarks/SOCIAL_EVALUATION.md). The general policy remains the default.
 
 ## Python API
 
 ~~~python
-from lesswise import Pruner
-from lesswise.providers import FixtureProvider
+from lessiswise import Pruner
+from lessiswise.providers import FixtureProvider
 
 with open("examples/message.txt", encoding="utf-8", newline="") as source:
     text = source.read()
@@ -134,30 +174,12 @@ Providing a goal alone does not change the mode. Both policies retain uncertain 
 
 Pass `protected_ranges=(SourceRange(start, end), ...)` to preserve content unconditionally. Offsets use half-open Python string indices, measured in Unicode code points.
 
-## Remote providers, when access is available
+## OpenAI Decisions from the CLI
 
-Credentials use `TYPESAFE_API_KEY` or `OPENAI_API_KEY`. There are no import-time requests or automatic provider switches.
-
-~~~python
-from lesswise import Pruner, PruningPolicy
-from lesswise.providers import JevProvider
-
-with Pruner(
-    JevProvider.from_env(model="jev-1.13.0"),
-    policy=PruningPolicy.preserve_facts(),
-) as pruner:
-    result = pruner.prune("Hello! My application crashes.")
-~~~
-
-`OpenAIDecisionsProvider.from_env(model="gpt-6-luna")` selects the Decisions endpoint. Both adapters accept an explicit `api_key`, full endpoint `url`, and optional injected HTTPX clients. Contracts follow the [TypeSafe API reference](https://docs.typesafe.ai/api/system-one) and [OpenAI Decisions documentation](https://developers.openai.com/api/docs/guides/decisions).
-
-CLI equivalents:
-
-Use `--endpoint URL` to configure a compatible custom endpoint for the selected adapter.
+Set `OPENAI_API_KEY` before pruning. The library adapter accepts an explicit `api_key`, a full endpoint `url`, and optional injected HTTPX clients. The CLI uses `--endpoint URL` for compatible endpoints. [OpenAI Decisions documentation](https://developers.openai.com/api/docs/guides/decisions).
 
 ~~~text
-lesswise prune input.txt --provider jev --model jev-1.13.0
-lesswise prune input.txt --provider openai --mode task-focused --goal "Diagnose the application failure"
+liw prune input.txt --provider openai --mode task-focused --goal "Diagnose the application failure"
 ~~~
 
 Provider or response failures return the original text with `status="fallback"`. Use `on_provider_error="raise"` in the policy or CLI `--strict` to raise instead. Cancellation propagates.
@@ -166,7 +188,7 @@ Batches currently run sequentially. Async execution enforces an overall deadline
 
 ## Counts and costs
 
-Without a target tokenizer, LessWise reports character reduction and provider usage. It does not infer target tokens from characters.
+Without a target tokenizer, LessIsWise reports character reduction and provider usage. It does not infer target tokens from characters.
 
 The `tokens` extra provides `TiktokenCounter`. For example, `TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.00"))` measures that explicit encoding and estimates savings at a caller-chosen price. Select an encoding matching your target model; this example does not assert a model-to-encoding mapping.
 
@@ -177,26 +199,32 @@ Provider prices are opt-in `PriceSchedule` configuration. No price is silently a
 ## Tests and benchmark scaffold
 
 ~~~powershell
-uv run pytest -q
-uv run ruff check src tests benchmarks
-uv run ruff format --check src tests benchmarks
-uv run mypy src/lesswise
+uv run python -m pytest -q
+uv run ruff check src tests benchmarks scripts
+uv run ruff format --check src tests benchmarks scripts
+uv run mypy src/lessiswise
 uv run python -m build
 uv run python -m benchmarks.run --output benchmark-smoke.json
 ~~~
 
 Automated tests block live HTTP. They cover provenance properties, Unicode/CRLF, protected content, provider contracts, malformed answers, budgets/retries, cancellation, async parity, and CLI file handling.
 
-The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. Live selection runs are explicit via `--provider jev`, `--provider openai`, or `--provider local`. For example, `python -m benchmarks.run --provider local --output benchmark-results/local.json` evaluates the running local model. The [initial LLMLingua-2 comparison](benchmarks/COMPETITOR_COMPARISON.md) measures wording retention. The newer [passage quality and downstream QA benchmark](benchmarks/PASSAGE_QUALITY.md) compares unpruned input, LessWise v2/v3, and LLMLingua-2 with a separate fixed local generative reader, 60 questions, paired answer changes, and raw outputs. V3 refines the useful-information question and improves filler removal in the known regression corpus. These synthetic tests do not establish representative production accuracy or monetary savings.
+For the running Flash web UI, the [Flash regression suite](docs/FLASH_REGRESSION.md) reports quality and compute per case, pairs each method with guarded passage scoring, and exports inputs for the downstream reader.
 
-CI is configured for standard CPython 3.14 on Windows, Linux, and macOS. Local verification uses Windows CPython 3.14.9; hosted CI results have not been observed.
+The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. Use the [Flash regression suite](docs/FLASH_REGRESSION.md) for the local backend and `--provider openai` for live OpenAI selection runs. The [initial LLMLingua-2 comparison](benchmarks/COMPETITOR_COMPARISON.md) measures wording retention. The newer [passage quality and downstream QA benchmark](benchmarks/PASSAGE_QUALITY.md) compares unpruned input, LessIsWise v2/v3, and LLMLingua-2 with a separate fixed local generative reader, 60 questions, paired answer changes, and raw outputs. V3 refines the useful-information question and improves filler removal in the known regression corpus. These synthetic tests do not establish representative production accuracy or monetary savings.
+
+GitLab CI runs the offline checks on Python 3.14 and attaches the wheel and source distribution to the job. The GitHub workflow also checks Windows, Linux and macOS.
 
 ## Current boundaries
 
-The general policy operates on English sentences and blocks; experimental `word-v1` also deletes word/span occurrences inside them. Neither rewrites words or summarizes. The default CLI/general policy conservatively retains code, quotes, lists, tables, headings, inline code, ambiguous structure, detected constraints, and unresolved paragraph references. The separate `model-v1` and `word-v1` experiments use model judgments with only explicit caller-protected ranges retained unconditionally. None of these profiles has established semantic quality on representative real data, and live word-mode tests have demonstrated meaning loss.
+The general policy operates on English sentences and blocks. Experimental `word-v1` also proposes deletions inside them. The default CLI policy protects structured blocks and explicit caller ranges, and asks the model to judge constraints, qualifications and references in prose. The `model-v1` and `word-v1` profiles use model judgments for these content decisions too.
 
 The entire indexed document goes to the selected remote provider, including passages protected from deletion. Inputs exceeding the conservative context budget return unchanged; local-window pruning is deferred.
 
-Retaining source wording does not guarantee that deleting other passages preserves meaning. Endpoint evaluation and threshold calibration are the next stage. See [DESIGN.md](DESIGN.md) for release criteria.
+Retaining source wording does not guarantee that deleting other passages preserves meaning. See the [design notes](DESIGN.md) and [model comparisons](benchmarks/MODEL_COMPARISON.md).
+
+## License
+
+LessIsWise is available under the [MIT License](LICENSE). Downloaded model weights, runtimes and dependencies carry their own upstream licenses.
 
 

@@ -6,10 +6,10 @@ import statistics
 import sys
 from pathlib import Path
 
-from lesswise import ExecutionLimits, Pruner, PruningPolicy
-from lesswise.models import text_hash
-from lesswise.providers import LlamaCppProvider, NativeSlotsProvider
-from lesswise.rendering import validate_mapping
+from benchmarks.legacy import LlamaCppProvider, NativeSlotsProvider
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy
+from lessiswise.models import text_hash
+from lessiswise.rendering import validate_mapping
 
 
 def main() -> None:
@@ -28,9 +28,9 @@ def main() -> None:
             for shared in (False, True) if repeat % 2 == 0 else (True, False):
                 kind = NativeSlotsProvider if shared else LlamaCppProvider
                 profile = (
-                    "local/decider-4b-shared-profile.json"
+                    "benchmarks/legacy/decider-4b-shared-profile.json"
                     if shared
-                    else "local/decider-4b-profile.json"
+                    else "benchmarks/legacy/decider-4b-profile.json"
                 )
                 factory = PruningPolicy.word_pruning if words else PruningPolicy.model_driven
                 with Pruner(
