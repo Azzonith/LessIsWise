@@ -3,13 +3,14 @@
 import asyncio
 import math
 import time
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any, Self
 
 from .accounting import TargetProfile, count_tokens, usage_cost
 from .errors import ConfigurationError, InvariantError, ProviderError, ResponseError
+from .inline_pruning import INLINE_SEGMENTER, inline_program
 from .models import (
     CostReport,
     DecisionRequest,
@@ -43,6 +44,7 @@ class _Run:
     policy: PruningPolicy
     plan: Plan
     started: float
+    max_output_tokens: int | None = None
     attempts: int = 0
     provider_seconds: float = 0
     responses: list[DecisionResponse] = field(default_factory=list)
@@ -131,11 +133,16 @@ class _Engine:
         goal: str | None,
         policy: PruningPolicy | None,
         protected_ranges: tuple[SourceRange, ...],
+        max_output_tokens: int | None = None,
     ) -> _Run:
         started = time.monotonic()
         selected = policy or self.policy
+        if max_output_tokens is not None:
+            selected = replace(selected, max_output_tokens=max_output_tokens)
         plan = self.plan(text, goal=goal, policy=selected, protected_ranges=protected_ranges)
-        return _Run(text, goal, selected, plan, started)
+        return _Run(
+            text, goal, selected, plan, started, max_output_tokens=selected.max_output_tokens
+        )
 
     def _remaining(self, run: _Run) -> float:
         remaining = self.limits.deadline_seconds - (time.monotonic() - run.started)
@@ -258,6 +265,19 @@ class _Engine:
         if self.target and not self.target.counter.exact:
             warnings.append("estimated_tokens: token non-expansion is not guaranteed")
         word_audit = run.word_outcome[2] if run.word_outcome else None
+        if word_audit is not None:
+            budget_info = word_audit.get("budget_pruning")
+            if isinstance(budget_info, dict) and not budget_info.get("exact_counter", True):
+                warnings.append(
+                    "budget_tokens_estimated: configure TargetProfile(TiktokenCounter(...)) "
+                    "for exact token budgets"
+                )
+            coverage_info = word_audit.get("coverage")
+            if isinstance(coverage_info, dict) and not coverage_info.get("complete", True):
+                warnings.append(
+                    "partial_coverage: some windows exceeded context limits and were "
+                    "retained verbatim"
+                )
         if word_audit is not None and status == Status.FALLBACK:
             word_audit = {
                 **word_audit,
@@ -327,13 +347,26 @@ class _Engine:
                     else run.policy.prompt_version
                 ),
                 "segmenter_version": (
-                    SPAN_SEGMENTER
+                    INLINE_SEGMENTER
+                    if run.policy.passage_strategy == "inline"
+                    and not self._info.capabilities.supports_passage_selection
+                    else SPAN_SEGMENTER
                     if run.policy.shared_scoring
                     else STAGED_SEGMENTER
                     if run.policy.uses_passage_roles
                     else WORD_SEGMENTER
                     if run.policy.profile == "word-v1"
                     else SEGMENTER_VERSION
+                ),
+                **(
+                    {"coverage": word_audit["coverage"]}
+                    if word_audit is not None and word_audit.get("coverage") is not None
+                    else {}
+                ),
+                **(
+                    {"budget_pruning": word_audit["budget_pruning"]}
+                    if word_audit is not None and word_audit.get("budget_pruning") is not None
+                    else {}
                 ),
                 **({"word_pruning": word_audit} if word_audit is not None else {}),
                 "provider": self._info.name,
@@ -387,11 +420,28 @@ class _Engine:
         run.plan = replace(run.plan, estimated_cost_usd=estimate, deferred_stages=())
         return None
 
-    def _requests(self, run: _Run) -> Iterator[DecisionRequest]:
+    def _request_waves(self, run: _Run) -> Iterator[tuple[DecisionRequest, ...]]:
         if run.policy.profile != "word-v1" and not run.policy.uses_passage_roles:
-            yield from run.plan.requests
+            for req in run.plan.requests:
+                yield (req,)
             return
-        if run.policy.uses_passage_roles:
+        program: Generator[
+            DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], WordOutcome
+        ]
+        if (
+            run.policy.passage_strategy == "inline"
+            and not self._info.capabilities.supports_passage_selection
+        ):
+            program = inline_program(
+                run.text,
+                run.plan,
+                self._info,
+                run.policy,
+                run.goal,
+                max_output_tokens=run.max_output_tokens,
+                token_counter=self.target.counter if self.target is not None else None,
+            )
+        elif run.policy.uses_passage_roles:
             from .staged_pruning import staged_program
 
             program = staged_program(
@@ -404,11 +454,17 @@ class _Engine:
             )
         else:
             program = word_program(run.text, run.plan, self._info, run.policy, run.goal)
-        request = next(program)
+        try:
+            item = next(program)
+        except StopIteration as finished:
+            run.word_outcome = finished.value
+            return
         while True:
-            yield request
+            wave = item if isinstance(item, tuple) else (item,)
+            yield wave
+            needed = {q.name: run.answers[q.name] for req in wave for q in req.questions}
             try:
-                request = program.send({q.name: run.answers[q.name] for q in request.questions})
+                item = program.send(needed)
             except StopIteration as finished:
                 run.word_outcome = finished.value
                 return
@@ -447,36 +503,38 @@ class Pruner(_Engine):
         goal: str | None = None,
         policy: PruningPolicy | None = None,
         protected_ranges: tuple[SourceRange, ...] = (),
+        max_output_tokens: int | None = None,
     ) -> PruneResult:
-        run = self._start(text, goal, policy, protected_ranges)
+        run = self._start(text, goal, policy, protected_ranges, max_output_tokens=max_output_tokens)
         if run.plan.skip_reason:
             return self._result(run, Status.SKIPPED, run.plan.skip_reason)
         try:
-            for request in self._requests(run):
-                for attempt in range(self.limits.max_attempts_per_batch):
-                    remaining = self._remaining(run)
-                    run.attempts += 1
-                    started = time.monotonic()
-                    try:
-                        response = self.provider.evaluate(
-                            request,
-                            timeout=min(remaining, self.limits.timeout_seconds),
-                            max_response_bytes=self.limits.max_response_bytes,
-                        )
-                        self._accept(run, request, response)
-                    except ProviderError as error:
-                        self._record_failure(run, error)
-                        delay = self._delay(run, error, attempt)
-                    except ResponseError as error:
-                        self._record_failure(run, error)
-                        raise
-                    else:
-                        if time.monotonic() - run.started > self.limits.deadline_seconds:
-                            raise ProviderError("deadline", billing_unknown=False)
-                        break
-                    finally:
-                        run.provider_seconds += time.monotonic() - started
-                    time.sleep(delay)
+            for wave in self._request_waves(run):
+                for request in wave:
+                    for attempt in range(self.limits.max_attempts_per_batch):
+                        remaining = self._remaining(run)
+                        run.attempts += 1
+                        started = time.monotonic()
+                        try:
+                            response = self.provider.evaluate(
+                                request,
+                                timeout=min(remaining, self.limits.timeout_seconds),
+                                max_response_bytes=self.limits.max_response_bytes,
+                            )
+                            self._accept(run, request, response)
+                        except ProviderError as error:
+                            self._record_failure(run, error)
+                            delay = self._delay(run, error, attempt)
+                        except ResponseError as error:
+                            self._record_failure(run, error)
+                            raise
+                        else:
+                            if time.monotonic() - run.started > self.limits.deadline_seconds:
+                                raise ProviderError("deadline", billing_unknown=False)
+                            break
+                        finally:
+                            run.provider_seconds += time.monotonic() - started
+                        time.sleep(delay)
             return self._apply(run)
         except (ProviderError, ResponseError, InvariantError) as error:
             return self._fallback(run, error)
@@ -512,6 +570,35 @@ class AsyncPruner(_Engine):
         super().__init__(provider, policy=policy, limits=limits, target=target)
         self.provider = provider
 
+    async def _run_one(self, run: _Run, request: DecisionRequest) -> None:
+        for attempt in range(self.limits.max_attempts_per_batch):
+            remaining = self._remaining(run)
+            run.attempts += 1
+            started = time.monotonic()
+            try:
+                async with asyncio.timeout(remaining):
+                    response = await self.provider.aevaluate(
+                        request,
+                        timeout=min(remaining, self.limits.timeout_seconds),
+                        max_response_bytes=self.limits.max_response_bytes,
+                    )
+                self._accept(run, request, response)
+            except TimeoutError:
+                error = ProviderError("deadline")
+                self._record_failure(run, error)
+                raise error from None
+            except ProviderError as error:
+                self._record_failure(run, error)
+                delay = self._delay(run, error, attempt)
+            except ResponseError as error:
+                self._record_failure(run, error)
+                raise
+            else:
+                return
+            finally:
+                run.provider_seconds += time.monotonic() - started
+            await asyncio.sleep(delay)
+
     async def prune(
         self,
         text: str,
@@ -519,39 +606,32 @@ class AsyncPruner(_Engine):
         goal: str | None = None,
         policy: PruningPolicy | None = None,
         protected_ranges: tuple[SourceRange, ...] = (),
+        max_output_tokens: int | None = None,
     ) -> PruneResult:
-        run = self._start(text, goal, policy, protected_ranges)
+        run = self._start(text, goal, policy, protected_ranges, max_output_tokens=max_output_tokens)
         if run.plan.skip_reason:
             return self._result(run, Status.SKIPPED, run.plan.skip_reason)
         try:
-            for request in self._requests(run):
-                for attempt in range(self.limits.max_attempts_per_batch):
-                    remaining = self._remaining(run)
-                    run.attempts += 1
-                    started = time.monotonic()
+            concurrency = max(1, self._info.capabilities.max_concurrency)
+            for wave in self._request_waves(run):
+                if len(wave) == 1 or concurrency == 1:
+                    for request in wave:
+                        await self._run_one(run, request)
+                else:
+                    semaphore = asyncio.Semaphore(concurrency)
+
+                    async def bounded(
+                        req: DecisionRequest, sem: asyncio.Semaphore = semaphore
+                    ) -> None:
+                        async with sem:
+                            await self._run_one(run, req)
+
                     try:
-                        async with asyncio.timeout(remaining):
-                            response = await self.provider.aevaluate(
-                                request,
-                                timeout=min(remaining, self.limits.timeout_seconds),
-                                max_response_bytes=self.limits.max_response_bytes,
-                            )
-                        self._accept(run, request, response)
-                    except TimeoutError:
-                        error = ProviderError("deadline")
-                        self._record_failure(run, error)
-                        raise error from None
-                    except ProviderError as error:
-                        self._record_failure(run, error)
-                        delay = self._delay(run, error, attempt)
-                    except ResponseError as error:
-                        self._record_failure(run, error)
-                        raise
-                    else:
-                        break
-                    finally:
-                        run.provider_seconds += time.monotonic() - started
-                    await asyncio.sleep(delay)
+                        async with asyncio.TaskGroup() as group:
+                            for request in wave:
+                                group.create_task(bounded(request))
+                    except* (ProviderError, ResponseError, InvariantError) as group_error:
+                        raise group_error.exceptions[0] from None
             return self._apply(run)
         except (ProviderError, ResponseError, InvariantError) as error:
             return self._fallback(run, error)

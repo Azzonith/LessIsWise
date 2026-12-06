@@ -53,11 +53,16 @@ def make_plan(
         raise ValidationError("goal must be a nonempty string when supplied.")
     if policy.mode == "task_focused" and goal is None:
         raise ConfigurationError("task_focused mode requires a goal.")
-    if (
-        provider.capabilities.supports_passage_selection
-        and policy.passage_strategy != "single-pass"
+    if provider.capabilities.supports_passage_selection and (
+        policy.passage_strategy not in ("inline", "single-pass")
+        or policy.mode != "preserve_facts"
+        or policy.verify_removals
+        or policy.max_output_tokens is not None
     ):
-        raise ConfigurationError("Passage selection requires regular shared passage cleanup.")
+        raise ConfigurationError(
+            "Passage selection requires regular preserve_facts passage cleanup without "
+            "verification checks or token-budget ranking."
+        )
     if policy.uses_passage_roles:
         from .staged_pruning import make_staged_plan
 

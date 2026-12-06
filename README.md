@@ -1,26 +1,50 @@
 # LessIsWise
 
-LessIsWise is an experimental Python library for pruning text before passing it to a downstream model or pipeline step. It removes passages and optional words while preserving the original wording of everything it keeps. Each result includes a status, usage data, and a source map of retained text.
+LessIsWise is a traceable, extractive text pruner for LLM pipelines (RAG, agents, support/ops automation) powered by Decider models (local Perplexity Flash v1.3 or OpenAI `gpt-6-luna`). It removes dispensable passages while preserving the exact verbatim wording of everything it keeps, backed by a Unicode `source_map` and continuous per-span probabilities.
+
+Three core pipeline capabilities:
+
+1. **Fast verbatim cleanup (`preserve_facts`)** — removes greetings, disclaimers, boilerplate, and unrelated asides with automatic paragraph-aligned windowing for long documents.
+2. **Goal-conditioned extractive pruning (`task_focused`)** — supply a `goal="..."` to retain only facts, code, constraints, and context needed for that task (~75–80% reduction in local tests).
+3. **Probability-ranked budget fitting (`max_output_tokens`)** — uses the Decider's continuous keep probabilities to drop the lowest-value spans first until the output fits a token budget, while honoring a `min_keep_probability` safety floor so critical facts are never dropped.
 
 [See the browser demo in action](#passages-on-a-support-email).
 
 ## Integrate it into a Python pipeline
 
-From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"`. Set `OPENAI_API_KEY` to use the OpenAI backend.
+From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"` (add `tokens` for exact `tiktoken` budgets). Set `OPENAI_API_KEY` to use the OpenAI backend, or load local Flash v1.3 on GPU.
 
 ~~~python
-from lessiswise import Pruner, PruningPolicy
-from lessiswise.providers import OpenAIPassageProvider
+from decimal import Decimal
+from lessiswise import Pruner, PruningPolicy, TargetProfile, TiktokenCounter
+from lessiswise.providers import OpenAIDecisionsProvider, OpenAIPassageProvider
 
+# 1. Fast verbatim cleanup (one-pass OpenAI Responses, or inline-marked Decider on Flash/OpenAI Decisions)
 with Pruner(
     OpenAIPassageProvider.from_env(model="gpt-6-luna"),
     policy=PruningPolicy.cleanup(remove_boilerplate=True),
 ) as pruner:
     result = pruner.prune("Hello! The VPN connection drops after five minutes.")
     downstream_input = result.text
+
+# 2. Goal-conditioned extractive pruning + probability-ranked budget fitting (Decider backend)
+target = TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.50"))
+with Pruner(
+    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
+    policy=PruningPolicy.cleanup(mode="task_focused", min_keep_probability=0.85),
+    target=target,
+) as pruner:
+    result = pruner.prune(
+        long_incident_thread,
+        goal="Find the root cause, error code, and expiry deadline for the TLS failure",
+        max_output_tokens=1500,
+    )
+    downstream_input = result.text
+    coverage = result.provenance["coverage"]
+    budget = result.provenance["budget_pruning"]
 ~~~
 
-Reuse the pruner across inputs. `OpenAIPassageProvider` asks Luna for passage IDs in one Responses request and preserves mixed sentences. For the extra removal and review checks, use `OpenAIDecisionsProvider` with `PruningPolicy.cleanup(thorough=True)`. Flash keeps its local scorer. Inspect `result.status` and `result.reason` to distinguish a completed pass from a skipped or failed one. [Python API](#python-api).
+Reuse the pruner across inputs. With a Decider backend (`FlashV13IsolatedProvider` or `OpenAIDecisionsProvider`), `PruningPolicy.cleanup()` uses the **inline-marked (`<sN>`) shared-rubric protocol** (`0.55` default cutoff) and automatically splits long inputs into paragraph-aligned windows with read-only overlap context (sequential small packs on Flash; bounded concurrent dispatch in `AsyncPruner` for remote providers). For extra clause-level checks and final review rollback on short `preserve_facts` inputs, pass `thorough=True`. Inspect `result.status`, `result.reason`, and `result.provenance["coverage"]` to distinguish completed, skipped, partially assessed, or fallback runs. [Python API](#python-api).
 
 ## Integrate over HTTP
 
@@ -39,9 +63,9 @@ curl http://127.0.0.1:8000/v1/prune \
   -d '{"text":"Hello! The VPN connection drops after five minutes."}'
 ~~~
 
-- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
-- Regular OpenAI Passages uses one Responses request. Set `"thorough": true` to use Decisions with the extra removal and review checks. The experimental `words` mode always uses the guarded checks. The demo exposes the same option as **Thorough checks**.
-- The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
+- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `goal` (enables `task_focused` extractive pruning for that goal), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `0.85` safety floor for budget fitting), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
+- Regular no-goal OpenAI Passages uses one Responses request. Supplying `"goal"`, `"max_output_tokens"`, `"thorough": true`, or `"mode": "words"` routes to OpenAI Decisions with continuous span probabilities and concurrent windowing. Flash uses the inline-marked Decider protocol by default (and supports `goal`, `max_output_tokens`, and automatic windowing locally).
+- The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, optional `coverage` and `budget_pruning` metadata, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
 - Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. OpenAI passage selection provides keep/remove decisions with empty probability maps.
 - `GET /healthz` reports the loaded backend. OpenAI readiness checks configuration at startup. Upstream access is exercised on a prune request. The schema and interactive reference are served at `/openapi.json` and `/docs`.
 - `--max-in-flight` bounds active and queued requests. The defaults are eight concurrent OpenAI requests or four Flash requests total, with one active Flash cleanup at a time. When the service is full, it returns HTTP 503 with `Retry-After`.
@@ -233,9 +257,9 @@ GitLab CI runs the offline checks on Python 3.14 and attaches the wheel and sour
 
 ## Current boundaries
 
-The general policy operates on English sentences and blocks. Experimental `word-v1` also proposes deletions inside them. The default CLI policy protects structured blocks and explicit caller ranges, and asks the model to judge constraints, qualifications and references in prose. The `model-v1` and `word-v1` profiles use model judgments for these content decisions too.
+The inline-marked Decider strategy operates on sentences and atomic fenced code blocks, automatically windowing long documents on paragraph boundaries with read-only overlap context (keeping cross-window coverage explicit in `result.provenance["coverage"]`). Legacy clause-level `guarded`, `block-first`, `keep-veto`, and experimental `word-v1` profiles remain available via explicit policy options.
 
-The entire indexed document goes to the selected remote provider, including passages protected from deletion. Inputs exceeding the conservative context budget return unchanged; local-window pruning is deferred.
+When using OpenAI, the input text (including protected ranges) is sent to OpenAI. With local Flash v1.3, all inference stays on-machine. Distant cross-section dependencies beyond the overlap paragraph can still be missed in windowed mode.
 
 Retaining source wording does not guarantee that deleting other passages preserves meaning. See the [design notes](DESIGN.md) and [benchmark index](benchmarks/README.md).
 

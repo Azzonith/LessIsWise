@@ -45,27 +45,51 @@ class FlashScoringProvider[Engine: FlashEngine]:
         self.shared_policy = shared_policy
 
     def wire(self, request: DecisionRequest) -> tuple[dict[str, Any], list[tuple[str, int, int]]]:
-        wire, readouts = format_shared_questions(
-            request, max_questions=self.capabilities.max_questions
-        )
-        categorical = {
-            slot
-            for question, (_, slot, _) in zip(request.questions, readouts, strict=True)
-            if question.options
-        }
-        for index, question in enumerate(wire["questions"]):
-            question["categorical"] = index in categorical
-        if self.shared_policy is not None and any(
-            q.instructions.startswith("Using the supplied cleanup policy,")
-            for q in request.questions
-        ):
-            wire["context"] = (
-                "Cleanup policy (use this policy to judge retention):\n"
-                + json.dumps(self.shared_policy, ensure_ascii=False)
-                + "\n\n"
-                + wire["context"]
+        if request.shared_edit_context or _is_legacy_shared_state(request.state):
+            wire, readouts = format_shared_questions(
+                request, max_questions=self.capabilities.max_questions
             )
-        return wire, readouts
+            categorical = {
+                slot
+                for question, (_, slot, _) in zip(request.questions, readouts, strict=True)
+                if question.options
+            }
+            for index, question in enumerate(wire["questions"]):
+                question["categorical"] = index in categorical
+            if self.shared_policy is not None and any(
+                q.instructions.startswith("Using the supplied cleanup policy,")
+                for q in request.questions
+            ):
+                wire["context"] = (
+                    "Cleanup policy (use this policy to judge retention):\n"
+                    + json.dumps(self.shared_policy, ensure_ascii=False)
+                    + "\n\n"
+                    + wire["context"]
+                )
+            return wire, readouts
+        if not 1 <= len(request.questions) <= self.capabilities.max_questions:
+            raise ConfigurationError("Shared request exceeds the configured question batch size.")
+        slots: list[dict[str, Any]] = []
+        direct_readouts: list[tuple[str, int, int]] = []
+        seen: dict[tuple[str, str, tuple[str, ...]], int] = {}
+        for question in request.questions:
+            options = question.options or ("no", "yes")
+            key = (question.unit_id, question.instructions, options)
+            if key not in seen:
+                seen[key] = len(slots)
+                slots.append(
+                    {
+                        "id": f"slot{len(slots)}",
+                        "instructions": question.instructions,
+                        "options": list(options),
+                        "categorical": bool(question.options),
+                        "temperature": None,
+                    }
+                )
+            option_index = question.option_index if question.options else 1
+            assert option_index is not None
+            direct_readouts.append((question.name, seen[key], option_index))
+        return {"context": request.state, "questions": slots}, direct_readouts
 
     def evaluate(
         self, request: DecisionRequest, *, timeout: float, max_response_bytes: int
@@ -321,6 +345,20 @@ class FlashV13IsolatedProvider(FlashScoringProvider[FlashV13Isolated]):
     def close(self) -> None:
         self._context_tokens.cache_clear()
         self._question_tokens.cache_clear()
+
+
+def _is_legacy_shared_state(state: str) -> bool:
+    if not state.startswith("{"):
+        return False
+    try:
+        parsed = json.loads(state)
+    except ValueError:
+        return False
+    return (
+        isinstance(parsed, dict)
+        and isinstance(parsed.get("original"), str)
+        and isinstance(parsed.get("edits"), list)
+    )
 
 
 def _phase(question: Question) -> str:

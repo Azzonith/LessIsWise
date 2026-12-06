@@ -575,6 +575,10 @@ def make_staged_plan(
     if policy.shared_scoring and not provider.capabilities.supports_shared_scoring:
         raise ConfigurationError("The selected cleanup policy requires shared edit scoring.")
     protected = merge_ranges(protected_ranges, len(text))
+    if policy.passage_strategy == "inline" and not caps.supports_passage_selection:
+        from .inline_pruning import make_inline_plan
+
+        return make_inline_plan(text, provider, policy, goal, protected)
     if policy.passage_strategy == "block-first":
         from .block_pruning import make_block_plan
 
@@ -590,7 +594,8 @@ def make_staged_plan(
     if len(passages) > policy.max_word_candidates:
         return Plan(units, protected, (), (), "word_candidate_limit")
     if caps.supports_passage_selection:
-        if policy.delete_threshold != 0.7:
+        default_threshold = 0.55 if policy.passage_strategy == "inline" else 0.7
+        if policy.delete_threshold != default_threshold:
             raise ConfigurationError("A custom passage threshold requires a scoring provider.")
         candidates = tuple(unit for unit in passages if unit.eligible)
         if not candidates or not policy.passage_cleanup:
@@ -835,7 +840,7 @@ def staged_program(
             scores.get("document_review.context_required") if policy.shared_scoring else None
         )
         review_protected = review_probability is not None and review_probability >= 0.5
-        if policy.passage_strategy == "single-pass":
+        if policy.passage_strategy in ("single-pass", "inline"):
             # Keep every part of a mixed sentence unless all its clauses can be removed.
             keep_sentences = {
                 unit.block for unit, row in zip(passages, rows, strict=True) if not row["removed"]
@@ -1088,7 +1093,7 @@ def staged_program(
     mapping = compose_maps(fine_map, baseline_map)
     final_check: dict[str, Any] | None = None
     final_score_count = 0
-    if output and output != text and policy.passage_strategy != "single-pass":
+    if output and output != text and policy.passage_strategy not in ("single-pass", "inline"):
         requests, _ = material_requests(text, output, provider, policy, goal)
         answers: dict[str, float] = {}
         for request in requests:

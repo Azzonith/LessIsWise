@@ -27,7 +27,7 @@ def test_regular_cleanup_keeps_mixed_sentences_and_needs_only_one_pass():
     boilerplate = "This is a routine notice."
     text = f"{boilerplate}\n{instruction}"
     provider = RecordingProvider([boilerplate, condition])
-    policy = PruningPolicy.cleanup(remove_boilerplate=True)
+    policy = PruningPolicy.cleanup(passage_strategy="single-pass", remove_boilerplate=True)
     with Pruner(provider, policy=policy, limits=ExecutionLimits(max_provider_requests=1)) as pruner:
         plan = pruner.plan(text)
         result = pruner.prune(text)
@@ -47,14 +47,20 @@ def test_regular_cleanup_can_remove_a_complete_sentence_with_multiple_clauses():
     second = "thank you for your time"
     text = f"{first}, {second}.\nKeep this case."
     provider = RecordingProvider([first, second])
-    result = Pruner(provider, policy=PruningPolicy.cleanup(remove_boilerplate=True)).prune(text)
+    result = Pruner(
+        provider,
+        policy=PruningPolicy.cleanup(passage_strategy="single-pass", remove_boilerplate=True),
+    ).prune(text)
     assert result.text == "Keep this case." and len(provider.asked) == 1
 
 
 def test_regular_cleanup_still_honors_document_review():
     text = "Please review the wording of this notice."
     provider = RecordingProvider([text], meta_review=True)
-    result = Pruner(provider, policy=PruningPolicy.cleanup(remove_boilerplate=True)).prune(text)
+    result = Pruner(
+        provider,
+        policy=PruningPolicy.cleanup(passage_strategy="single-pass", remove_boilerplate=True),
+    ).prune(text)
     assert result.text == text and len(provider.asked) == 1
     assert result.provenance["word_pruning"]["review_task_check"]["protected_document"]
 

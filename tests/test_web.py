@@ -235,7 +235,7 @@ def test_api_reports_a_passage_limit_before_model_calls(local_ui, mode):
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": original, "mode": mode}),
+        json.dumps({"text": original, "mode": mode, "thorough": mode == "sentences"}),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
@@ -272,6 +272,7 @@ def test_api_reports_word_limit_with_the_completed_passage_result(local_ui):
 @pytest.mark.parametrize("thorough", [False, True])
 def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui, thorough):
     from test_boilerplate_scope import ScopedProvider
+    from test_inline_pruning import InlineMockProvider
 
     application, request = local_ui
     application.shared_scoring = True
@@ -279,8 +280,11 @@ def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui, th
         "🙂 The system moved into another room, and frankly, the artwork looks rather pretty."
     )
     aside = "and frankly, the artwork looks rather pretty"
-    provider = ScopedProvider([aside])
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    if thorough:
+        provider = ScopedProvider([aside])
+        provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    else:
+        provider = InlineMockProvider()
     application.provider_factory = lambda: provider
     status, _, body = request(
         "POST",
@@ -451,9 +455,12 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
         assert outgoing.url == "https://api.openai.com/v1/decisions"
         assert outgoing.headers["authorization"] == "Bearer fake-key"
         body = json.loads(outgoing.content)
-        assert body["input"].startswith(
-            "Original message:\nThe VPN disconnects every five minutes."
-        )
+        if mode == "sentences" and not thorough:
+            assert "<s1>The VPN disconnects every five minutes.</s1>" in body["input"]
+        else:
+            assert body["input"].startswith(
+                "Original message:\nThe VPN disconnects every five minutes."
+            )
         calls.append(body)
         answers = []
         for question in body["questions"]:
@@ -512,7 +519,12 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
     assert status_code == 200
     result = json.loads(body)
     assert result["selected"] == "openai"
-    assert result["shared_scoring"] and result["prompt_version"] == "shared-span-actions-v3"
+    expected_prompt = (
+        "inline-marked-spans-v1"
+        if mode == "sentences" and not thorough
+        else "shared-span-actions-v3"
+    )
+    assert result["shared_scoring"] and result["prompt_version"] == expected_prompt
     assert result["text"] == source
     choices = [q for call in calls for q in call["questions"] if q["type"] == "choice"]
     assert choices

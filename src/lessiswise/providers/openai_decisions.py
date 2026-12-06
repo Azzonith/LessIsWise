@@ -50,6 +50,7 @@ class OpenAIDecisionsProvider(OpenAIProvider):
         supports_choice_readout=True,
         supports_shared_scoring=True,
         supports_word_candidate_ranking=True,
+        max_concurrency=8,
     )
 
     def _stream_response(
@@ -90,11 +91,9 @@ class OpenAIDecisionsProvider(OpenAIProvider):
         }
 
     def estimate_request_tokens(self, request: DecisionRequest) -> int:
-        from ..planning import estimated_tokens, request_tokens
+        from ..planning import estimated_tokens
 
         framing = self.capabilities.framing_tokens
-        if not request.shared_edit_context:
-            return request_tokens(request, framing)
         return estimated_tokens(json.dumps(self.payload(request), ensure_ascii=False)) + framing
 
     def payload(self, request: DecisionRequest) -> DecisionCreateParams:

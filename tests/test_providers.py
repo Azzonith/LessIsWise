@@ -64,23 +64,27 @@ def test_openai_choice_distribution_maps_each_readout_by_value(invalid):
             assert error.value.usage == ProviderUsage(input_tokens=25)
 
 
-def test_openai_shared_cleanup_uses_flash_candidates_context_and_questions():
+@pytest.mark.parametrize("strategy", ["inline", "guarded"])
+def test_openai_shared_cleanup_uses_flash_candidates_context_and_questions(strategy):
     class FlashReference(FlashScoringProvider):
         name = "flash"
         model = "flash-reference"
 
     flash = FlashReference(None)
     openai = OpenAIDecisionsProvider()
-    policy = PruningPolicy.cleanup(remove_boilerplate=True)
+    policy = PruningPolicy.cleanup(passage_strategy=strategy, remove_boilerplate=True)
     source = "Hello! The VPN connection drops, and frankly this is really annoying."
     expected = Pruner(flash, policy=policy).plan(source)
     actual = Pruner(openai, policy=policy).plan(source)
     assert actual.units == expected.units
-    assert any(unit.kind == "clause" for unit in actual.units)
+    if strategy == "guarded":
+        assert any(unit.kind == "clause" for unit in actual.units)
+    else:
+        assert all(unit.kind == "sentence" for unit in actual.units)
     assert actual.requests == expected.requests
     assert openai.capabilities.supports_word_candidate_ranking
     for request in actual.requests:
-        assert request.shared_edit_context
+        assert request.shared_edit_context is (strategy == "guarded")
         flash_wire, readouts = flash.wire(request)
         payload = openai.payload(request)
         assert payload["input"] == flash_wire["context"]

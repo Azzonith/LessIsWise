@@ -19,7 +19,7 @@ from ..api import API_LIMITS, MAX_REQUEST_BYTES, MAX_TEXT_CHARS, BoundedJSONRout
 from ..engine import Pruner
 from ..errors import ConfigurationError, LessIsWiseError, ProviderError, ValidationError
 from ..models import ExecutionLimits, PruneResult, Status
-from ..policy import PruningPolicy
+from ..policy import PassageStrategy, PruningPolicy
 from ..providers import OpenAIDecisionsProvider, OpenAIPassageProvider
 from ..providers.base import DecisionProvider
 from ..providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
@@ -84,6 +84,9 @@ def _limit_notices(
         for stage, reason in stages
         if reason in maxima
     ]
+
+
+_DEFAULT_THRESHOLD = object()
 
 
 class WebApplication:
@@ -177,12 +180,15 @@ class WebApplication:
         mode: str = "sentences",
         remove_boilerplate: bool = False,
         remove_contact_details: bool = False,
-        passage_threshold: float = 0.7,
+        passage_threshold: Any = _DEFAULT_THRESHOLD,
         word_threshold: float = 0.9,
         block_first: bool = False,
         include_timings: bool = False,
         guard_batch_tokens: int | None = None,
         thorough: bool = False,
+        goal: str | None = None,
+        max_output_tokens: int | None = None,
+        min_keep_probability: float = 0.85,
     ) -> dict[str, Any]:
         if not isinstance(text, str) or not text.strip():
             raise ValidationError("Paste some text to clean.")
@@ -215,7 +221,29 @@ class WebApplication:
             )
         if block_first and mode == "sentences-fast":
             raise ValidationError("Choose Passages or Passages to words for block grouping.")
-        for label, value in (("Passage", passage_threshold), ("Word", word_threshold)):
+        if goal is not None and (not isinstance(goal, str) or not goal.strip()):
+            raise ValidationError("Goal must be a non-empty string when supplied.")
+        if max_output_tokens is not None and (
+            type(max_output_tokens) is not int or max_output_tokens < 1
+        ):
+            raise ValidationError("max_output_tokens must be a positive integer.")
+        if type(min_keep_probability) not in (int, float) or not 0 <= min_keep_probability <= 1:
+            raise ValidationError("min_keep_probability must be a number from 0 to 1.")
+        legacy_strategy = (
+            block_first
+            or mode in ("words", "sentences-fast")
+            or guard_batch_tokens is not None
+            or not self.shared_scoring
+        )
+        effective_passage_threshold = (
+            (0.7 if legacy_strategy else 0.55)
+            if passage_threshold is _DEFAULT_THRESHOLD
+            else passage_threshold
+        )
+        for label, value in (
+            ("Passage", effective_passage_threshold),
+            ("Word", word_threshold),
+        ):
             if type(value) not in (int, float) or not 0.5 <= value <= 1:
                 raise ValidationError(f"{label} threshold must be a number from 0.5 to 1.")
         key, factory = self._select(model)
@@ -226,8 +254,10 @@ class WebApplication:
                 factory is _openai_provider
                 and self.shared_scoring
                 and mode == "sentences"
+                and goal is None
+                and max_output_tokens is None
                 and not (thorough or block_first or guard_batch_tokens is not None)
-                and passage_threshold == 0.7
+                and effective_passage_threshold in (0.55, 0.7)
             ):
                 provider: WebProvider = OpenAIPassageProvider(api_key=os.getenv("OPENAI_API_KEY"))
             else:
@@ -264,23 +294,34 @@ class WebApplication:
                 timing_provider.enable_timings()
             if fast_passages:
                 mode = "sentences"
+            strategy_override: PassageStrategy | None = (
+                "block-first"
+                if block_first
+                else "keep-veto"
+                if fast_passages
+                else "guarded"
+                if guard_batch_tokens is not None
+                else "single-pass"
+                if isinstance(provider, OpenAIPassageProvider)
+                and effective_passage_threshold == 0.7
+                else None
+            )
             policy = PruningPolicy.cleanup(
+                mode="task_focused" if goal is not None else "preserve_facts",
                 words=mode == "words",
                 thorough=thorough or guard_batch_tokens is not None,
                 on_provider_error="raise",
                 remove_boilerplate=remove_boilerplate,
                 remove_contact_details=remove_contact_details,
                 shared_scoring=self.shared_scoring,
-                passage_strategy="block-first"
-                if block_first
-                else "keep-veto"
-                if fast_passages
-                else None,
-                passage_threshold=passage_threshold,
+                passage_strategy=strategy_override,
+                passage_threshold=effective_passage_threshold,
                 word_threshold=word_threshold,
+                max_output_tokens=max_output_tokens,
+                min_keep_probability=min_keep_probability,
             )
             with Pruner(provider, policy=policy, limits=self.limits) as pruner:
-                result = pruner.prune(text)
+                result = pruner.prune(text, goal=goal)
             report = result.to_dict(include_text=False)
             word_audit = result.provenance.get("word_pruning")
             input_usage = [item.input_tokens for item in result.stats.usage]
@@ -305,7 +346,7 @@ class WebApplication:
                 "shared_scoring": policy.shared_scoring,
                 "passage_strategy": policy.passage_strategy,
                 "thresholds": {
-                    "passage": passage_threshold,
+                    "passage": effective_passage_threshold,
                     "word": word_threshold,
                     "word_loss": 1 - word_threshold,
                 },
@@ -461,12 +502,15 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
                 payload.get("mode", "sentences"),
                 payload.get("remove_boilerplate", False),
                 payload.get("remove_contact_details", False),
-                payload.get("passage_threshold", 0.7),
+                payload.get("passage_threshold", _DEFAULT_THRESHOLD),
                 payload.get("word_threshold", 0.9),
                 payload.get("block_first", False),
                 payload.get("include_timings", False),
                 payload.get("guard_batch_tokens"),
                 thorough=payload.get("thorough", False),
+                goal=payload.get("goal"),
+                max_output_tokens=payload.get("max_output_tokens"),
+                min_keep_probability=payload.get("min_keep_probability", 0.85),
             )
             flash = getattr(request.state, "flash", None)
             if flash is not None and payload.get("model") in (None, "flash-v1.3"):

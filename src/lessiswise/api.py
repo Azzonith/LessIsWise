@@ -48,6 +48,35 @@ class PruneRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
     mode: Literal["passages", "words"] = "passages"
+    goal: Annotated[
+        str | None,
+        Field(
+            default=None,
+            min_length=1,
+            max_length=2000,
+            description="Optional downstream goal; enables task-focused extractive pruning.",
+        ),
+    ] = None
+    max_output_tokens: Annotated[
+        StrictInt | None,
+        Field(
+            default=None,
+            ge=1,
+            description="Optional target token budget; drops lowest-value spans first.",
+        ),
+    ] = None
+    min_keep_probability: Annotated[
+        float,
+        Field(
+            default=0.85,
+            ge=0.0,
+            le=1.0,
+            description=(
+                "Safety floor for max_output_tokens: spans at or above this keep "
+                "probability are never dropped for budget alone."
+            ),
+        ),
+    ] = 0.85
     remove_boilerplate: StrictBool = True
     remove_contact_details: StrictBool = False
     thorough: Annotated[StrictBool, Field(description="Verify proposed passage edits.")] = False
@@ -59,6 +88,14 @@ class PruneRequest(BaseModel):
         if not self.text.strip():
             raise ValueError("Text must contain non-whitespace characters.")
         self.text.encode("utf-8")
+        if self.goal is not None:
+            if not self.goal.strip():
+                raise ValueError("Goal must contain non-whitespace characters.")
+            self.goal.encode("utf-8")
+            if self.mode == "words":
+                raise ValueError("Goal-focused pruning currently supports passages mode.")
+        if self.max_output_tokens is not None and self.mode == "words":
+            raise ValueError("max_output_tokens requires passages mode.")
         if any(not item.start < item.end <= len(self.text) for item in self.protected_ranges):
             raise ValueError("Protected ranges must fit inside the input.")
         return self
@@ -68,10 +105,13 @@ class PruneRequest(BaseModel):
 
     def policy(self) -> PruningPolicy:
         return PruningPolicy.cleanup(
+            mode="task_focused" if self.goal is not None else "preserve_facts",
             words=self.mode == "words",
             thorough=self.thorough,
             remove_boilerplate=self.remove_boilerplate,
             remove_contact_details=self.remove_contact_details,
+            max_output_tokens=self.max_output_tokens,
+            min_keep_probability=self.min_keep_probability,
         )
 
 
@@ -98,6 +138,8 @@ class PruneResponse(BaseModel):
     source_map: tuple[SourceMapEntry, ...]
     stats: PruneStats
     warnings: tuple[str, ...]
+    coverage: dict[str, Any] | None = None
+    budget_pruning: dict[str, Any] | None = None
     decisions: tuple[DecisionAudit, ...] | None = None
 
 
@@ -195,9 +237,16 @@ async def _openai_worker(
 
         async def prune(payload: PruneRequest) -> PruneResult:
             with telemetry.processing() if telemetry is not None else nullcontext():
-                pruner = decisions if payload.thorough or payload.mode == "words" else selection
+                use_decisions = (
+                    payload.thorough
+                    or payload.mode == "words"
+                    or payload.goal is not None
+                    or payload.max_output_tokens is not None
+                )
+                pruner = decisions if use_decisions else selection
                 return await pruner.prune(
                     payload.text,
+                    goal=payload.goal,
                     policy=payload.policy(),
                     protected_ranges=payload.ranges(),
                 )
@@ -231,6 +280,7 @@ async def _flash_worker(
                 with Pruner(provider, limits=limits) as pruner:
                     return pruner.prune(
                         payload.text,
+                        goal=payload.goal,
                         policy=payload.policy(),
                         protected_ranges=payload.ranges(),
                     )
@@ -414,6 +464,10 @@ def create_app(
             stats=result.stats,
             warnings=result.warnings,
         )
+        if "coverage" in result.provenance:
+            response.coverage = result.provenance["coverage"]
+        if "budget_pruning" in result.provenance:
+            response.budget_pruning = result.provenance["budget_pruning"]
         if payload.include_decisions:
             response.decisions = tuple(
                 DecisionAudit(

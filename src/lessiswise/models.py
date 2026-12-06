@@ -97,6 +97,7 @@ class ProviderCapabilities:
     supports_word_candidate_ranking: bool = False
     supports_passage_selection: bool = False
     preferred_passage_guard_batch_tokens: int | None = None
+    max_concurrency: int = 1
 
     def __post_init__(self) -> None:
         if (

@@ -34,7 +34,7 @@ CONTACT_DETAILS_RULE = (
 )
 
 
-type PassageStrategy = Literal["guarded", "single-pass", "keep-veto", "block-first"]
+type PassageStrategy = Literal["inline", "guarded", "single-pass", "keep-veto", "block-first"]
 
 
 class _CleanupOptions(TypedDict, total=False):
@@ -46,10 +46,14 @@ class _CleanupOptions(TypedDict, total=False):
     remove_contact_details: bool
     shared_scoring: bool
     passage_information_threshold: float
+    verify_removals: bool
 
 
 class _PolicyOptions(_CleanupOptions, total=False):
     passage_strategy: PassageStrategy
+    max_output_tokens: int | None
+    min_keep_probability: float
+    window_chars: int | None
 
 
 class _WordOptions(_PolicyOptions, total=False):
@@ -80,15 +84,44 @@ class PruningPolicy:
     word_retain_threshold: float = 0.1
     word_review_loss_threshold: float = 0.5
     passage_strategy: PassageStrategy = "guarded"
+    verify_removals: bool = False
+    max_output_tokens: int | None = None
+    min_keep_probability: float = 0.85
+    window_chars: int | None = 3500
 
     def __post_init__(self) -> None:
-        if self.passage_strategy not in ("guarded", "single-pass", "keep-veto", "block-first") or (
+        if self.passage_strategy not in (
+            "inline",
+            "guarded",
+            "single-pass",
+            "keep-veto",
+            "block-first",
+        ) or (
             self.passage_strategy != "guarded"
             and (not self.shared_scoring or self.profile not in ("model-v1", "word-v1"))
         ):
             raise ConfigurationError("The selected passage strategy requires shared scoring.")
-        if self.passage_strategy == "single-pass" and self.profile != "model-v1":
-            raise ConfigurationError("Single-pass cleanup requires the passage-only profile.")
+        if self.passage_strategy in ("single-pass", "inline") and self.profile != "model-v1":
+            raise ConfigurationError(
+                f"{self.passage_strategy} cleanup requires the passage-only profile."
+            )
+        if type(self.verify_removals) is not bool:
+            raise ConfigurationError("verify_removals must be a boolean.")
+        if self.verify_removals and self.passage_strategy != "inline":
+            raise ConfigurationError("verify_removals applies only to inline passage cleanup.")
+        if self.max_output_tokens is not None:
+            if type(self.max_output_tokens) is not int or self.max_output_tokens < 1:
+                raise ConfigurationError("max_output_tokens must be a positive integer.")
+            if self.passage_strategy != "inline":
+                raise ConfigurationError(
+                    "max_output_tokens requires the inline probability-ranked strategy."
+                )
+        if not math.isfinite(self.min_keep_probability) or not 0 <= self.min_keep_probability <= 1:
+            raise ConfigurationError("min_keep_probability must be 0..1.")
+        if self.window_chars is not None and (
+            type(self.window_chars) is not int or self.window_chars < 256
+        ):
+            raise ConfigurationError("window_chars must be at least 256 when set.")
         if type(self.passage_first) is not bool or (
             self.passage_first and self.profile != "word-v1"
         ):
@@ -113,7 +146,10 @@ class PruningPolicy:
         if self.shared_scoring and self.profile not in ("model-v1", "word-v1"):
             raise ConfigurationError("Shared scoring requires a model-driven profile.")
         if self.profile in ("model-v1", "word-v1") and self.mode != "preserve_facts":
-            raise ConfigurationError("The model-driven profile currently supports preserve_facts.")
+            if not (self.profile == "model-v1" and self.passage_strategy == "inline"):
+                raise ConfigurationError(
+                    "task_focused mode on model-v1 requires the inline passage strategy."
+                )
         if self.mode not in ("preserve_facts", "task_focused"):
             raise ConfigurationError("Unknown pruning mode.")
         if self.on_provider_error not in ("keep", "raise"):
@@ -169,42 +205,60 @@ class PruningPolicy:
         return cls(mode="task_focused", **kwargs)
 
     @classmethod
-    def model_driven(cls, **kwargs: Unpack[_PolicyOptions]) -> PruningPolicy:
+    def model_driven(
+        cls, *, mode: Mode = "preserve_facts", **kwargs: Unpack[_PolicyOptions]
+    ) -> PruningPolicy:
         """Score every passage; no lexical scope or inferred semantic protections.
 
         Default cutoffs use the majority class of two independent predicates.
         These are uncalibrated decisions, not an evaluated safety threshold.
         Caller-protected ranges are still retained unconditionally.
         """
+        strategy = kwargs.get("passage_strategy", "guarded")
         options: _PolicyOptions = {
-            "delete_threshold": 0.7
+            "delete_threshold": 0.55
+            if strategy == "inline"
+            else 0.7
             if kwargs.get("remove_contact_details", False) or kwargs.get("shared_scoring", False)
             else 0.5,
             "retain_threshold": 0.5,
         }
         options.update(kwargs)
-        return cls(profile="model-v1", **options)
+        return cls(mode=mode, profile="model-v1", **options)
 
     @classmethod
     def cleanup(
         cls,
         *,
+        mode: Mode = "preserve_facts",
         words: bool = False,
         thorough: bool = False,
         passage_strategy: PassageStrategy | None = None,
-        passage_threshold: float = 0.7,
+        passage_threshold: float | None = None,
         word_threshold: float = 0.9,
+        max_output_tokens: int | None = None,
+        min_keep_probability: float = 0.85,
+        window_chars: int | None = 3500,
         **options: Unpack[_CleanupOptions],
     ) -> PruningPolicy:
-        """Build single-pass cleanup or opt into guarded passage checks with thorough=True."""
+        """Build inline-marked passage cleanup, goal-focused pruning, or guarded checks."""
         if type(thorough) is not bool:
             raise ConfigurationError("thorough must be a boolean.")
         options.setdefault("shared_scoring", True)
-        options["delete_threshold"] = passage_threshold
         if passage_strategy is None:
             passage_strategy = (
-                "guarded" if thorough or words or not options["shared_scoring"] else "single-pass"
+                "guarded"
+                if words
+                or not options["shared_scoring"]
+                or (thorough and mode == "preserve_facts" and max_output_tokens is None)
+                else "inline"
             )
+        threshold = (
+            passage_threshold
+            if passage_threshold is not None
+            else (0.55 if passage_strategy == "inline" else 0.7)
+        )
+        options["delete_threshold"] = threshold
         if words:
             return cls.word_pruning(
                 passage_strategy=passage_strategy,
@@ -213,11 +267,19 @@ class PruningPolicy:
                 word_retain_threshold=1 - word_threshold,
                 **options,
             )
-        return cls.model_driven(passage_strategy=passage_strategy, **options)
+        options.setdefault("verify_removals", thorough if passage_strategy == "inline" else False)
+        return cls.model_driven(
+            mode=mode,
+            passage_strategy=passage_strategy,
+            max_output_tokens=max_output_tokens,
+            min_keep_probability=min_keep_probability,
+            window_chars=window_chars,
+            **options,
+        )
 
     @property
     def passage_cleanup(self) -> bool:
-        return self.remove_boilerplate or self.remove_contact_details
+        return self.mode == "task_focused" or self.remove_boilerplate or self.remove_contact_details
 
     @property
     def uses_passage_roles(self) -> bool:
@@ -229,6 +291,12 @@ class PruningPolicy:
 
     @property
     def prompt_version(self) -> str:
+        if self.passage_strategy == "inline":
+            return (
+                "inline-task-focused-v1"
+                if self.mode == "task_focused"
+                else "inline-marked-spans-v1"
+            )
         if self.passage_strategy == "block-first":
             return "shared-block-refine-v1"
         if self.passage_strategy == "keep-veto":
