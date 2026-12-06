@@ -152,13 +152,13 @@ Start by typing a **Task goal** (or clicking a 1-click preset such as **Support 
 
 ### Passages on a support email
 
-On a fictional backup-support email, local Flash v1.3 cut **2,653 characters to 1,643 (38.1% fewer)** using the passage checks now available under **Thorough checks**. With **Remove contact details** also enabled, the run shown below cut it to **1,235 characters (53.4% fewer)** and removed 29 of 49 passages. The cross-outs show which text was removed.
+On a fictional backup-support email using the **Support ticket · no contact info** preset and `Two-stage (default)` granularity, local Flash v1.3 cut **2,650 characters to 1,141 (56.9% fewer) in 0.29s** (2,026 model input tokens in 1 request), removing 23 of 41 passages including greetings, small talk, office anecdotes, personal contact details, and the confidentiality footer while retaining every technical server detail verbatim.
 
-![LessIsWise Passages mode showing the support email side by side with crossed-out removals and a 53.4% character reduction](docs/screenshots/passages-cleanup.jpg)
+![LessIsWise Web UI showing the goal studio, KPI savings cards, and side-by-side support email with crossed-out removals and a 56.9% character reduction in 0.29s](docs/screenshots/passages-cleanup.jpg)
 
-**Inspect model decisions** shows the role scores, the policy removal score, and the useful-information and actual-request checks when those checks ran. In this example, the greeting scored **98.4% for removal** and **1.2% for useful information**. The report of the nightly backup failure scored **99.7% to keep**.
+**Inspect model decisions** shows per-span **Kept** / **Removed** badges and continuous probability bars. In this example, the greetings scored **99.7–99.8% Drop**, the office move and coffee machine scored **96.1% Drop**, and the nightly Windows Server 2022 / VBR backup failure scored **99.8% Keep**.
 
-![Decision inspector showing why the greeting was removed and the nightly backup failure was kept](docs/screenshots/passage-scores.jpg)
+![Decision inspector showing per-span Keep and Drop probability bars for the support email](docs/screenshots/passage-scores.jpg)
 
 ## CLI and offline example
 

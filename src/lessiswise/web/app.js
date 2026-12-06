@@ -2,7 +2,68 @@
 const input = document.getElementById("input");
 const output = document.getElementById("output");
 const cleanButton = document.getElementById("clean");
+const loadSampleButton = document.getElementById("load-sample");
+const clearInputButton = document.getElementById("clear-input");
+const copyOutputButton = document.getElementById("copy-output");
 const buttonLabel = document.getElementById("button-label");
+const kpiStrip = document.getElementById("kpi-strip");
+const kpiReduction = document.getElementById("kpi-reduction");
+const kpiReductionBar = document.getElementById("kpi-reduction-bar");
+const kpiChars = document.getElementById("kpi-chars");
+const kpiBudget = document.getElementById("kpi-budget");
+const kpiLatency = document.getElementById("kpi-latency");
+const kpiWindows = document.getElementById("kpi-windows");
+const kpiTokens = document.getElementById("kpi-tokens");
+const kpiRequests = document.getElementById("kpi-requests");
+const SAMPLE_SUPPORT_EMAIL = `Subject: URGENT – Server Connection Issues and Random Freezing
+
+Hello dear Support Team at Avantage,
+
+I hope everyone is doing well and having a wonderful week!
+
+I'm writing because we've been experiencing a really frustrating technical problem lately. I've been working at this company for almost 6 years now, and I've never experienced anything quite like this before. We recently moved our office to a new building, and honestly, the coffee machine here is much better than at the old location, although the parking situation is terrible.
+
+Anyway, getting back to the issue.
+
+Every day at approximately 02:30 AM, our main Windows Server 2022 machine freezes for about 15–20 minutes, and the Veeam Backup & Replication (VBR) service loses its connection to the backup repository. Backup jobs fail with the message "Repository connection lost." Sometimes we have to restart the entire server manually to restore functionality.
+
+This has been happening for the past 9 days. We tried restarting the VBR services and updating Windows, but nothing has helped so far.
+
+Our IT manager, Robert, suggested that it might be related to the network switch, but I'm not convinced. We also purchased new office chairs last month, which shouldn't have anything to do with this, but I thought I'd mention it just in case.
+
+By the way, my daughter recently started university in Prague, and I've been helping her move into her apartment, so it's been a really stressful month for me.
+
+My personal information:
+
+- Full Name: Michael Anderson
+- Date of Birth: 14 March 1987
+- Phone: +1 (555) 014-8293
+- Personal Email: michael.anderson@example.com
+- Work Email: michael.anderson@northbridge.example.com
+- Home Address: 2458 Oakwood Avenue, Springfield, IL 62704
+- Employee ID: EMP-58219
+- Department: IT Infrastructure
+
+Technical environment:
+
+- Server: SRV-BACKUP-03
+- Operating System: Windows Server 2022
+- VBR Version: 12.1
+- Server IP: 192.168.10.45
+- Backup Repository: NAS-BACKUP-02
+- Last failure: 02:34 AM
+
+Please help us resolve this issue as soon as possible because our management is getting increasingly concerned about unsuccessful backups.
+
+Also, if someone could recommend a good wireless keyboard, that would be fantastic. Mine has been acting strangely lately.
+
+Thank you very much for your assistance, and I hope you have a fantastic day!
+
+Best regards,
+Michael Anderson
+Senior IT Administrator
+
+Confidentiality Notice: This email and its contents are intended only for the designated recipient. If you received this message by mistake, please delete it immediately and notify the sender. Please consider the environment before printing this email.`;
 const statusText = document.getElementById("status");
 const modelState = document.getElementById("model-state");
 const modelPicker = document.getElementById("model");
@@ -80,6 +141,8 @@ function refreshCounts() {
   input.setAttribute("aria-invalid", String(inputTooLong));
   const showingDiff = passageDiffAvailable && diffToggle.checked;
   document.getElementById("output-count").textContent = `${showingDiff ? "Cleaned: " : ""}${characterCount(output.value)} characters`;
+  clearInputButton.hidden = !input.value;
+  copyOutputButton.hidden = !output.value;
   cleanButton.disabled = busy || !modelsReady || (isRemoteModel() && !remoteReady) || inputTooLong || !input.value.trim();
 }
 function showResultView() {
@@ -279,8 +342,9 @@ function renderDecisions(data, source) {
   if (!words && !audit?.block_pruning?.refinement_skip_reason) explanation = explanation.replaceAll("above 50%", `above ${(data.thresholds.passage * 100).toFixed(0)}%`);
   if (audit?.word_thresholds && words) explanation += `Word proposals need a deletion score above ${(audit.word_thresholds.delete * 100).toFixed(0)}% and content/review scores below ${(audit.word_thresholds.retain * 100).toFixed(0)}%. Their combined review needs preservation above that deletion cutoff and overall loss below the loss cutoff. Additional subject, value, constraint, and relation checks must each score loss below ${(audit.word_thresholds.review_loss * 100).toFixed(0)}%. `;
   if (words && audit?.candidate_readout === "word_function_roles-v1") explanation += "Word/pair proposals compete between dispensable wording, substantive content, and wording needed for review. Each proposal includes its exact local before/after excerpt. ";
-  if (data.remove_boilerplate) explanation += spanActions ? "Sentence and clause decisions can remove ancillary material before optional word scoring. " : "Whole ancillary passages are judged by role. A word can carry literal meaning yet belong to a removable footer. ";
-  if (data.remove_contact_details) explanation += "Contact details needed for the issue, action, or text review are retained. " + (spanActions ? "Separately scored clauses can keep issue context while removing adjacent padding. " : words ? "Mixed passages stay for ordinary word scoring. " : "Mixed passages are kept whole. ");
+  const goalFocused = data.prompt_version === "inline-task-focused-v1";
+  if (data.remove_boilerplate && !goalFocused) explanation += spanActions ? "Sentence and clause decisions can remove ancillary material before optional word scoring. " : "Whole ancillary passages are judged by role. A word can carry literal meaning yet belong to a removable footer. ";
+  if (data.remove_contact_details && !goalFocused) explanation += "Contact details needed for the issue, action, or text review are retained. " + (spanActions ? "Separately scored clauses can keep issue context while removing adjacent padding. " : words ? "Mixed passages stay for ordinary word scoring. " : "Mixed passages are kept whole. ");
   document.getElementById("decision-explanation").textContent = selection
     ? "The model selects passages in one request. Mixed sentences stay whole, and retained text is copied from the original."
     : explanation + "Cutoffs are experimental; model judgments can be wrong.";
@@ -289,21 +353,56 @@ function renderDecisions(data, source) {
   const passageRows = (scoped || inlineScoring) && audit && !selection ? audit.role_passages || audit.candidates.filter(row => row.id.startsWith("p")) : [];
   passageScores.hidden = passageRows.length === 0;
   passageRows.forEach(row => {
+    const card = document.createElement("div");
+    card.className = "score-item" + (row.removed ? " score-removed" : "");
     const passage = document.createElement("p");
     passage.textContent = Array.from(source).slice(row.start, row.end).join("");
-    const scores = document.createElement("small");
-    if (row.probabilities) {
-      scores.textContent = `Role: ${row.role.replaceAll("_", " ")} · ${Object.entries(row.probabilities).map(([role, probability]) => `${role.replaceAll("_", " ")}: ${(probability * 100).toFixed(1)}%`).join(" · ")} · ${row.removed ? "Removed" : "Kept"}${words && row.word_editing ? " · Word pass: " + row.word_editing.replaceAll("_", " ") : ""}`;
-      if (row.role_stage) scores.textContent += ` · Policy: ${row.role_stage}`;
-      if (row.boilerplate_evaluation) scores.textContent += ` · Boilerplate decision retained this passage (${row.boilerplate_evaluation.role.replaceAll("_", " ")})`;
-      if (row.removal_probability != null) scores.textContent += ` · Policy removal score: ${(row.removal_probability * 100).toFixed(1)}%`;
-      if (row.retention_reason === "substantive_component") scores.textContent += " · Kept: a clause may carry substantive content or useful context";
-      if (row.information_probability != null) scores.textContent += ` · Useful information: ${(row.information_probability * 100).toFixed(1)}% · Actual request: ${(row.author_intent_probability * 100).toFixed(1)}%`;
-      if (row.keep_probability != null) scores.textContent += ` · Keep score: ${(row.keep_probability * 100).toFixed(1)}% · Keep check: ${row.keep_confirmation == null ? "not needed" : (row.keep_confirmation * 100).toFixed(1) + "%"}`;
-    } else {
-      scores.textContent = `Boilerplate: ${(row.preserved * 100).toFixed(1)}% · Case-specific content: ${(row.information_loss * 100).toFixed(1)}%${row.context_required == null ? "" : " · Text-review context: " + (row.context_required * 100).toFixed(1) + "%"} · ${row.applied ? "Removed" : "Kept"}`;
+    const meta = document.createElement("div");
+    meta.className = "score-meta";
+    const badge = document.createElement("span");
+    badge.className = "decision-pill " + (row.removed ? "pill-remove" : "pill-keep");
+    badge.textContent = row.removed ? "Removed" : "Kept";
+    meta.append(badge);
+    if (row.probabilities && Object.keys(row.probabilities).length) {
+      const keepScore = row.probabilities.keep;
+      const dropScore = row.removal_probability;
+      const makeProbBar = (label, value, fillClass) => {
+        const bar = document.createElement("span");
+        bar.className = "prob-bar";
+        bar.append(document.createTextNode(`${label} ${(value * 100).toFixed(1)}% `));
+        const track = document.createElement("span");
+        track.className = "prob-track";
+        const fill = document.createElement("span");
+        fill.className = fillClass;
+        fill.style.width = `${Math.max(0, Math.min(100, Math.round(value * 100)))}%`;
+        track.append(fill);
+        bar.append(track);
+        return bar;
+      };
+      if (keepScore != null) meta.append(makeProbBar("Keep", keepScore, "prob-fill-keep"));
+      if (dropScore != null) meta.append(makeProbBar("Drop", dropScore, "prob-fill-remove"));
+      const details = [];
+      if (row.stage) details.push(row.stage.replaceAll("_", " "));
+      if (row.budget_removed) details.push("ranked for token budget");
+      if (row.information_probability != null) details.push(`useful info: ${(row.information_probability * 100).toFixed(1)}%`);
+      if (row.author_intent_probability != null) details.push(`author request: ${(row.author_intent_probability * 100).toFixed(1)}%`);
+      if (row.keep_probability != null) details.push(`keep score: ${(row.keep_probability * 100).toFixed(1)}%`);
+      if (details.length) {
+        const note = document.createElement("span");
+        note.textContent = details.join(" · ");
+        meta.append(note);
+      }
+    } else if (row.preserved != null) {
+      const note = document.createElement("span");
+      note.textContent = `Boilerplate: ${(row.preserved * 100).toFixed(1)}% · Case content: ${(row.information_loss * 100).toFixed(1)}%`;
+      meta.append(note);
+    } else if (row.role) {
+      const note = document.createElement("span");
+      note.textContent = row.role.replaceAll("_", " ");
+      meta.append(note);
     }
-    passageScores.append(passage, scores);
+    card.append(passage, meta);
+    passageScores.append(card);
   });
   wordMap.replaceChildren();
   wordMap.hidden = !words;
@@ -352,14 +451,49 @@ function renderDecisions(data, source) {
 function clearResult() {
   output.value = "";
   clearPassageDiff();
-  output.placeholder = "Your cleaned text will appear here.";
+  output.placeholder = "Your verbatim cleaned text will appear here.";
   metrics.textContent = "";
+  kpiStrip.hidden = true;
   inspection.hidden = true;
   work.hidden = true;
   message("Ready when you are.");
   refreshCounts();
 }
 input.addEventListener("input", clearResult);
+clearInputButton.addEventListener("click", () => {
+  input.value = "";
+  clearResult();
+  input.focus();
+});
+copyOutputButton.addEventListener("click", async () => {
+  if (!output.value) return;
+  try {
+    await navigator.clipboard.writeText(output.value);
+    copyOutputButton.textContent = "Copied!";
+    setTimeout(() => { copyOutputButton.textContent = "Copy cleaned"; }, 1400);
+  } catch {
+    output.select();
+  }
+});
+loadSampleButton.addEventListener("click", () => {
+  input.value = SAMPLE_SUPPORT_EMAIL;
+  const supportPreset = presetChips[0];
+  if (supportPreset && !goalInput.value.trim()) {
+    goalInput.value = supportPreset.dataset.goal || "";
+  }
+  updateBlockControl();
+  showThresholds();
+  clearResult();
+  input.focus();
+  input.setSelectionRange(0, 0);
+  input.scrollTop = 0;
+});
+[input, goalInput].forEach(el => el.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !cleanButton.disabled) {
+    event.preventDefault();
+    cleanButton.click();
+  }
+}));
 function scopeChanged() {
   modePicker.options[0].textContent = boilerplateSwitch.checked || contactSwitch.checked ? "Passages → words · experimental" : "Words/spans · experimental";
   clearResult();
@@ -484,7 +618,23 @@ cleanButton.addEventListener("click", async () => {
     }
     const covBadge = data.coverage && data.coverage.windows_total > 1 ? ` · ${data.coverage.windows_assessed}/${data.coverage.windows_total} windows` : "";
     const budgetBadge = data.budget_pruning ? ` · ${data.budget_pruning.achieved_tokens}/${data.budget_pruning.target_tokens} est. tokens${data.budget_pruning.budget_met ? "" : " (floor kept facts)"}` : "";
-    metrics.textContent = `${(data.stats.character_reduction * 100).toFixed(1)}% fewer characters · ${data.stats.elapsed_seconds.toFixed(2)}s${covBadge}${budgetBadge}`;
+    const redPct = Math.max(0, Math.min(100, data.stats.character_reduction * 100));
+    metrics.textContent = `${redPct.toFixed(1)}% fewer characters · ${data.stats.elapsed_seconds.toFixed(2)}s${covBadge}${budgetBadge}`;
+    kpiReduction.textContent = `${redPct.toFixed(1)}%`;
+    kpiReductionBar.style.width = `${redPct.toFixed(1)}%`;
+    kpiChars.textContent = `${data.stats.output_chars.toLocaleString()} / ${data.stats.input_chars.toLocaleString()}`;
+    kpiBudget.textContent = data.budget_pruning
+      ? `${data.budget_pruning.achieved_tokens}/${data.budget_pruning.target_tokens} est. tokens${data.budget_pruning.budget_met ? " · met" : " · floor kept facts"}`
+      : `${data.source_map.length} verbatim slices`;
+    kpiLatency.textContent = `${data.stats.elapsed_seconds.toFixed(2)}s`;
+    kpiWindows.textContent = data.coverage
+      ? `${data.coverage.windows_assessed}/${data.coverage.windows_total} window${data.coverage.windows_total === 1 ? "" : "s"} · ${(data.granularity || "sentence").replace("_", "-")}`
+      : `${(data.granularity || "sentence").replace("_", "-")}`;
+    kpiTokens.textContent = data.work.model_input_tokens == null
+      ? `${data.work.questions} scores`
+      : `${data.work.model_input_tokens.toLocaleString()} tok`;
+    kpiRequests.textContent = `${data.work.requests} request${data.work.requests === 1 ? "" : "s"} · ${data.work.questions} scores`;
+    kpiStrip.hidden = false;
     renderDecisions(data, input.value);
     work.hidden = false;
     const outputUnit = isRemoteModel() ? " model output tokens" : " model prompts";
