@@ -13,6 +13,8 @@ const contactSwitch = document.getElementById("remove-contact-details");
 const thoroughSwitch = document.getElementById("thorough");
 const blockSwitch = document.getElementById("block-first");
 const goalInput = document.getElementById("goal");
+const goalModeNote = document.getElementById("goal-mode-note");
+const presetChips = Array.from(document.querySelectorAll(".preset-chip"));
 const maxTokensInput = document.getElementById("max-output-tokens");
 const minKeepSlider = document.getElementById("min-keep-probability");
 const passageThreshold = document.getElementById("passage-threshold");
@@ -36,13 +38,21 @@ let inputCharacterLimit = null;
 let inputTooLong = false;
 
 function updateBlockControl() {
-  const hasGoalOrBudget = Boolean(goalInput.value.trim() || maxTokensInput.value.trim());
+  const hasGoal = Boolean(goalInput.value.trim());
+  const hasGoalOrBudget = Boolean(hasGoal || maxTokensInput.value.trim());
   blockSwitch.disabled = busy || !blockSupported || hasGoalOrBudget;
   if (hasGoalOrBudget) blockSwitch.checked = false;
+  boilerplateSwitch.disabled = busy || hasGoal;
+  contactSwitch.disabled = busy || hasGoal;
+  goalModeNote.hidden = !hasGoal;
   thoroughSwitch.disabled = busy || modePicker.value === "words" || blockSwitch.checked;
   goalInput.disabled = busy || modePicker.value === "words";
   maxTokensInput.disabled = busy || modePicker.value === "words";
   minKeepSlider.disabled = busy || modePicker.value === "words" || !maxTokensInput.value.trim();
+  presetChips.forEach(chip => {
+    chip.disabled = busy || modePicker.value === "words";
+    chip.classList.toggle("active", Boolean(chip.dataset.goal) && chip.dataset.goal === goalInput.value.trim());
+  });
 }
 
 function isRemoteModel() {
@@ -358,6 +368,12 @@ function showThresholds() {
 }
 [passageThreshold, wordThreshold, minKeepSlider].forEach(control => control.addEventListener("input", () => { showThresholds(); clearResult(); }));
 [goalInput, maxTokensInput].forEach(control => control.addEventListener("input", () => { updateBlockControl(); showThresholds(); clearResult(); }));
+presetChips.forEach(chip => chip.addEventListener("click", () => {
+  goalInput.value = chip.dataset.goal || "";
+  updateBlockControl();
+  showThresholds();
+  clearResult();
+}));
 modelPicker.addEventListener("change", () => { showThresholds(); clearResult(); checkModel(); });
 modePicker.addEventListener("change", () => {
   document.getElementById("workspace").classList.toggle("word-mode", modePicker.value === "words");
@@ -460,8 +476,6 @@ cleanButton.addEventListener("click", async () => {
     input.readOnly = false;
     modelPicker.disabled = !modelsReady || modelPicker.options.length < 2;
     modePicker.disabled = false;
-    boilerplateSwitch.disabled = false;
-    contactSwitch.disabled = false;
     updateBlockControl();
     passageThreshold.disabled = false;
     wordThreshold.disabled = false;
@@ -472,4 +486,5 @@ cleanButton.addEventListener("click", async () => {
 });
 refreshCounts();
 showThresholds();
+updateBlockControl();
 loadModels();

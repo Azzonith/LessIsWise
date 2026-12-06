@@ -34,6 +34,24 @@ CONTACT_DETAILS_RULE = (
 )
 
 
+GOALS: dict[str, str] = {
+    "support_ticket": (
+        "Preserve only details relevant to resolving the support ticket (issues, symptoms, "
+        "environments, identifiers, error messages, constraints, and requests). Exclude "
+        "personal/contact information, greetings, sign-offs, disclaimers, and small talk."
+    ),
+    "facts": (
+        "Preserve all substantive facts, requests, issues, identifiers, values, conditions, "
+        "constraints, negations, and code. Remove routine greetings, sign-offs, disclaimers, "
+        "boilerplate, and unrelated small talk."
+    ),
+    "technical": (
+        "Preserve only technical facts, errors, configurations, commands, code, identifiers, "
+        "and operational constraints. Exclude conversational framing, personal details, "
+        "and boilerplate."
+    ),
+}
+
 type PassageStrategy = Literal["inline", "guarded", "single-pass", "keep-veto", "block-first"]
 
 
@@ -225,6 +243,31 @@ class PruningPolicy:
         }
         options.update(kwargs)
         return cls(mode=mode, profile="model-v1", **options)
+
+    @classmethod
+    def for_goal(
+        cls,
+        *,
+        thorough: bool = False,
+        passage_threshold: float = 0.55,
+        max_output_tokens: int | None = None,
+        min_keep_probability: float = 0.85,
+        window_chars: int | None = 3500,
+        preserve_tone: bool = False,
+        on_provider_error: Literal["keep", "raise"] = "keep",
+    ) -> PruningPolicy:
+        """Build goal-focused binary keep/drop pruning with automatic windowing."""
+        return cls.cleanup(
+            mode="task_focused",
+            thorough=thorough,
+            passage_strategy="inline",
+            passage_threshold=passage_threshold,
+            max_output_tokens=max_output_tokens,
+            min_keep_probability=min_keep_probability,
+            window_chars=window_chars,
+            preserve_tone=preserve_tone,
+            on_provider_error=on_provider_error,
+        )
 
     @classmethod
     def cleanup(

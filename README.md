@@ -4,9 +4,9 @@ LessIsWise is a traceable, extractive text pruner for LLM pipelines (RAG, agents
 
 Three core pipeline capabilities:
 
-1. **Fast verbatim cleanup (`preserve_facts`)** — removes greetings, disclaimers, boilerplate, and unrelated asides with automatic paragraph-aligned windowing for long documents.
-2. **Goal-conditioned extractive pruning (`task_focused`)** — supply a `goal="..."` to retain only facts, code, constraints, and context needed for that task (~75–80% reduction in local tests).
-3. **Probability-ranked budget fitting (`max_output_tokens`)** — uses the Decider's continuous keep probabilities to drop the lowest-value spans first until the output fits a token budget, while honoring a `min_keep_probability` safety floor so critical facts are never dropped.
+1. **Goal-conditioned extractive pruning (`PruningPolicy.for_goal()`)** — pass any natural-language `goal="..."` (or a built-in preset from `GOALS`) and the Decider scores every span in one binary `keep`/`drop` pass (~75–80% reduction in local tests, automatic paragraph-aligned windowing for long documents).
+2. **Probability-ranked budget fitting (`max_output_tokens`)** — uses the Decider's continuous keep probabilities to drop the lowest-value spans first until the output fits a token budget, while honoring a `min_keep_probability` safety floor so critical facts are never dropped.
+3. **Default verbatim cleanup (`PruningPolicy.cleanup()`)** — removes routine greetings, disclaimers, boilerplate, and unrelated asides when no specific task goal is provided.
 
 [See the browser demo in action](#passages-on-a-support-email).
 
@@ -16,32 +16,32 @@ From a checkout, install the library in your Python 3.14 environment with `pytho
 
 ~~~python
 from decimal import Decimal
-from lessiswise import Pruner, PruningPolicy, TargetProfile, TiktokenCounter
+from lessiswise import GOALS, Pruner, PruningPolicy, TargetProfile, TiktokenCounter
 from lessiswise.providers import OpenAIDecisionsProvider, OpenAIPassageProvider
 
-# 1. Fast verbatim cleanup (one-pass OpenAI Responses, or inline-marked Decider on Flash/OpenAI Decisions)
+# 1. Goal-focused extractive pruning + probability-ranked budget fitting (recommended)
+target = TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.50"))
+with Pruner(
+    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
+    policy=PruningPolicy.for_goal(min_keep_probability=0.85),
+    target=target,
+) as pruner:
+    result = pruner.prune(
+        long_support_email,
+        goal=GOALS["support_ticket"],  # or any custom goal string
+        max_output_tokens=1500,
+    )
+    downstream_input = result.text
+    coverage = result.provenance["coverage"]
+    budget = result.provenance["budget_pruning"]
+
+# 2. Default no-goal cleanup (one-pass OpenAI Responses, or inline-marked Decider on Flash)
 with Pruner(
     OpenAIPassageProvider.from_env(model="gpt-6-luna"),
     policy=PruningPolicy.cleanup(remove_boilerplate=True),
 ) as pruner:
     result = pruner.prune("Hello! The VPN connection drops after five minutes.")
     downstream_input = result.text
-
-# 2. Goal-conditioned extractive pruning + probability-ranked budget fitting (Decider backend)
-target = TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.50"))
-with Pruner(
-    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
-    policy=PruningPolicy.cleanup(mode="task_focused", min_keep_probability=0.85),
-    target=target,
-) as pruner:
-    result = pruner.prune(
-        long_incident_thread,
-        goal="Find the root cause, error code, and expiry deadline for the TLS failure",
-        max_output_tokens=1500,
-    )
-    downstream_input = result.text
-    coverage = result.provenance["coverage"]
-    budget = result.provenance["budget_pruning"]
 ~~~
 
 Reuse the pruner across inputs. With a Decider backend (`FlashV13IsolatedProvider` or `OpenAIDecisionsProvider`), `PruningPolicy.cleanup()` uses the **inline-marked (`<sN>`) shared-rubric protocol** (`0.55` default cutoff) and automatically splits long inputs into paragraph-aligned windows with read-only overlap context (sequential small packs on Flash; bounded concurrent dispatch in `AsyncPruner` for remote providers). For extra clause-level checks and final review rollback on short `preserve_facts` inputs, pass `thorough=True`. Inspect `result.status`, `result.reason`, and `result.provenance["coverage"]` to distinguish completed, skipped, partially assessed, or fallback runs. [Python API](#python-api).

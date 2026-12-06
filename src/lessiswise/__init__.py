@@ -10,7 +10,7 @@ from .errors import (
     ValidationError,
 )
 from .models import ExecutionLimits, PriceSchedule, PruneResult, SourceRange, Status
-from .policy import PruningPolicy
+from .policy import GOALS, PruningPolicy
 
 __version__ = "0.1.0a1"
 
@@ -18,6 +18,7 @@ __all__ = [
     "AsyncPruner",
     "ConfigurationError",
     "ExecutionLimits",
+    "GOALS",
     "LessIsWiseError",
     "PriceSchedule",
     "ProviderError",

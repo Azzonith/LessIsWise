@@ -18,39 +18,54 @@
       </div>
     </header>
     <section class="intro">
-      <div><h1>Give your text some space.</h1><p>Paste text, clean it, and compare what the model keeps.</p></div>
+      <div><h1>Give your text some space.</h1><p>Tell the Decider what to keep — or pick a preset — and compare every verbatim cut.</p></div>
       <button id="clean" type="button" disabled><span id="button-label">Clean text</span><span aria-hidden="true">→</span></button>
     </section>
-    <label class="scope-control"><input type="checkbox" id="remove-boilerplate" checked> Remove routine boilerplate <span>Keep case-specific content and instructions.</span></label>
-    <label class="scope-control"><input type="checkbox" id="remove-contact-details" aria-describedby="contact-note"> Remove contact details <span id="contact-note">Keep addresses or numbers needed for the issue or a required action.</span></label>
-    <label class="scope-control"><input type="checkbox" id="thorough" aria-describedby="thorough-note"> Thorough checks <span id="thorough-note">Verify proposed cuts. Regular Passages uses fast inline scoring and automatic windowing.</span></label>
-    <label class="scope-control"><input type="checkbox" id="block-first" disabled> Group paragraphs and lists first <span>Score whole blocks first, then inspect smaller parts of mixed blocks.</span></label>
-    <div class="pipeline-controls">
-      <div class="pipeline-control pipeline-goal">
-        <label for="goal">Task goal <span>(optional — switches to goal-focused pruning)</span></label>
-        <input id="goal" type="text" placeholder="e.g. Find the root cause, error details, and operational constraints…">
+    <section class="goal-panel" aria-label="Pruning goal and token budget">
+      <div class="pipeline-controls">
+        <div class="pipeline-control pipeline-goal">
+          <label for="goal">Task goal <span>Describe what to keep or exclude (leave blank for default cleanup)</span></label>
+          <input id="goal" type="text" placeholder="e.g. Preserve only details relevant to the support ticket, exclude contact info">
+        </div>
+        <div class="pipeline-control pipeline-budget">
+          <label for="max-output-tokens">Max output tokens <span>(optional)</span></label>
+          <input id="max-output-tokens" type="number" min="1" step="1" placeholder="e.g. 500">
+        </div>
+        <div class="pipeline-control pipeline-floor">
+          <label for="min-keep-probability">Budget safety floor <output id="min-keep-value" for="min-keep-probability">85%</output></label>
+          <input id="min-keep-probability" type="range" min="50" max="100" step="1" value="85">
+        </div>
       </div>
-      <div class="pipeline-control pipeline-budget">
-        <label for="max-output-tokens">Max output tokens <span>(optional)</span></label>
-        <input id="max-output-tokens" type="number" min="1" step="1" placeholder="e.g. 500">
+      <div class="goal-presets" role="group" aria-label="Goal presets">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-chip" data-goal="Preserve only details relevant to resolving the support ticket (issues, symptoms, environments, identifiers, error messages, constraints, and requests). Exclude personal/contact information, greetings, sign-offs, disclaimers, and small talk.">Support ticket · no contact info</button>
+        <button type="button" class="preset-chip" data-goal="Preserve all substantive facts, requests, issues, identifiers, values, conditions, constraints, negations, and code. Remove routine greetings, sign-offs, disclaimers, boilerplate, and unrelated small talk.">Facts &amp; requests only</button>
+        <button type="button" class="preset-chip" data-goal="Preserve only technical facts, errors, configurations, commands, code, identifiers, and operational constraints. Exclude conversational framing, personal details, and boilerplate.">Technical details &amp; code</button>
+        <button type="button" class="preset-chip preset-clear" data-goal="">Clear goal</button>
       </div>
-      <div class="pipeline-control pipeline-floor">
-        <label for="min-keep-probability">Budget safety floor <output id="min-keep-value" for="min-keep-probability">85%</output></label>
-        <input id="min-keep-probability" type="range" min="50" max="100" step="1" value="85">
+      <p id="goal-mode-note" class="goal-mode-note" hidden>Goal-focused mode active: the Decider scores every span directly against your goal (boilerplate/contact checkboxes are bypassed).</p>
+    </section>
+    <details class="advanced-controls">
+      <summary>Thresholds &amp; legacy cleanup options</summary>
+      <div class="advanced-body">
+        <label class="scope-control"><input type="checkbox" id="remove-boilerplate" checked> Remove routine boilerplate <span>Used only when Task goal is empty.</span></label>
+        <label class="scope-control"><input type="checkbox" id="remove-contact-details" aria-describedby="contact-note"> Remove contact details <span id="contact-note">Used only when Task goal is empty.</span></label>
+        <label class="scope-control"><input type="checkbox" id="thorough" aria-describedby="thorough-note"> Thorough checks <span id="thorough-note">Verify proposed cuts with extra preservation guards.</span></label>
+        <label class="scope-control"><input type="checkbox" id="block-first" disabled> Group paragraphs and lists first <span>Legacy strategy: score whole blocks first, then refine mixed blocks.</span></label>
+        <div class="threshold-controls">
+          <div class="threshold-control">
+            <label for="passage-threshold">Passage removal threshold <output id="passage-threshold-value" for="passage-threshold">55%</output></label>
+            <input id="passage-threshold" type="range" min="50" max="100" step="1" value="55" aria-describedby="passage-threshold-note">
+            <small id="passage-threshold-note">Lower removes more passages. Higher keeps more.</small>
+          </div>
+          <div id="word-threshold-control" class="threshold-control" hidden>
+            <label for="word-threshold">Word removal threshold <output id="word-threshold-value" for="word-threshold">90%</output></label>
+            <input id="word-threshold" type="range" min="50" max="100" step="1" value="90" aria-describedby="word-threshold-note">
+            <small id="word-threshold-note">Deletion above 90%, content/review below 10%. Lower allows more edits.</small>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="threshold-controls">
-      <div class="threshold-control">
-        <label for="passage-threshold">Passage removal threshold <output id="passage-threshold-value" for="passage-threshold">55%</output></label>
-        <input id="passage-threshold" type="range" min="50" max="100" step="1" value="55" aria-describedby="passage-threshold-note">
-        <small id="passage-threshold-note">Lower removes more passages. Higher keeps more.</small>
-      </div>
-      <div id="word-threshold-control" class="threshold-control" hidden>
-        <label for="word-threshold">Word removal threshold <output id="word-threshold-value" for="word-threshold">90%</output></label>
-        <input id="word-threshold" type="range" min="50" max="100" step="1" value="90" aria-describedby="word-threshold-note">
-        <small id="word-threshold-note">Deletion above 90%, content/review below 10%. Lower allows more edits.</small>
-      </div>
-    </div>
+    </details>
     <p id="word-note" class="word-note" hidden>Word thresholds are experimental model scores. Lower values allow more compression and can change meaning. Compare the output with the input.</p>
     <section class="panes" aria-label="Text comparison">
       <div class="pane">

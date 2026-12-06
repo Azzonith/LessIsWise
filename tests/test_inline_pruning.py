@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from lessiswise import (
+    GOALS,
     ConfigurationError,
     ExecutionLimits,
     Pruner,
@@ -415,3 +416,22 @@ def test_api_request_schema_accepts_goal_and_max_output_tokens():
         PruneRequest(text="Hello!", mode="words", goal="Diagnose")
     with pytest.raises(ValueError, match="passages mode"):
         PruneRequest(text="Hello!", mode="words", max_output_tokens=50)
+
+
+def test_for_goal_factory_and_builtin_goal_presets():
+    assert set(GOALS) >= {"support_ticket", "facts", "technical"}
+    policy = PruningPolicy.for_goal(max_output_tokens=300, min_keep_probability=0.9)
+    assert policy.mode == "task_focused"
+    assert policy.passage_strategy == "inline"
+    assert policy.delete_threshold == 0.55
+    assert policy.max_output_tokens == 300
+    assert policy.min_keep_probability == 0.9
+
+    provider = InlineMockProvider(drop_phrases=("Coffee machine",))
+    with Pruner(provider, policy=policy) as pruner:
+        res = pruner.prune(
+            "Coffee machine is great.\nBackup job failed with error E-42.",
+            goal=GOALS["support_ticket"],
+        )
+    assert res.text == "Backup job failed with error E-42."
+    assert GOALS["support_ticket"] in provider.requests[0].state
