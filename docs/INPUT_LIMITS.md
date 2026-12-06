@@ -30,7 +30,13 @@ Word compression follows passage cleanup. If retained text or its remaining budg
 
 ## Practical consequence and windowing
 
-The default inline-marked Passages strategy (`inline`, including `PruningPolicy.for_goal()` and `PruningPolicy.cleanup()`) now automatically splits long inputs (above `window_chars=3500`) on paragraph boundaries into disjoint owned windows with 1-paragraph read-only overlap context. It scales linearly up to the 100,000-character API/editor limit, retains any single over-context window verbatim, and reports `provenance["coverage"]`.
+The default inline-marked Passages strategy (`inline`, including `PruningPolicy.for_goal()` and `PruningPolicy.cleanup()`) automatically splits long inputs into disjoint owned windows with read-only overlap context:
+
+- **`granularity="two_stage"`** (default for `for_goal()` and the Web UI): short inputs (`<= window_chars`) or single/two-paragraph texts run one sentence pass; long multi-paragraph documents run a global **16,000-character** paragraph pass (Stage 1) to filter irrelevant sections with full cross-document visibility, followed by conservative sentence refinement (`max(delete_threshold, 0.98)`) on surviving paragraphs only (Stage 2).
+- **`granularity="paragraph"`** (dedicated RAG fast path): scores whole paragraphs in **16,000-character** windows (~1.23× token amplification).
+- **`granularity="sentence"`**: splits on paragraph boundaries (default `window_chars=3500`) and also splits oversized single-paragraph walls of text (such as unformatted transcripts with no blank lines) cleanly along sentence boundaries so windows stay bounded.
+
+Inline windowing scales linearly up to the 100,000-character API/editor limit (with Perplexity Cloud Decisions supporting up to 200K tokens / `max_concurrency=8` and OpenAI Decisions 32K tokens / `max_concurrency=8`), retains any single over-context window verbatim, and reports `provenance["coverage"]`.
 
 Legacy whole-document strategies (`guarded`, `block-first`, `keep-veto`, and experimental `word-v1`) still require the full document and required checks to fit within one context window and skip cleanly without truncation if exceeded.
 

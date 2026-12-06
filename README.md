@@ -4,7 +4,7 @@ LessIsWise is a traceable, extractive text pruner for LLM pipelines (RAG, agents
 
 Three core pipeline capabilities:
 
-1. **Goal-conditioned extractive pruning (`PruningPolicy.for_goal()`)** — pass any natural-language `goal="..."` (or a built-in preset from `GOALS`) and the Decider scores spans in binary `keep`/`drop` passes. Defaults to **`granularity="two_stage"`** (single sentence pass on short docs; global 16K-char paragraph filter → sentence refinement on long multi-paragraph RAG contexts), or select `granularity="paragraph"` (single-pass chunk filtering — **97.6% extractive answer recall**, **83.5% reduction**, **1.23× tokens** on HotpotQA) or `granularity="sentence"`.
+1. **Goal-conditioned extractive pruning (`PruningPolicy.for_goal()`)** — pass any natural-language `goal="..."` (or a built-in preset from `GOALS`) and the Decider scores spans in binary `keep`/`drop` passes. Defaults to **`granularity="two_stage"`** (single sentence pass on short docs; global 16K-char paragraph filter → conservative `0.98`-floor sentence refinement on long multi-paragraph docs — **97.6% answer recall**, **92.6% supporting-fact recall**, **90.0% reduction** on HotpotQA), or select **`granularity="paragraph"`** for maximum RAG speed/coherence (**97.6% answer recall**, **95.9% supporting-fact recall**, **83.5% reduction**, **1.23× tokens**), or **`granularity="sentence"`**.
 2. **Probability-ranked budget fitting (`max_output_tokens`)** — uses the Decider's continuous keep probabilities to drop the lowest-value spans first until the output fits a token budget, while honoring a `min_keep_probability` safety floor so critical facts are never dropped.
 3. **Default verbatim cleanup (`PruningPolicy.cleanup()`)** — removes routine greetings, disclaimers, boilerplate, and unrelated asides when no specific task goal is provided.
 
@@ -270,9 +270,9 @@ GitLab CI runs the offline checks on Python 3.14 and attaches the wheel and sour
 
 ## Current boundaries
 
-The inline-marked Decider strategy operates on sentences and atomic fenced code blocks, automatically windowing long documents on paragraph boundaries with read-only overlap context (keeping cross-window coverage explicit in `result.provenance["coverage"]`). Legacy clause-level `guarded`, `block-first`, `keep-veto`, and experimental `word-v1` profiles remain available via explicit policy options.
+The inline-marked Decider strategy supports `two_stage` (default for `for_goal()` and the Web UI), `paragraph` (16K-char windows for multi-doc RAG), and `sentence` (3.5K-char windows, automatically splitting oversized single-paragraph walls of text along sentence boundaries) with atomic fenced code blocks and explicit `result.provenance["coverage"]`. Legacy clause-level `guarded`, `block-first`, `keep-veto`, and experimental `word-v1` profiles remain available via explicit policy options.
 
-When using OpenAI, the input text (including protected ranges) is sent to OpenAI. With local Flash v1.3, all inference stays on-machine. Distant cross-section dependencies beyond the overlap paragraph can still be missed in windowed mode.
+When using Perplexity Cloud or OpenAI, the input text (including protected ranges) is sent to that provider. With local Flash v1.3, all inference stays on-machine. Distant cross-section dependencies beyond a single window can still be missed in windowed mode (use `two_stage` or `paragraph` to keep up to 16K-char multi-paragraph contexts in one global pass).
 
 Retaining source wording does not guarantee that deleting other passages preserves meaning. See the [design notes](DESIGN.md) and [benchmark index](benchmarks/README.md).
 
