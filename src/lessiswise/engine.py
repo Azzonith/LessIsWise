@@ -31,10 +31,9 @@ from .passage_spans import SPAN_SEGMENTER
 from .planning import make_plan
 from .policy import PruningPolicy
 from .providers.base import AsyncDecisionProvider, DecisionProvider, ProviderInfo
-from .rendering import identity_map, render
+from .rendering import PassageOutcome, identity_map, render
 from .segmentation import SEGMENTER_VERSION
 from .staged_pruning import STAGED_SEGMENTER
-from .word_pruning import WORD_SEGMENTER, WordOutcome, word_program
 
 
 @dataclass
@@ -51,7 +50,7 @@ class _Run:
     usage: list[ProviderUsage] = field(default_factory=list)
     answers: dict[str, float] = field(default_factory=dict)
     billing_unknown: bool = False
-    word_outcome: WordOutcome | None = None
+    passage_outcome: PassageOutcome | None = None
 
 
 class _Engine:
@@ -251,11 +250,6 @@ class _Engine:
             warnings[0] = (
                 "experimental_policy: passage selection can retain or remove text incorrectly"
             )
-        if run.policy.profile == "word-v1":
-            warnings[0] = (
-                "experimental_policy: word edits and combined checks use "
-                "uncalibrated model judgments"
-            )
         if self._info.name == "fixture":
             warnings.append("fixture_scores: offline replay does not measure model quality")
         if not self.target:
@@ -264,36 +258,36 @@ class _Engine:
             warnings.append("cost_incomplete: pricing or billed usage is unavailable")
         if self.target and not self.target.counter.exact:
             warnings.append("estimated_tokens: token non-expansion is not guaranteed")
-        word_audit = run.word_outcome[2] if run.word_outcome else None
-        if word_audit is not None:
-            budget_info = word_audit.get("budget_pruning")
+        passage_audit = run.passage_outcome[2] if run.passage_outcome else None
+        if passage_audit is not None:
+            budget_info = passage_audit.get("budget_pruning")
             if isinstance(budget_info, dict) and not budget_info.get("exact_counter", True):
                 warnings.append(
                     "budget_tokens_estimated: configure TargetProfile(TiktokenCounter(...)) "
                     "for exact token budgets"
                 )
-            coverage_info = word_audit.get("coverage")
+            coverage_info = passage_audit.get("coverage")
             if isinstance(coverage_info, dict) and not coverage_info.get("complete", True):
                 warnings.append(
                     "partial_coverage: some windows exceeded context limits and were "
                     "retained verbatim"
                 )
-        if word_audit is not None and status == Status.FALLBACK:
-            word_audit = {
-                **word_audit,
+        if passage_audit is not None and status == Status.FALLBACK:
+            passage_audit = {
+                **passage_audit,
                 "output_rolled_back": True,
                 "approved_edits": [],
                 "scope_removals": [],
                 **(
                     {
                         "role_passages": [
-                            {**item, "removed": False} for item in word_audit["role_passages"]
+                            {**item, "removed": False} for item in passage_audit["role_passages"]
                         ]
                     }
-                    if "role_passages" in word_audit
+                    if "role_passages" in passage_audit
                     else {}
                 ),
-                "candidates": [{**item, "applied": False} for item in word_audit["candidates"]],
+                "candidates": [{**item, "applied": False} for item in passage_audit["candidates"]],
             }
         return PruneResult(
             output,
@@ -328,18 +322,6 @@ class _Engine:
                     "remove_contact_details": run.policy.remove_contact_details,
                     "shared_scoring": run.policy.shared_scoring,
                     "passage_strategy": run.policy.passage_strategy,
-                    **(
-                        {
-                            "passage_first": run.policy.passage_first,
-                            "max_word_candidates": run.policy.max_word_candidates,
-                            "max_validation_rounds": run.policy.max_validation_rounds,
-                            "word_delete_threshold": run.policy.word_delete_threshold,
-                            "word_retain_threshold": run.policy.word_retain_threshold,
-                            "word_review_loss_threshold": run.policy.word_review_loss_threshold,
-                        }
-                        if run.policy.profile == "word-v1"
-                        else {}
-                    ),
                 },
                 "prompt_version": (
                     SELECTION_PROMPT_VERSION
@@ -354,21 +336,19 @@ class _Engine:
                     if run.policy.shared_scoring
                     else STAGED_SEGMENTER
                     if run.policy.uses_passage_roles
-                    else WORD_SEGMENTER
-                    if run.policy.profile == "word-v1"
                     else SEGMENTER_VERSION
                 ),
                 **(
-                    {"coverage": word_audit["coverage"]}
-                    if word_audit is not None and word_audit.get("coverage") is not None
+                    {"coverage": passage_audit["coverage"]}
+                    if passage_audit is not None and passage_audit.get("coverage") is not None
                     else {}
                 ),
                 **(
-                    {"budget_pruning": word_audit["budget_pruning"]}
-                    if word_audit is not None and word_audit.get("budget_pruning") is not None
+                    {"budget_pruning": passage_audit["budget_pruning"]}
+                    if passage_audit is not None and passage_audit.get("budget_pruning") is not None
                     else {}
                 ),
-                **({"word_pruning": word_audit} if word_audit is not None else {}),
+                **({"passage_pruning": passage_audit} if passage_audit is not None else {}),
                 "provider": self._info.name,
                 "requested_model": self._info.model,
                 "reported_models": sorted({r.model for r in run.responses}),
@@ -378,14 +358,9 @@ class _Engine:
         )
 
     def _apply(self, run: _Run) -> PruneResult:
-        if run.word_outcome is not None:
-            decisions, output, _ = run.word_outcome
-            reason = (
-                "validated_word_edits"
-                if run.policy.profile == "word-v1"
-                else "validated_passage_edits"
-            )
-            return self._result(run, Status.PRUNED, reason, decisions, output)
+        if run.passage_outcome is not None:
+            decisions, output, _ = run.passage_outcome
+            return self._result(run, Status.PRUNED, "validated_passage_edits", decisions, output)
         decisions = tuple(run.policy.decide(unit, run.answers) for unit in run.plan.units)
         return self._result(run, Status.PRUNED, "selected_spans", decisions)
 
@@ -421,12 +396,12 @@ class _Engine:
         return None
 
     def _request_waves(self, run: _Run) -> Iterator[tuple[DecisionRequest, ...]]:
-        if run.policy.profile != "word-v1" and not run.policy.uses_passage_roles:
+        if not run.policy.uses_passage_roles:
             for req in run.plan.requests:
                 yield (req,)
             return
         program: Generator[
-            DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], WordOutcome
+            DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], PassageOutcome
         ]
         if (
             run.policy.passage_strategy == "inline"
@@ -441,7 +416,7 @@ class _Engine:
                 max_output_tokens=run.max_output_tokens,
                 token_counter=self.target.counter if self.target is not None else None,
             )
-        elif run.policy.uses_passage_roles:
+        else:
             from .staged_pruning import staged_program
 
             program = staged_program(
@@ -452,12 +427,10 @@ class _Engine:
                 run.goal,
                 check_fine_budget=lambda plan: self._check_fine_budget(run, plan),
             )
-        else:
-            program = word_program(run.text, run.plan, self._info, run.policy, run.goal)
         try:
             item = next(program)
         except StopIteration as finished:
-            run.word_outcome = finished.value
+            run.passage_outcome = finished.value
             return
         while True:
             wave = item if isinstance(item, tuple) else (item,)
@@ -466,7 +439,7 @@ class _Engine:
             try:
                 item = program.send(needed)
             except StopIteration as finished:
-                run.word_outcome = finished.value
+                run.passage_outcome = finished.value
                 return
 
     def _fallback(

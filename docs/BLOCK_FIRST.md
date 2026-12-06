@@ -4,9 +4,9 @@ Block-first is an optional passage strategy for the Flash web UI and the separat
 
 ## Use
 
-In the local UI, choose **Passages** or **Passages → words** with a shared-scoring model, then check **Group paragraphs and lists first**. The Changes view highlights removals using the final source map. Decision inspection reports block routing and the smaller spans actually evaluated.
+In the local UI, expand **Thresholds & legacy cleanup options** with a shared-scoring model, then check **Group paragraphs and lists first**. The Changes view highlights removals using the final source map. Decision inspection reports block routing and the smaller spans actually evaluated.
 
-Python callers use `PruningPolicy.model_driven(shared_scoring=True, passage_strategy="block-first", ...)`, or `PruningPolicy.word_pruning(...)` with the same arguments. The web clean endpoint accepts `block_first: true` with `mode: "sentences"` or `mode: "words"`.
+Python callers use `PruningPolicy.model_driven(shared_scoring=True, passage_strategy="block-first", ...)`. The web clean endpoint accepts `block_first: true` with `mode: "sentences"`.
 
 ## Execution
 
@@ -14,11 +14,11 @@ Python callers use `PruningPolicy.model_driven(shared_scoring=True, passage_stra
 2. Index sentence and clause boundaries offline. Ordinary blocks with fewer than four spans go directly to guarded questions. Eligible larger and structured blocks receive one categorical question with three options covering fully needed, fully dispensable and mixed blocks.
 3. Keep a block intact when the whole-block keep score exceeds 0.70. No child gets a model question in that case. Propose whole-block deletion only above the greater of 0.90 and the selected passage deletion threshold. Both existing useful-information and actual-request checks must then permit deletion: information below the lesser of 0.50 and the configured information threshold, and request below 0.50. Otherwise refine the block. These are operating settings, not calibrated safety probabilities.
 4. Refine mixed or uncertain blocks with conditional deletion guards. Ordinary blocks use sentences or clauses. Structured blocks use physical rows or lines, preserving fence delimiters, table headers and dividers, and quote separators during refinement. The model checks whether deleting a line changes how the rest of the block is interpreted. Where independent, refinement questions share a request with small-span preservation checks. A proposed whole-block removal waits for its preservation checks before any child questions are generated.
-5. Reuse the existing whitespace renderer, exact protections, final supplied-material review and source-map composition. If optional word compression is enabled, its candidates and inference are built from the retained passage output. Removed passages do not reach word scoring.
+5. Reuse the existing whitespace renderer, exact protections, final supplied-material review and source-map composition.
 
 Document-review protection still keeps the source. Protected ranges cannot be deleted; ordinary blocks containing protections can route to finer spans so nearby unprotected filler can still be cleaned. Missing/malformed responses follow the existing provider error handling. The original source remains available to all semantic judgments, including judgments about dependencies between blocks.
 
-Initial requests reserve preservation/final checks. Deferred refinement checks candidate, context, request and cost budgets before issuing additional questions. If refinement cannot fit, that block stays unchanged and the audit records the skip reason. Word-stage budgets are checked again on actual retained text. This strategy does not implement long-document windows, automatic chunking, larger GPU question groups, or cross-request prefix caching.
+Initial requests reserve preservation/final checks. Deferred refinement checks candidate, context, request and cost budgets before issuing additional questions. If refinement cannot fit, that block stays unchanged and the audit records the skip reason. This strategy does not implement long-document windows, automatic chunking, larger GPU question groups, or cross-request prefix caching.
 
 Implementation: [block planner/executor](../src/lessiswise/block_pruning.py), [staged integration](../src/lessiswise/staged_pruning.py), [contract tests](../tests/test_block_pruning.py).
 

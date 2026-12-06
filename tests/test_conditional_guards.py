@@ -39,7 +39,7 @@ def test_regular_cleanup_keeps_mixed_sentences_and_needs_only_one_pass():
         "model_keep_or_uncertain",
     ]
     assert result.source_map[0].source == SourceRange(len(boilerplate) + 1, len(text))
-    assert result.provenance["word_pruning"]["final_material_check"] is None
+    assert result.provenance["passage_pruning"]["final_material_check"] is None
 
 
 def test_regular_cleanup_can_remove_a_complete_sentence_with_multiple_clauses():
@@ -62,7 +62,7 @@ def test_regular_cleanup_still_honors_document_review():
         policy=PruningPolicy.cleanup(passage_strategy="single-pass", remove_boilerplate=True),
     ).prune(text)
     assert result.text == text and len(provider.asked) == 1
-    assert result.provenance["word_pruning"]["review_task_check"]["protected_document"]
+    assert result.provenance["passage_pruning"]["review_task_check"]["protected_document"]
 
 
 def test_only_possible_removals_receive_both_preservation_checks():
@@ -81,7 +81,7 @@ def test_only_possible_removals_receive_both_preservation_checks():
         if q.name.endswith((".information", ".author_intent"))
     }
     assert guard_names == {"r00002.information", "r00002.author_intent"}
-    rows = result.provenance["word_pruning"]["role_passages"]
+    rows = result.provenance["passage_pruning"]["role_passages"]
     assert rows[0]["information_probability"] is None
     assert rows[0]["author_intent_probability"] is None
     assert rows[1]["preservation_checks"] == "checked" and rows[1]["removed"]
@@ -127,7 +127,7 @@ def test_document_review_or_disabled_cleanup_needs_no_guards(review, cleanup):
         policy=PruningPolicy.model_driven(shared_scoring=True, remove_boilerplate=cleanup),
     ).prune(text)
     assert result.text == text and len(provider.asked) == 1
-    assert result.provenance["word_pruning"]["role_stages"][0]["preservation_scores"] == 0
+    assert result.provenance["passage_pruning"]["role_stages"][0]["preservation_scores"] == 0
 
 
 def test_missing_guard_scores_cannot_remove_a_high_removal_role():
@@ -147,8 +147,8 @@ def test_conditional_and_full_schedules_have_identical_outputs_and_maps(
     monkeypatch, asynchronous, contacts
 ):
     text = "🙂 Keep this case.\r\nGeneric notice.\r\nID: AB-42"
-    expected = "🙂 Keep case.\r\nID: AB-42"
-    policy = PruningPolicy.word_pruning(
+    expected = "🙂 Keep this case.\r\nID: AB-42"
+    policy = PruningPolicy.model_driven(
         shared_scoring=True, remove_boilerplate=True, remove_contact_details=contacts
     )
     protected = (SourceRange(text.index("AB-42"), len(text)),)
@@ -172,6 +172,6 @@ def test_conditional_and_full_schedules_have_identical_outputs_and_maps(
     assert conditional.text == reference.text == expected
     assert conditional.source_map == reference.source_map
     assert (
-        conditional.provenance["word_pruning"]["scope_removals"]
-        == reference.provenance["word_pruning"]["scope_removals"]
+        conditional.provenance["passage_pruning"]["scope_removals"]
+        == reference.provenance["passage_pruning"]["scope_removals"]
     )

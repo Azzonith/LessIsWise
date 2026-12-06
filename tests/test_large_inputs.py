@@ -32,7 +32,7 @@ def test_shared_batches_keep_the_complete_document_and_fit_planned_limits():
     "text,context_size,reason",
     [
         ("detail " * 1000, 1024, "context_limit"),
-        ("Record failed.\n" * 513, 32768, "word_candidate_limit"),
+        ("Record failed.\n" * 513, 32768, "passage_candidate_limit"),
     ],
 )
 def test_oversized_passage_input_is_skipped_intact_without_provider_access(

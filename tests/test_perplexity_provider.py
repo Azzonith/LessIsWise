@@ -271,7 +271,6 @@ def test_perplexity_env_validation_and_profile_validation(monkeypatch):
         PerplexityDecisionsProvider.from_env()
     provider = PerplexityDecisionsProvider(api_key="pplx-test-key")
     provider.validate_policy_profile("model-v1")
-    provider.validate_policy_profile("word-v1")
     with pytest.raises(ConfigurationError):
         provider.validate_policy_profile("experimental-v1")
 

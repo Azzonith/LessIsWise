@@ -4,11 +4,11 @@ The word-mode algorithm below is historical (`word-message-v1`). The UI now uses
 
 The reported confidentiality footer was retained because it expresses a statement, a condition, and an instruction. A policy that preserves every fact and instruction has to treat those as information. This was a mismatch with the desired message-cleanup objective, not simply a missing word-deletion rule.
 
-`remove_boilerplate=True` on the `model-v1` or `word-v1` policy permits removal of routine reusable ancillary material while preserving case-specific message content. It is enabled by the web UI's **Remove routine boilerplate** checkbox; the Python and CLI defaults remain strict. Use `--remove-boilerplate` with either model-driven CLI profile to opt in.
+`remove_boilerplate=True` on the `model-v1` policy permits removal of routine reusable ancillary material while preserving case-specific message content. It is enabled by the web UI's **Remove routine boilerplate** checkbox; the Python and CLI defaults remain strict. Use `--remove-boilerplate` with `model-v1` to opt in.
 
 ## Model decisions and edit mechanics
 
-Every sentence/block is considered as a whole-passage candidate. Word mode also considers words and adjacent pairs. No regex, keyword list, or match for the reported footer decides which passage is boilerplate. The model independently scores:
+Every sentence/block is considered as a whole-passage candidate. No regex, keyword list, or match for the reported footer decides which passage is boilerplate. The model independently scores:
 
 - Whether the passage is entirely reusable ancillary boilerplate.
 - Whether it carries case-specific facts, incidents, tasks, or requests.

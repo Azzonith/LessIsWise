@@ -67,10 +67,6 @@ def make_plan(
         from .staged_pruning import make_staged_plan
 
         return make_staged_plan(text, provider, policy, goal, protected_ranges)
-    if policy.profile == "word-v1":
-        from .word_pruning import make_word_plan
-
-        return make_word_plan(text, provider, policy, goal, protected_ranges)
     if policy.profile != "experimental-v1":
         if not isinstance(provider, PolicyProfileValidator):
             raise ConfigurationError("This pruning profile requires a compatible provider.")

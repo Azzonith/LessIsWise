@@ -53,7 +53,7 @@ No production rule looks for example-specific names, products, devices, location
 
 The API accepts `mode: "sentences-fast"` for compatible models. Responses normalize the output mode to `sentences` and include `passage_strategy: "keep-veto"`. `/api/status` exposes `supports_fast_passages`.
 
-Python callers can use `PruningPolicy.model_driven(shared_scoring=True, passage_strategy="keep-veto", remove_boilerplate=True)`, or the same strategy with `PruningPolicy.word_pruning(...)`. It requires a categorical shared-scoring provider. Strict fine-word planning resets the passage strategy internally; it never reprocesses the original as fine-stage input.
+Python callers can use `PruningPolicy.model_driven(shared_scoring=True, passage_strategy="keep-veto", remove_boilerplate=True)`. It requires a categorical shared-scoring provider.
 
 ```powershell
 .\.venv\Scripts\python.exe -m benchmarks.evaluate_fast_passages --output benchmark-results/fast-check-new.json

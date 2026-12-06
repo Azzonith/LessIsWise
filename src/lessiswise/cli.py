@@ -78,24 +78,21 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument("--preserve-tone", action="store_true")
         sub.add_argument(
             "--policy-profile",
-            choices=("experimental-v1", "model-v1", "word-v1"),
+            choices=("experimental-v1", "model-v1"),
             default="experimental-v1",
             help="Choose conservative passage pruning or a model-driven cleanup profile",
         )
         sub.add_argument("--delete-threshold", type=float)
         sub.add_argument("--retain-threshold", type=float)
-        sub.add_argument("--max-word-candidates", type=int)
-        sub.add_argument("--max-validation-rounds", type=int)
         sub.add_argument(
             "--remove-boilerplate",
             action="store_true",
-            help="Remove model-classified routine ancillary passages; model-v1 or word-v1",
+            help="Remove model-classified routine ancillary passages (model-v1)",
         )
         sub.add_argument(
             "--remove-contact-details",
             action="store_true",
-            help="Remove routine emails and phone numbers used as contact details "
-            "(model-v1 or word-v1)",
+            help="Remove routine emails and phone numbers used as contact details (model-v1)",
         )
         sub.add_argument(
             "--thorough",
@@ -251,39 +248,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.encoding is not None:
             target = TargetProfile(TiktokenCounter(args.encoding), args.target_input_price)
-        if (
-            args.max_word_candidates is not None or args.max_validation_rounds is not None
-        ) and args.policy_profile != "word-v1":
-            raise ConfigurationError("Word limits require --policy-profile word-v1.")
-        if args.policy_profile == "word-v1":
-            from dataclasses import replace
-
-            policy = PruningPolicy.word_pruning(
-                delete_threshold=args.delete_threshold
-                if args.delete_threshold is not None
-                else (0.7 if args.remove_contact_details or args.remove_boilerplate else 0.5),
-                retain_threshold=args.retain_threshold
-                if args.retain_threshold is not None
-                else 0.5,
-                on_provider_error="raise" if args.strict else "keep",
-                preserve_tone=args.preserve_tone,
-                remove_boilerplate=args.remove_boilerplate,
-                remove_contact_details=args.remove_contact_details,
-            )
-            policy = replace(
-                policy,
-                max_word_candidates=args.max_word_candidates
-                if args.max_word_candidates is not None
-                else 512,
-                max_validation_rounds=args.max_validation_rounds
-                if args.max_validation_rounds is not None
-                else 8,
-            )
-            if args.mode != "preserve-facts":
-                raise ConfigurationError("word-v1 currently supports preserve-facts mode.")
-            if args.max_output_tokens is not None:
-                raise ConfigurationError("--max-output-tokens requires --policy-profile model-v1.")
-        elif args.policy_profile == "model-v1":
+        if args.policy_profile == "model-v1":
             selected_mode: Literal["preserve_facts", "task_focused"] = (
                 "task_focused" if args.mode == "task-focused" else "preserve_facts"
             )
@@ -327,9 +292,9 @@ def main(argv: list[str] | None = None) -> int:
                 )
         else:
             if args.remove_contact_details:
-                raise ConfigurationError("--remove-contact-details requires model-v1 or word-v1.")
+                raise ConfigurationError("--remove-contact-details requires model-v1.")
             if args.remove_boilerplate:
-                raise ConfigurationError("--remove-boilerplate requires model-v1 or word-v1.")
+                raise ConfigurationError("--remove-boilerplate requires model-v1.")
             if args.max_output_tokens is not None:
                 raise ConfigurationError("--max-output-tokens requires --policy-profile model-v1.")
             policy = PruningPolicy(

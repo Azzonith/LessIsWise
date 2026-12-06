@@ -103,7 +103,6 @@ def test_clean_rejects_non_boolean_timing_flag_before_provider_creation(local_ui
     "options",
     [
         {"guard_batch_tokens": False},
-        {"guard_batch_tokens": 6144, "mode": "words"},
         {"guard_batch_tokens": 6144, "block_first": True},
     ],
 )
@@ -141,7 +140,7 @@ def test_fast_passage_endpoint_uses_keep_scores_and_conditional_checks(local_ui)
     data = json.loads(body)
     assert status == 200 and data["text"] == "Keep this case.\n"
     assert data["mode"] == "sentences" and data["passage_strategy"] == "keep-veto"
-    assert data["word_pruning"]["passage_execution"] == "loss-then-keep-veto-v2"
+    assert data["passage_pruning"]["passage_execution"] == "loss-then-keep-veto-v2"
     kept, removed = data["decisions"]
     assert kept["scores"]["keep_probability"] == 0.99
     assert kept["scores"]["keep_confirmation"] is None
@@ -160,8 +159,7 @@ def test_fast_passage_endpoint_rejects_nonshared_provider_without_inference(loca
     assert status == 400 and "shared-scoring" in json.loads(body)["error"]
 
 
-@pytest.mark.parametrize("mode", ["sentences", "words"])
-def test_block_grouping_routes_to_hierarchy_and_retained_text_words(local_ui, mode):
+def test_block_grouping_routes_to_hierarchy(local_ui):
     from test_block_pruning import BlocksProvider
 
     application, request = local_ui
@@ -172,13 +170,15 @@ def test_block_grouping_routes_to_hierarchy_and_retained_text_words(local_ui, mo
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": text, "mode": mode, "block_first": True, "remove_boilerplate": True}),
+        json.dumps(
+            {"text": text, "mode": "sentences", "block_first": True, "remove_boilerplate": True}
+        ),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
     assert status == 200 and data["passage_strategy"] == "block-first"
-    assert data["text"] == ("Keep case." if mode == "words" else "Keep this case.")
-    assert data["word_pruning"]["block_pruning"]["block_count"] == 2
+    assert data["text"] == "Keep this case."
+    assert data["passage_pruning"]["block_pruning"]["block_count"] == 2
     assert data["source_map"]
 
 
@@ -227,8 +227,7 @@ def test_clean_endpoint_returns_actual_model_decisions(local_ui):
     assert data["decisions"][0]["scores"]["information"] < 0.01
 
 
-@pytest.mark.parametrize("mode", ["sentences", "words"])
-def test_api_reports_a_passage_limit_before_model_calls(local_ui, mode):
+def test_api_reports_a_passage_limit_before_model_calls(local_ui):
     from test_boilerplate_scope import ScopedProvider
 
     application, request = local_ui
@@ -240,37 +239,14 @@ def test_api_reports_a_passage_limit_before_model_calls(local_ui, mode):
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": original, "mode": mode, "thorough": mode == "sentences"}),
+        json.dumps({"text": original, "mode": "sentences", "thorough": True}),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
     assert status == 200 and data["status"] == "skipped"
     assert data["text"] == original and not provider.calls
     assert data["limit_notices"] == [
-        {"stage": "passages", "reason": "word_candidate_limit", "maximum": 512}
-    ]
-
-
-def test_api_reports_word_limit_with_the_completed_passage_result(local_ui):
-    from test_boilerplate_scope import ScopedProvider
-
-    application, request = local_ui
-    provider = ScopedProvider(["Generic notice."])
-    application.provider_factory = lambda: provider
-    retained = "Record " * 270 + "needs review."
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps(
-            {"text": f"Generic notice.\n{retained}", "mode": "words", "remove_boilerplate": True}
-        ),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["status"] == "pruned"
-    assert data["text"] == retained
-    assert data["limit_notices"] == [
-        {"stage": "word_edits", "reason": "word_candidate_limit", "maximum": 512}
+        {"stage": "passages", "reason": "passage_candidate_limit", "maximum": 512}
     ]
 
 
@@ -342,7 +318,7 @@ def test_passage_diff_uses_final_output_when_review_rejects_proposed_deletions(l
     )
     data = json.loads(body)
     assert status == 200 and data["text"] == original
-    assert data["word_pruning"]["final_material_check"]["passed"] is False
+    assert data["passage_pruning"]["final_material_check"]["passed"] is False
     assert data["source_map"] == [
         {"output": {"start": 0, "end": len(original)}, "source": {"start": 0, "end": len(original)}}
     ]
@@ -446,11 +422,11 @@ def test_model_selection_routes_readiness_and_cleaning_to_selected_factory(local
 
 
 @pytest.mark.parametrize(
-    "mode,thorough,threshold",
-    [("sentences", True, 0.7), ("words", False, 0.7), ("sentences", False, 0.8)],
+    "thorough,threshold",
+    [(True, 0.7), (False, 0.8)],
 )
 def test_openai_ui_routes_to_decisions_with_server_credentials(
-    local_ui, monkeypatch, mode, thorough, threshold
+    local_ui, monkeypatch, thorough, threshold
 ):
     application, request = local_ui
     application.shared_scoring = True
@@ -460,7 +436,7 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
         assert outgoing.url == "https://api.openai.com/v1/decisions"
         assert outgoing.headers["authorization"] == "Bearer fake-key"
         body = json.loads(outgoing.content)
-        if mode == "sentences" and not thorough:
+        if not thorough:
             assert "<s1>The VPN disconnects every five minutes.</s1>" in body["input"]
         else:
             assert body["input"].startswith(
@@ -471,10 +447,8 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
         for question in body["questions"]:
             answer = {"name": question["name"], "type": question["type"]}
             if question["type"] == "choice":
-                # Word edits put dispensable wording first and substantive content second.
-                selected_option = 1 if question["name"].startswith("e") else 0
                 answer["probabilities"] = [
-                    {"value": option["value"], "probability": float(index == selected_option)}
+                    {"value": option["value"], "probability": float(index == 0)}
                     for index, option in enumerate(question["choices"])
                 ]
             else:
@@ -513,7 +487,7 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
             {
                 "model": "openai",
                 "text": source,
-                "mode": mode,
+                "mode": "sentences",
                 "thorough": thorough,
                 "passage_threshold": threshold,
                 "remove_contact_details": True,
@@ -524,11 +498,7 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
     assert status_code == 200
     result = json.loads(body)
     assert result["selected"] == "openai"
-    expected_prompt = (
-        "inline-marked-spans-v1"
-        if mode == "sentences" and not thorough
-        else "shared-span-actions-v3"
-    )
+    expected_prompt = "inline-marked-spans-v1" if not thorough else "shared-span-actions-v3"
     assert result["shared_scoring"] and result["prompt_version"] == expected_prompt
     assert result["text"] == source
     choices = [q for call in calls for q in call["questions"] if q["type"] == "choice"]
@@ -561,7 +531,7 @@ def test_openai_ui_defaults_to_numbered_passage_selection(local_ui, monkeypatch)
     result = json.loads(body)
     assert status == 200 and result["text"] == "The VPN drops."
     assert len(calls) == result["work"]["requests"] == 1
-    assert result["word_pruning"]["removal_rule"] == "complete_sentence_selection"
+    assert result["passage_pruning"]["removal_rule"] == "complete_sentence_selection"
     assert result["decisions"][0]["scores"]["removable"] is None
 
 
@@ -579,68 +549,7 @@ def test_unregistered_models_cannot_choose_files_or_silently_fall_back(local_ui,
     assert request("GET", "/api/status?model=unregistered")[0] == 400
 
 
-def test_word_mode_endpoint_exposes_per_word_scores_and_review_work(local_ui):
-    from test_boilerplate_scope import ScopedProvider
-
-    application, request = local_ui
-    expected = "My app is not working."
-    application.provider_factory = lambda: ScopedProvider(fine_after=[expected])
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps(
-            {
-                "text": "My app is, unfortunately, not working.",
-                "mode": "words",
-                "word_threshold": 0.8,
-            }
-        ),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["text"] == expected
-    assert data["mode"] == "words" and data["profile"] == "word-v1"
-    assert data["word_pruning"]["checks"][0]["passed"]
-    assert data["work"]["questions"] > len(data["decisions"])
-    assert data["work"]["model_input_tokens"] == 100 * data["work"]["requests"]
-    assert any(row["passage"] == "unfortunately" and not row["keep"] for row in data["decisions"])
-
-
-def test_word_diff_map_composes_passage_and_word_removals_in_original_coordinates(local_ui):
-    from test_boilerplate_scope import ScopedProvider
-
-    application, request = local_ui
-    application.shared_scoring = True
-    original = "🙂 Keep this case.\r\nGeneric notice.\r\nID: AB-42"
-    expected = "🙂 Keep case.\r\nID: AB-42"
-    provider = ScopedProvider(["Generic notice."], [expected])
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    application.provider_factory = lambda: provider
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": original, "mode": "words", "remove_boilerplate": True}),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["text"] == expected
-    assert data["word_pruning"]["scope_removals"]
-    assert any(row["passage"] == "this" and not row["keep"] for row in data["decisions"])
-    kept = set()
-    for entry in data["source_map"]:
-        source, output = entry["source"], entry["output"]
-        value = data["text"][output["start"] : output["end"]]
-        if source is None:
-            assert value.isspace()
-        else:
-            assert original[source["start"] : source["end"]] == value
-            kept.update(range(source["start"], source["end"]))
-    removed = "".join(char for index, char in enumerate(original) if index not in kept)
-    assert "this" in removed and "Generic notice." in removed
-    assert 0 in kept and "AB-42" not in removed
-
-
-@pytest.mark.parametrize("mode", ["characters", [], None])
+@pytest.mark.parametrize("mode", ["words", "characters", [], None])
 def test_invalid_pruning_mode_does_not_reach_provider(local_ui, mode):
     application, request = local_ui
     application.provider_factory = lambda: pytest.fail("Invalid mode reached the model")
@@ -659,18 +568,21 @@ def test_boilerplate_option_returns_successfully_empty_output(local_ui):
     from test_boilerplate_scope import ScopedProvider
 
     application, request = local_ui
+    application.shared_scoring = True
     text = "A reusable administrative notice."
-    application.provider_factory = lambda: ScopedProvider([text])
+    provider = ScopedProvider([text])
+    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+    application.provider_factory = lambda: provider
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": text, "mode": "words", "remove_boilerplate": True}),
+        json.dumps({"text": text, "thorough": True, "remove_boilerplate": True}),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
     assert status == 200 and data["text"] == ""
     assert data["remove_boilerplate"] is True
-    assert data["word_pruning"]["scope_removals"]
+    assert data["passage_pruning"]["scope_removals"]
 
 
 def test_contact_option_is_independent_and_reaches_model_passage_decisions(local_ui):
@@ -682,13 +594,13 @@ def test_contact_option_is_independent_and_reaches_model_passage_decisions(local
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": contact, "mode": "words", "remove_contact_details": True}),
+        json.dumps({"text": contact, "remove_contact_details": True}),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
     assert status == 200 and data["text"] == ""
     assert data["remove_contact_details"] is True and data["remove_boilerplate"] is False
-    assert data["word_pruning"]["role_passages"][0]["role"] == "redundant_contact"
+    assert data["passage_pruning"]["role_passages"][0]["role"] == "redundant_contact"
     _, _, html = request("GET", "/")
     assert b'id="remove-contact-details" aria-describedby="contact-note"' in html
     assert b'id="remove-contact-details" checked' not in html
@@ -726,17 +638,16 @@ def test_boilerplate_option_rejects_non_boolean_values(local_ui, value):
     )
 
 
-@pytest.mark.parametrize("key", ["passage_threshold", "word_threshold"])
 @pytest.mark.parametrize(
     "value", [None, True, "0.8", [], 0.49, 1.01, 10**400, float("nan"), float("inf")]
 )
-def test_invalid_threshold_is_rejected_before_model_access(local_ui, key, value):
+def test_invalid_threshold_is_rejected_before_model_access(local_ui, value):
     application, request = local_ui
     application.provider_factory = lambda: pytest.fail("Invalid threshold reached inference")
     status, _, _ = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": "A passage.", key: value}),
+        json.dumps({"text": "A passage.", "passage_threshold": value}),
         {"Content-Type": "application/json"},
     )
     assert status == 400
@@ -754,51 +665,3 @@ def test_threshold_changes_actual_passage_decisions_and_is_reported(local_ui):
         data = json.loads(body)
         assert status == 200 and data["text"] == expected
         assert data["thresholds"]["passage"] == threshold
-
-
-@pytest.mark.parametrize("threshold,removed", [(0.8, True), (0.95, False), (1, False)])
-@pytest.mark.parametrize("shared", [False, True])
-def test_word_threshold_reaches_passage_first_word_gates(local_ui, threshold, removed, shared):
-    from test_word_pruning import EditProvider
-
-    application, request = local_ui
-    application.shared_scoring = shared
-    original, edited = "alpha as such omega.", "alpha omega."
-
-    class StagedEditProvider(EditProvider):
-        def evaluate(self, request, **kwargs):
-            response = super().evaluate(request, **kwargs)
-            answers = dict(response.answers)
-            for q in request.questions:
-                if len(q.options) == 4:
-                    answers[q.name] = 0.97 if q.option_index == 0 else 0.01
-                elif q.unit_id.startswith("r") and not q.unit_id.startswith("review"):
-                    if q.options:
-                        answers[q.name] = (
-                            1 - 0.01 * (len(q.options) - 1) if q.option_index == 0 else 0.01
-                        )
-                    else:
-                        answers[q.name] = 0.01 if q.name.endswith(".author_intent") else 0.99
-                elif q.unit_id == "material_check":
-                    answers[q.name] = 0.98 if q.option_index == 0 else 0.01
-                elif q.unit_id == "document_review":
-                    answers[q.name] = 0.01
-            return replace(response, answers=answers)
-
-    provider = StagedEditProvider([edited])
-    provider.capabilities = replace(
-        provider.capabilities, supports_choice_readout=True, supports_shared_scoring=shared
-    )
-    application.provider_factory = lambda: provider
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": original, "mode": "words", "word_threshold": threshold}),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["text"] == (edited if removed else original)
-    assert data["thresholds"]["word_loss"] == pytest.approx(1 - threshold)
-    assert data["word_pruning"]["word_thresholds"]["delete"] == threshold
-    assert data["word_pruning"]["stages"]["passages"]["count"] > 0
-    assert provider.calls[0]["edits"][0]["assessment"] == "passage_role_edit"

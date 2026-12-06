@@ -78,17 +78,16 @@ def _limit_notices(
     result: PruneResult, policy: PruningPolicy, provider: WebProvider, limits: ExecutionLimits
 ) -> list[dict[str, str | int]]:
     maxima = {
-        "word_candidate_limit": policy.max_word_candidates,
+        "passage_candidate_limit": policy.max_passage_candidates,
         "context_limit": _context_limit(provider),
         "request_budget": limits.max_provider_requests,
     }
-    audit = result.provenance.get("word_pruning") or {}
+    audit = result.provenance.get("passage_pruning") or {}
     stages = (
         (("passages", result.reason),)
         if result.status == Status.SKIPPED
         else (
             ("block_refinement", (audit.get("block_pruning") or {}).get("refinement_skip_reason")),
-            ("word_edits", audit.get("skip_reason")),
         )
     )
     return [
@@ -201,7 +200,6 @@ class WebApplication:
         remove_boilerplate: bool = False,
         remove_contact_details: bool = False,
         passage_threshold: Any = _DEFAULT_THRESHOLD,
-        word_threshold: float = 0.9,
         block_first: bool = False,
         include_timings: bool = False,
         guard_batch_tokens: int | None = None,
@@ -219,8 +217,8 @@ class WebApplication:
                 "Use a shorter section."
             )
         text.encode("utf-8")
-        if mode not in ("words", "sentences", "sentences-fast"):
-            raise ValidationError("Choose Passages or Passages to words.")
+        if mode not in ("sentences", "sentences-fast"):
+            raise ValidationError("Choose Passages mode.")
         if type(remove_boilerplate) is not bool:
             raise ValidationError("Boilerplate removal must be enabled or disabled.")
         if type(remove_contact_details) is not bool:
@@ -241,7 +239,7 @@ class WebApplication:
                 "A guard batch limit needs a positive integer in guarded Passages."
             )
         if block_first and mode == "sentences-fast":
-            raise ValidationError("Choose Passages or Passages to words for block grouping.")
+            raise ValidationError("Choose Passages for block grouping.")
         if goal is not None and (not isinstance(goal, str) or not goal.strip()):
             raise ValidationError("Goal must be a non-empty string when supplied.")
         if max_output_tokens is not None and (
@@ -254,7 +252,7 @@ class WebApplication:
             raise ValidationError("granularity must be sentence, paragraph, or two_stage.")
         legacy_strategy = (
             block_first
-            or mode in ("words", "sentences-fast")
+            or mode == "sentences-fast"
             or guard_batch_tokens is not None
             or not self.shared_scoring
         )
@@ -263,12 +261,11 @@ class WebApplication:
             if passage_threshold is _DEFAULT_THRESHOLD
             else passage_threshold
         )
-        for label, value in (
-            ("Passage", effective_passage_threshold),
-            ("Word", word_threshold),
+        if (
+            type(effective_passage_threshold) not in (int, float)
+            or not 0.5 <= effective_passage_threshold <= 1
         ):
-            if type(value) not in (int, float) or not 0.5 <= value <= 1:
-                raise ValidationError(f"{label} threshold must be a number from 0.5 to 1.")
+            raise ValidationError("Passage threshold must be a number from 0.5 to 1.")
         key, factory = self._select(model)
         if not self._running.acquire(blocking=False):
             raise ProviderError("ui_busy", billing_unknown=False)
@@ -332,7 +329,6 @@ class WebApplication:
             )
             policy = PruningPolicy.cleanup(
                 mode="task_focused" if goal is not None else "preserve_facts",
-                words=mode == "words",
                 thorough=thorough or guard_batch_tokens is not None,
                 granularity=granularity,
                 on_provider_error="raise",
@@ -341,14 +337,13 @@ class WebApplication:
                 shared_scoring=self.shared_scoring,
                 passage_strategy=strategy_override,
                 passage_threshold=effective_passage_threshold,
-                word_threshold=word_threshold,
                 max_output_tokens=max_output_tokens,
                 min_keep_probability=min_keep_probability,
             )
             with Pruner(provider, policy=policy, limits=self.limits) as pruner:
                 result = pruner.prune(text, goal=goal)
             report = result.to_dict(include_text=False)
-            word_audit = result.provenance.get("word_pruning")
+            passage_audit = result.provenance.get("passage_pruning")
             input_usage = [item.input_tokens for item in result.stats.usage]
             output_usage = [item.output_tokens for item in result.stats.usage]
             evaluations = [item.model_evaluations for item in result.stats.usage]
@@ -373,13 +368,11 @@ class WebApplication:
                 "granularity": policy.granularity,
                 "thresholds": {
                     "passage": effective_passage_threshold,
-                    "word": word_threshold,
-                    "word_loss": 1 - word_threshold,
                 },
-                "word_pruning": word_audit,
+                "passage_pruning": passage_audit,
                 "work": {
-                    "questions": word_audit["scored_questions"]
-                    if word_audit
+                    "questions": passage_audit["scored_questions"]
+                    if passage_audit
                     else sum(len(d.probabilities) for d in result.decisions),
                     "requests": result.stats.attempts,
                     "model_evaluations": sum(v for v in evaluations if v is not None)
@@ -433,7 +426,6 @@ def flash_application(
     checkpoint: Path,
     device: str,
     guard_batch_tokens: int | None,
-    word_batch_tokens: int | None,
     limits: ExecutionLimits,
 ) -> WebApplication:
     torch = import_module("torch")
@@ -443,7 +435,6 @@ def flash_application(
         "device": torch.cuda.get_device_properties(device).name,
         "context_tokens": runtime.decider.max_length,
         "guard_batch_tokens": guard_batch_tokens,
-        "word_batch_tokens": word_batch_tokens,
         "checkpoint_index_sha256": sha256(
             (checkpoint / "model.safetensors.index.json").read_bytes()
         ).hexdigest(),
@@ -460,7 +451,6 @@ def flash_application(
                 lambda: WebFlashProvider.for_cleanup(
                     runtime,
                     guard_batch_tokens=guard_batch_tokens,
-                    word_batch_tokens=word_batch_tokens,
                 ),
             ),
         },
@@ -535,7 +525,6 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
                 payload.get("remove_boilerplate", False),
                 payload.get("remove_contact_details", False),
                 payload.get("passage_threshold", _DEFAULT_THRESHOLD),
-                payload.get("word_threshold", 0.9),
                 payload.get("block_first", False),
                 payload.get("include_timings", False),
                 payload.get("guard_batch_tokens"),

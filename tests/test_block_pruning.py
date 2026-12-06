@@ -1,13 +1,12 @@
 """Hierarchy, deferred inference, protections and source-map contracts; not model accuracy."""
 
-import asyncio
 import json
 from dataclasses import replace
 
 import pytest
 from test_boilerplate_scope import ScopedProvider
 
-from lessiswise import AsyncPruner, ExecutionLimits, Pruner, PruningPolicy, SourceRange
+from lessiswise import ExecutionLimits, Pruner, PruningPolicy, SourceRange
 from lessiswise.block_pruning import BLOCK_NAMES, block_units
 from lessiswise.rendering import validate_mapping
 
@@ -79,7 +78,7 @@ def test_uniform_list_gets_one_block_decision_and_no_fine_calls():
     assert result.text == text
     assert not any(q.unit_id.startswith("r") for q in provider.questions)
     assert len({q.unit_id for q in provider.questions if q.unit_id.startswith("b")}) == 1
-    audit = result.provenance["word_pruning"]["block_pruning"]
+    audit = result.provenance["passage_pruning"]["block_pruning"]
     assert audit["block_count"] == 1 and audit["refinement_passages"] == 0
 
 
@@ -103,7 +102,7 @@ def test_guard_veto_on_whole_block_triggers_refinement_instead_of_deletion():
     provider = BlocksProvider({text: "remove"}, ["Hello there."], vetoes=[text])
     result = Pruner(provider, policy=policy()).prune(text)
     assert result.text == "Server C7 fails. Retry failed. Keep the log."
-    block = result.provenance["word_pruning"]["block_pruning"]["blocks"][0]
+    block = result.provenance["passage_pruning"]["block_pruning"]["blocks"][0]
     assert block["initial_action"] == "remove" and block["action"] == "refined"
 
 
@@ -121,7 +120,7 @@ def test_structured_refinement_drops_only_selected_lines(kept_before, removable,
     provider = BlocksProvider({text.strip(): "refine"}, [removable.strip()])
     result = Pruner(provider, policy=policy()).prune(text)
     assert result.text == kept_before + kept_after
-    audit = result.provenance["word_pruning"]["block_pruning"]
+    audit = result.provenance["passage_pruning"]["block_pruning"]
     assert audit["blocks"][0]["action"] == "refined"
     assert audit["refinement_shared_guard_batch"]
     validate_mapping(text, result.text, result.source_map)
@@ -154,7 +153,7 @@ def test_uncertain_or_tied_coarse_removal_refines(vector):
     provider = BlocksProvider({text: vector}, ["Hello there."])
     result = Pruner(provider, policy=policy()).prune(text)
     assert result.text == "Keep this case. Retry failed. Keep the log."
-    assert result.provenance["word_pruning"]["block_pruning"]["refined_blocks"] == 1
+    assert result.provenance["passage_pruning"]["block_pruning"]["refined_blocks"] == 1
 
 
 def test_late_refinement_budget_keeps_the_unexamined_block():
@@ -166,7 +165,7 @@ def test_late_refinement_budget_keeps_the_unexamined_block():
     assert result.text == text
     assert not any(q.unit_id.startswith("r") for q in provider.questions)
     assert (
-        result.provenance["word_pruning"]["block_pruning"]["refinement_skip_reason"]
+        result.provenance["passage_pruning"]["block_pruning"]["refinement_skip_reason"]
         == "request_budget"
     )
 
@@ -204,27 +203,6 @@ def test_final_review_rolls_back_coarse_deletion_and_audit():
     )
     result = Pruner(provider, policy=policy()).prune(text)
     assert result.text == text and all(d.keep for d in result.decisions)
-    audit = result.provenance["word_pruning"]
+    audit = result.provenance["passage_pruning"]
     assert audit["scope_removals"] == []
     assert audit["block_pruning"]["output_rolled_back"]
-
-
-@pytest.mark.parametrize("asynchronous", [False, True])
-def test_word_stage_sees_only_retained_block_output_with_sync_async_parity(asynchronous):
-    text = "Generic notice.\n\nKeep this case."
-    provider = BlocksProvider(
-        {"Generic notice.": "remove"}, boilerplate=["Generic notice."], fine_after=["Keep case."]
-    )
-    selected = PruningPolicy.word_pruning(
-        shared_scoring=True, passage_strategy="block-first", remove_boilerplate=True
-    )
-
-    async def run():
-        async with AsyncPruner(provider, policy=selected) as p:
-            return await p.prune(text)
-
-    result = asyncio.run(run()) if asynchronous else Pruner(provider, policy=selected).prune(text)
-    assert result.text == "Keep case."
-    calls = [c for c in provider.calls if c["edits"][0]["id"].startswith(("e", "review"))]
-    assert calls and all("Generic notice." not in c["original"] for c in calls)
-    validate_mapping(text, result.text, result.source_map)

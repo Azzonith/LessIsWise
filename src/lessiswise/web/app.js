@@ -191,10 +191,9 @@ function message(text, error = false) {
 }
 function describeLimit({stage, reason, maximum}) {
   const max = maximum.toLocaleString();
-  const stageName = {passages: "Passage cleanup", word_edits: "Word editing", block_refinement: "Checking smaller parts of blocks"}[stage];
-  if (reason === "word_candidate_limit") {
-    const candidates = stage === "word_edits" ? "word or pair edits" : "passage candidates (sentences, clauses, or blocks)";
-    return `${stageName} exceeded the limit of ${max} ${candidates}.`;
+  const stageName = {passages: "Passage cleanup", block_refinement: "Checking smaller parts of blocks"}[stage] || "Passage cleanup";
+  if (reason === "passage_candidate_limit") {
+    return `${stageName} exceeded the limit of ${max} passage candidates.`;
   }
   if (reason === "context_limit") return `The text and questions for ${stageName.toLowerCase()} exceeded the model's ${max}-token limit.`;
   return `${stageName} would exceed the budget of ${max} model calls for this run.`;
@@ -270,21 +269,20 @@ async function loadModels() {
 }
 function renderDecisions(data, source) {
   const rows = data.decisions;
-  const words = data.mode === "words";
   const scoped = data.remove_boilerplate || data.remove_contact_details;
-  const audit = data.word_pruning;
+  const audit = data.passage_pruning;
   const selection = audit?.removal_rule === "complete_sentence_selection";
   document.getElementById("primary-score-label").hidden = selection;
   document.getElementById("secondary-score-label").hidden = selection;
-  document.getElementById("context-score-label").hidden = words || !scoped || selection;
-  document.getElementById("primary-score-label").textContent = words ? "Meaning preserved" : data.remove_contact_details ? "Removable under policy" : scoped ? "Boilerplate" : "Removable";
-  document.getElementById("secondary-score-label").textContent = words ? "Literal information loss" : scoped ? "Case-specific content" : "Information";
+  document.getElementById("context-score-label").hidden = !scoped || selection;
+  document.getElementById("primary-score-label").textContent = data.remove_contact_details ? "Removable under policy" : scoped ? "Boilerplate" : "Removable";
+  document.getElementById("secondary-score-label").textContent = scoped ? "Case-specific content" : "Information";
   const blockScoring = Boolean(audit?.block_pruning);
   const inlineScoring = audit?.removal_rule === "inline_probability" || audit?.removal_rule === "inline_verified_probability";
   const singlePass = audit?.removal_rule === "complete_sentence_actions" || audit?.removal_rule === "inline_probability";
   const spanActions = audit?.removal_rule === "span_action_and_author_intent" || blockScoring;
   const keepScoring = audit?.removal_rule === "keep_score_and_confirmation";
-  if (keepScoring && !words) {
+  if (keepScoring) {
     document.getElementById("primary-score-label").textContent = "Keep score";
     document.getElementById("secondary-score-label").textContent = "Keep check";
     document.getElementById("context-score-label").hidden = true;
@@ -299,22 +297,13 @@ function renderDecisions(data, source) {
     document.getElementById("secondary-score-label").textContent = "Useful information";
     document.getElementById("context-score-label").textContent = "Author request";
     document.getElementById("context-score-label").hidden = false;
-  } else if (spanActions && !words) {
+  } else if (spanActions) {
     document.getElementById("primary-score-label").textContent = "Removal score";
     document.getElementById("secondary-score-label").textContent = "Useful information";
     document.getElementById("context-score-label").textContent = "Author request";
   } else document.getElementById("context-score-label").textContent = "Text-review context";
-  if (words && audit?.candidate_readout === "word_function_roles-v1") {
-    document.getElementById("primary-score-label").textContent = "Dispensable wording";
-    document.getElementById("secondary-score-label").textContent = "Substantive content";
-  }
-  let explanation = words ? "Scores judge each word's deletion in context. Kept words are shaded by the model's information-loss score; removed words are crossed out. Phrase selection and combined-edit checks determine the final result. " : scoped ? "Every passage is evaluated. Removal under the enabled policies needs removable above 50%, case-specific content below 50%, and text-review context below 50%. " : "Every passage is evaluated. Removal needs removable above 50% and information below 50%. ";
-  if (audit) explanation += `${audit.candidate_count} word/span candidates scored; ${audit.checks.length} combined-edit checks. ${audit.validation_limit_reached ? "Review limit reached: unchecked edits were kept. " : ""}`;
-  if (audit?.stages) {
-    const ranking = audit.candidate_ranking ? `${audit.candidate_ranking.proposals} proposed word/span edits ranked. ` : "";
-    explanation = `${audit.stages.passages.count} sentences/lines classified first. ${ranking}${audit.stages.words.candidate_count} word/span candidates fully scored on ${audit.stages.words.input_chars} retained characters. ${audit.checks.length} combined-edit checks. Review material and uncertainty involving review material are protected from word edits. Uncertainty among non-review roles still allows checked word edits. Words in removed passages have no individual word score. ${audit.validation_limit_reached ? "Review limit reached: unchecked edits were kept. " : ""}`;
-  }
-  if (audit?.stages && !words) explanation = `${audit.stages.passages.count} sentence/clause spans assessed. Word compression is disabled. Changed nonempty output receives the supplied-material review check. `;
+  let explanation = scoped ? "Every passage is evaluated. Removal under the enabled policies needs removable above 50%, case-specific content below 50%, and text-review context below 50%. " : "Every passage is evaluated. Removal needs removable above 50% and information below 50%. ";
+  if (audit?.stages) explanation = `${audit.stages.passages.count} sentence/clause spans assessed. Changed nonempty output receives the supplied-material review check. `;
   if (singlePass && !inlineScoring) explanation = `${audit.stages.passages.count} sentence/clause spans assessed in one scoring pass. A sentence is removed only if every span in it passes the removal threshold. `;
   if (inlineScoring) {
     const cov = data.coverage || audit?.coverage;
@@ -324,7 +313,7 @@ function renderDecisions(data, source) {
     const budgetNote = bp ? ` Token budget target: ${bp.target_tokens} (${bp.achieved_tokens} achieved, ${bp.extra_spans_dropped} extra spans dropped, safety floor ${(bp.min_keep_probability * 100).toFixed(0)}%${bp.budget_met ? "" : " — safety floor preserved high-confidence facts"}).` : "";
     explanation = `Inline-marked (<sN>) Decider scoring evaluated ${rows.length} spans (${data.granularity || "sentence"})${winNote} with a ${(data.thresholds.passage * 100).toFixed(0)}% removal cutoff.${budgetNote} `;
   }
-  if (blockScoring) explanation = `${audit.block_pruning.block_count} paragraphs/list blocks indexed; ${audit.block_pruning.refined_blocks} mixed or uncertain blocks refined into ${audit.block_pruning.refinement_passages} smaller spans. Small blocks use ${audit.block_pruning.direct_passages} direct span decisions. ${words ? "Word scoring uses only the retained output. " : "Word compression is disabled. "}Changed nonempty output receives the supplied-material review check. `;
+  if (blockScoring) explanation = `${audit.block_pruning.block_count} paragraphs/list blocks indexed; ${audit.block_pruning.refined_blocks} mixed or uncertain blocks refined into ${audit.block_pruning.refinement_passages} smaller spans. Small blocks use ${audit.block_pruning.direct_passages} direct span decisions. Changed nonempty output receives the supplied-material review check. `;
   if (audit?.removal_rule === "independent_policy_passes") explanation += `Boilerplate is judged first with its original four roles. Redundant contact details are judged separately on retained passages; removed boilerplate and protected review text are not reconsidered. Each policy requires its own winning removable role above ${(audit.role_threshold * 100).toFixed(0)}%. `;
   else if (audit?.removal_rule === "joint_action_probability") explanation += `All enabled cleanup policies are judged together. Probabilities of mutually exclusive roles that imply the same enabled removal action are added; they do not compete against each other at the removal threshold. Redundant contacts share the ancillary category; there is no separate contact phase. `;
   else if (blockScoring) explanation += `Useful blocks stay together. Mixed or uncertain blocks receive sentence/clause decisions. Whole-block removal needs a score above ${(audit.block_pruning.block_delete_threshold * 100).toFixed(0)}%, useful information below ${(audit.block_pruning.block_information_threshold * 100).toFixed(0)}%, and actual request below 50%. A veto sends the block to refinement. `;
@@ -336,12 +325,10 @@ function renderDecisions(data, source) {
   if (keepScoring) explanation += "A keep score assesses the effect of deleting each passage. Only possible deletions receive an independently phrased keep check; a check of 50% or higher retains the passage. Every substantive topic and request matters. These scores are experimental model judgments. ";
   const componentCount = audit?.role_stages?.reduce((total, stage) => total + (stage.component_count || 0), 0) || 0;
   if (componentCount) explanation += `${componentCount} clause-context checks can veto a whole-passage deletion. Every component must score incidental above the passage cutoff before its whole passage can be removed. They use enclosing sentences and the full message, and never authorize deletion themselves. `;
-  if (!words && !audit?.block_pruning?.refinement_skip_reason) explanation = explanation.replaceAll("above 50%", `above ${(data.thresholds.passage * 100).toFixed(0)}%`);
-  if (audit?.word_thresholds && words) explanation += `Word proposals need a deletion score above ${(audit.word_thresholds.delete * 100).toFixed(0)}% and content/review scores below ${(audit.word_thresholds.retain * 100).toFixed(0)}%. Their combined review needs preservation above that deletion cutoff and overall loss below the loss cutoff. Additional subject, value, constraint, and relation checks must each score loss below ${(audit.word_thresholds.review_loss * 100).toFixed(0)}%. `;
-  if (words && audit?.candidate_readout === "word_function_roles-v1") explanation += "Word/pair proposals compete between dispensable wording, substantive content, and wording needed for review. Each proposal includes its exact local before/after excerpt. ";
+  if (!audit?.block_pruning?.refinement_skip_reason) explanation = explanation.replaceAll("above 50%", `above ${(data.thresholds.passage * 100).toFixed(0)}%`);
   const goalFocused = data.prompt_version === "inline-task-focused-v1";
-  if (data.remove_boilerplate && !goalFocused) explanation += spanActions ? "Sentence and clause decisions can remove ancillary material before optional word scoring. " : "Whole ancillary passages are judged by role. A word can carry literal meaning yet belong to a removable footer. ";
-  if (data.remove_contact_details && !goalFocused) explanation += "Contact details needed for the issue, action, or text review are retained. " + (spanActions ? "Separately scored clauses can keep issue context while removing adjacent padding. " : words ? "Mixed passages stay for ordinary word scoring. " : "Mixed passages are kept whole. ");
+  if (data.remove_boilerplate && !goalFocused) explanation += spanActions ? "Sentence and clause decisions can remove ancillary material verbatim. " : "Whole ancillary passages are judged by role. ";
+  if (data.remove_contact_details && !goalFocused) explanation += "Contact details needed for the issue, action, or text review are retained. " + (spanActions ? "Separately scored clauses can keep issue context while removing adjacent padding. " : "Mixed passages are kept whole. ");
   document.getElementById("decision-explanation").textContent = selection
     ? "The model selects passages in one request. Mixed sentences stay whole, and retained text is copied from the original."
     : explanation + "Cutoffs are experimental; model judgments can be wrong.";
@@ -414,7 +401,7 @@ function renderDecisions(data, source) {
       );
     }
     const extraScore = (spanActions || audit?.removal_rule === "inline_verified_probability") ? row.scores.author_request : row.scores.context_required;
-    if (!words && (scoped || audit?.removal_rule === "inline_verified_probability") && !keepScoring && !singlePass && !selection) values.push(extraScore == null ? "—" : `${(extraScore * 100).toFixed(1)}%`);
+    if ((scoped || audit?.removal_rule === "inline_verified_probability") && !keepScoring && !singlePass && !selection) values.push(extraScore == null ? "—" : `${(extraScore * 100).toFixed(1)}%`);
     values.forEach((value, index) => {
       const td = document.createElement("td");
       td.textContent = value;
@@ -423,7 +410,7 @@ function renderDecisions(data, source) {
     });
     decisions.append(tr);
   });
-  document.getElementById("decision-count").textContent = `(${rows.length} ${words ? "words" : "passages"})`;
+  document.getElementById("decision-count").textContent = `(${rows.length} passages)`;
   inspection.hidden = rows.length === 0;
 }
 function clearResult() {
@@ -559,18 +546,17 @@ cleanButton.addEventListener("click", async () => {
       document.getElementById("result-title").textContent = "Original text";
       message(limits.length ? `No text was processed. ${describeLimit(limits[0])} Try a shorter section and keep related details together.` : "There were no passages to check. Your input is intact.", limits.length > 0);
       return;
-    } else if (data.word_pruning?.final_material_check?.passed === false) {
+    } else if (data.passage_pruning?.final_material_check?.passed === false) {
       message("Proposed changes were rejected because material requested for review may be missing. The original was kept.");
     } else if (limits.length) {
       const partial = [];
       if (limits.some(limit => limit.stage === "block_refinement")) partial.push("Some blocks stayed whole.");
-      if (limits.some(limit => limit.stage === "word_edits")) partial.push("Word edits were skipped. The passage result is available.");
       message([...partial, ...limits.map(describeLimit), "Review the result. For more detailed cleanup, try a shorter section."].join(" "));
-    } else if (!data.text && (data.remove_boilerplate || data.remove_contact_details) && (data.mode === "sentences" || data.word_pruning?.scope_removals?.length)) {
+    } else if (!data.text && (data.remove_boilerplate || data.remove_contact_details) && (data.mode === "sentences" || data.passage_pruning?.scope_removals?.length)) {
       message(data.remove_contact_details ? "All text was removed under the selected passage policies." : "All text was classified as routine boilerplate and removed.");
       output.placeholder = "All text was removed under the selected policy.";
     } else if (!removed) {
-      message(`The model kept every ${data.mode === "words" ? "word" : "passage"}. Open the decision inspector for details.`);
+      message("The model kept every passage. Open the decision inspector for details.");
     } else if (data.budget_pruning && !data.budget_pruning.budget_met) {
       const bp = data.budget_pruning;
       message(`Removed ${removed} of ${data.decisions.length} passages, but ${bp.achieved_tokens} est. tokens remain (target ${bp.target_tokens}) because kept spans scored above the ${(bp.min_keep_probability * 100).toFixed(0)}% safety floor. Set safety floor to 100% for strict budget fitting.`);
@@ -578,7 +564,7 @@ cleanButton.addEventListener("click", async () => {
       const bp = data.budget_pruning;
       message(`Removed ${removed} of ${data.decisions.length} passages (${bp.extra_spans_dropped} ranked for the ${bp.target_tokens}-token budget; ${bp.achieved_tokens} est. tokens kept).`);
     } else {
-      message(`Removed ${removed} of ${data.decisions.length} ${data.mode === "words" ? "words" : "passages"}. Review the result.`);
+      message(`Removed ${removed} of ${data.decisions.length} passages. Review the result.`);
     }
     const covBadge = data.coverage && data.coverage.windows_total > 1 ? ` · ${data.coverage.windows_assessed}/${data.coverage.windows_total} windows` : "";
     const budgetBadge = data.budget_pruning ? ` · ${data.budget_pruning.achieved_tokens}/${data.budget_pruning.target_tokens} est. tokens${data.budget_pruning.budget_met ? "" : " (floor kept facts)"}` : "";
@@ -603,7 +589,7 @@ cleanButton.addEventListener("click", async () => {
     work.hidden = false;
     const outputUnit = isRemoteModel() ? " model output tokens" : " model prompts";
     const evaluations = data.work.model_evaluations == null ? (data.work.model_prompts == null ? "" : " · " + data.work.model_prompts + outputUnit) : " · " + data.work.model_evaluations + " model evaluations · " + data.work.decision_slots + " isolated questions";
-    const questionUnit = data.word_pruning?.removal_rule === "complete_sentence_selection" ? "passage and review decisions" : "decision scores";
+    const questionUnit = data.passage_pruning?.removal_rule === "complete_sentence_selection" ? "passage and review decisions" : "decision scores";
     work.textContent = `${data.work.questions} ${questionUnit}${evaluations} · ${data.work.requests} requests${data.work.model_input_tokens == null ? "" : " · " + data.work.model_input_tokens.toLocaleString() + " model input tokens"}. Target-model tokens and monetary savings are not configured.`;
     checkModel();
   } catch (error) {

@@ -91,20 +91,7 @@ def test_compact_edit_exactly_represents_unicode_deletions_and_separator_changes
     assert before[edit["start"] : edit["end"]] == edit["deleted"]
 
 
-def test_word_slots_show_exact_local_edits_and_share_the_role_distribution():
-    provider = ScopedProvider()
-    plan = Pruner(provider, policy=PruningPolicy.word_pruning()).plan(
-        "🙂 Keep it, optional?\r\nNext."
-    )
-    request = plan.requests[0]
-    wire, _ = format_shared_questions(request, max_questions=256)
-    assert "Independent proposed edits" not in wire["context"]
-    assert all(
-        "Before:" in q["instructions"] and "After:" in q["instructions"] for q in wire["questions"]
-    )
-    assert all(len(q["options"]) == 3 for q in wire["questions"])
-    assert len(wire["questions"]) * 3 == len(request.questions)
-    assert 'Keep it?\\r"' in " ".join(q["instructions"] for q in wire["questions"])
+def test_compact_edit_and_excerpt_preserve_crlf():
     before, after = edit_excerpt(
         "🙂 A\r\nB x.\r\nC", compact_edit("🙂 A\r\nB x.\r\nC", "🙂 A\r\nB.\r\nC")
     )
@@ -122,7 +109,7 @@ def test_joint_policy_has_one_passage_stage_with_both_cleanup_options():
     )
     result = Pruner(provider, policy=policy).prune(text)
     assert result.text == "🙂 Case stays.\r\n"
-    audit = result.provenance["word_pruning"]
+    audit = result.provenance["passage_pruning"]
     assert len(audit["role_stages"]) == 1 and audit["role_stages"][0]["name"] == "joint"
     assert audit["role_names"] == ("keep", "remove", "redundant_contact")
     assert audit["removal_rule"] == "span_action_and_author_intent"
@@ -147,7 +134,7 @@ def test_shared_engine_async_path_keeps_the_same_single_policy_stage():
 
     result = asyncio.run(exercise())
     assert result.text == "Keep case.\n"
-    assert len(result.provenance["word_pruning"]["role_stages"]) == 1
+    assert len(result.provenance["passage_pruning"]["role_stages"]) == 1
 
 
 @pytest.mark.parametrize(
@@ -169,7 +156,7 @@ def test_shared_categories_map_to_only_the_enabled_cleanup_actions(boilerplate, 
     assert (notice not in result.text) is boilerplate
     assert (contact not in result.text) is contacts
     assert "Incident E-19 stays." in result.text
-    assert len(result.provenance["word_pruning"]["role_stages"]) == 1
+    assert len(result.provenance["passage_pruning"]["role_stages"]) == 1
     validate_mapping(text, result.text, result.source_map)
 
 
@@ -192,15 +179,14 @@ def test_document_review_guard_overrides_bad_passage_labels_in_the_same_batch():
     provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
     result = Pruner(
         provider,
-        policy=PruningPolicy.word_pruning(
+        policy=PruningPolicy.model_driven(
             shared_scoring=True, remove_boilerplate=True, remove_contact_details=True
         ),
     ).prune(text)
     assert result.text == text and len(provider.calls) == 1
-    audit = result.provenance["word_pruning"]
+    audit = result.provenance["passage_pruning"]
     assert audit["review_task_check"]["protected_document"]
     assert not audit["scope_removals"] and not audit["approved_edits"]
-    assert audit["stages"]["words"]["candidate_count"] == 0
     assert audit["role_passages"][0]["removal_probability"] > 0.7
     assert audit["role_passages"][0]["preservation_checks"] == "not_scored"
     assert not audit["role_passages"][0]["removed"]
@@ -208,7 +194,7 @@ def test_document_review_guard_overrides_bad_passage_labels_in_the_same_batch():
 
 def test_joint_policy_requires_shared_backend_offline_and_respects_exact_protections():
     provider = ScopedProvider(["A notice."])
-    policy = PruningPolicy.word_pruning(shared_scoring=True, remove_boilerplate=True)
+    policy = PruningPolicy.model_driven(shared_scoring=True, remove_boilerplate=True)
     with pytest.raises(ConfigurationError, match="shared edit scoring"):
         Pruner(provider, policy=policy).plan("A notice.")
     assert not provider.calls
@@ -256,4 +242,4 @@ def test_web_reports_evaluations_without_fake_generated_tokens(thorough, request
     assert result["work"]["model_evaluations"] == 2 * requests
     assert result["work"]["decision_slots"] == 2 * requests
     assert result["work"]["model_prompts"] == 0
-    assert len(result["word_pruning"]["role_stages"]) == 1
+    assert len(result["passage_pruning"]["role_stages"]) == 1

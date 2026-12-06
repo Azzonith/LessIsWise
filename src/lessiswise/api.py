@@ -51,7 +51,7 @@ class ProtectedRange(BaseModel):
 class PruneRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
-    mode: Literal["passages", "words"] = "passages"
+    mode: Literal["passages"] = "passages"
     granularity: Granularity | None = None
     goal: Annotated[
         str | None,
@@ -97,12 +97,6 @@ class PruneRequest(BaseModel):
             if not self.goal.strip():
                 raise ValueError("Goal must contain non-whitespace characters.")
             self.goal.encode("utf-8")
-            if self.mode == "words":
-                raise ValueError("Goal-focused pruning currently supports passages mode.")
-        if self.max_output_tokens is not None and self.mode == "words":
-            raise ValueError("max_output_tokens requires passages mode.")
-        if self.granularity is not None and self.granularity != "sentence" and self.mode == "words":
-            raise ValueError("granularity other than sentence requires passages mode.")
         if any(not item.start < item.end <= len(self.text) for item in self.protected_ranges):
             raise ValueError("Protected ranges must fit inside the input.")
         return self
@@ -113,7 +107,6 @@ class PruneRequest(BaseModel):
     def policy(self) -> PruningPolicy:
         return PruningPolicy.cleanup(
             mode="task_focused" if self.goal is not None else "preserve_facts",
-            words=self.mode == "words",
             thorough=self.thorough,
             granularity=self.granularity,
             remove_boilerplate=self.remove_boilerplate,
@@ -247,7 +240,6 @@ async def _openai_worker(
             with telemetry.processing() if telemetry is not None else nullcontext():
                 use_decisions = (
                     payload.thorough
-                    or payload.mode == "words"
                     or payload.goal is not None
                     or payload.max_output_tokens is not None
                     or payload.granularity not in (None, "sentence")
@@ -295,7 +287,6 @@ async def _flash_worker(
     device: str,
     limits: ExecutionLimits,
     guard_batch_tokens: int | None,
-    word_batch_tokens: int | None,
     telemetry: ServiceMetrics | None,
 ) -> AsyncIterator[tuple[_Worker, _FlashExecutor]]:
     loop = asyncio.get_running_loop()
@@ -310,7 +301,6 @@ async def _flash_worker(
                 provider = FlashV13IsolatedProvider.for_cleanup(
                     runtime,
                     guard_batch_tokens=guard_batch_tokens,
-                    word_batch_tokens=word_batch_tokens,
                 )
                 with Pruner(provider, limits=limits) as pruner:
                     return pruner.prune(
@@ -348,7 +338,6 @@ def create_app(
     limits: ExecutionLimits = API_LIMITS,
     demo_port: int | None = None,
     guard_batch_tokens: int | None = 8192,
-    word_batch_tokens: int | None = 8192,
     metrics: bool = False,
     metrics_token: str | None = None,
 ) -> FastAPI:
@@ -388,9 +377,10 @@ def create_app(
                 worker.capacity = capacity
                 yield {"worker": worker}
             return
-        async with _flash_worker(
-            checkpoint, device, limits, guard_batch_tokens, word_batch_tokens, telemetry
-        ) as (worker, flash):
+        async with _flash_worker(checkpoint, device, limits, guard_batch_tokens, telemetry) as (
+            worker,
+            flash,
+        ):
             worker.capacity = capacity
             state: dict[str, Any] = {"worker": worker}
             if demo_port is not None:
@@ -402,7 +392,6 @@ def create_app(
                         checkpoint,
                         device,
                         guard_batch_tokens,
-                        word_batch_tokens,
                         limits,
                     ),
                     measure=False,

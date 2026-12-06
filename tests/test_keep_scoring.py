@@ -1,6 +1,5 @@
 """Fast passage contracts: frozen prompts, conditional veto, budgets and word handoff."""
 
-import asyncio
 import json
 from dataclasses import replace
 
@@ -8,12 +7,10 @@ import pytest
 from test_boilerplate_scope import ScopedProvider
 
 from lessiswise import (
-    AsyncPruner,
     ConfigurationError,
     ExecutionLimits,
     Pruner,
     PruningPolicy,
-    SourceRange,
 )
 from lessiswise.keep_scoring import keep_confirmation_questions, keep_score_questions
 from lessiswise.passage_spans import partition_passages
@@ -83,34 +80,10 @@ def test_possible_deletions_need_a_completed_keep_check_below_majority(veto, rem
     assert [q.name for q in provider.questions if q.name.endswith(".keep_confirmation")] == [
         "r00002.keep_confirmation"
     ]
-    audit = result.provenance["word_pruning"]
+    audit = result.provenance["passage_pruning"]
     assert audit["role_passages"][0]["keep_confirmation"] is None
     assert audit["passage_execution"] == "loss-then-keep-veto-v2"
     validate_mapping(original, result.text, result.source_map)
-
-
-@pytest.mark.parametrize("asynchronous", [False, True])
-def test_fast_word_mode_plans_on_retained_text_and_preserves_original_coordinates(asynchronous):
-    original = "🙂 Keep this case.\r\nGeneric notice.\r\nID: AB-42"
-    expected = "🙂 Keep case.\r\nID: AB-42"
-    protected = (SourceRange(original.index("AB-42"), len(original)),)
-    provider = KeepProvider(["Generic notice."], [expected])
-    policy = PruningPolicy.word_pruning(
-        shared_scoring=True, passage_strategy="keep-veto", remove_boilerplate=True
-    )
-
-    async def exercise():
-        async with AsyncPruner(provider, policy=policy) as cleaner:
-            return await cleaner.prune(original, protected_ranges=protected)
-
-    if asynchronous:
-        result = asyncio.run(exercise())
-    else:
-        result = Pruner(provider, policy=policy).prune(original, protected_ranges=protected)
-    assert result.text == expected
-    fine_calls = [c for c in provider.calls if c["edits"][0]["id"].startswith(("e", "review"))]
-    assert fine_calls and all("Generic notice." not in c["original"] for c in fine_calls)
-    validate_mapping(original, result.text, result.source_map, protected)
 
 
 def test_fast_strategy_requires_native_shared_capabilities_and_reserves_its_guards():
@@ -200,7 +173,7 @@ def test_faster_mode_can_remove_a_whole_sentence_with_internally_dependent_claus
     result = Pruner(provider, policy=policy).prune(text)
     assert result.text == "Keep this case.\n"
     assert len(provider.calls) == 3
-    [_, first, second] = result.provenance["word_pruning"]["role_passages"]
+    [_, first, second] = result.provenance["passage_pruning"]["role_passages"]
     assert first["evaluation_unit_id"] == second["evaluation_unit_id"] == "r00002w"
     guard = next(q for q in provider.questions if q.name == "r00002w.keep_confirmation")
     assert "Inspect every component" in guard.instructions

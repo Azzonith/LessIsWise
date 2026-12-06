@@ -16,24 +16,34 @@ import httpx
 
 from lessiswise.errors import InvariantError
 from lessiswise.models import SourceMapEntry, SourceRange, Status, text_hash
+from lessiswise.passage_spans import WORDS
 from lessiswise.policy import PruningPolicy
 from lessiswise.rendering import validate_mapping
-from lessiswise.word_pruning import WORDS
 
 from .reader_eval import sha256
-from .word_eval import remaining_target_words
 
 DATASETS = Path(__file__).resolve().parent / "datasets"
 MANIFEST = DATASETS / "flash-regression-v1.json"
 QA_DATASET = "passage-qa-evaluation-v1.jsonl"
 MODEL_ID = "flash-v1.3"
 MODEL = "pplx-decider-flash-v1.3-BF16-isolated"
-METHODS = ("guarded", "keep-veto", "block-first", "words")
+METHODS = ("guarded", "keep-veto", "block-first")
 OPENAI_ID = "openai"
 MODEL_NAMES = {MODEL_ID: MODEL, OPENAI_ID: "gpt-6-luna"}
-PAIRED_METHODS = ("guarded", "words")
+PAIRED_METHODS = ("guarded",)
 LABELS = ("missing_required", "missing_exact", "missed_removals")
-SETTINGS = {"remove_boilerplate": True, "passage_threshold": 0.7, "word_threshold": 0.9}
+SETTINGS = {"remove_boilerplate": True, "passage_threshold": 0.7}
+
+
+def remaining_target_words(source: str, phrase: str, mapping: tuple[SourceMapEntry, ...]) -> int:
+    start = source.index(phrase)
+    end = start + len(phrase)
+    copied = [entry.source for entry in mapping if entry.source is not None]
+    return sum(
+        1
+        for match in WORDS.finditer(source, start, end)
+        if any(span.start <= match.start() and match.end() <= span.end for span in copied)
+    )
 
 
 @dataclass(frozen=True)
@@ -102,8 +112,8 @@ def load_suite() -> tuple[str, dict[str, str], list[Case]]:
 def score_result(
     case: Case, method: str, data: dict[str, Any], *, model_id: str = MODEL_ID
 ) -> dict[str, Any]:
-    mode = "words" if method == "words" else "sentences"
-    strategy = "guarded" if method == "words" else method
+    mode = "sentences"
+    strategy = method
     if (data["selected"], data["model"], data["mode"], data["passage_strategy"]) != (
         model_id,
         MODEL_NAMES[model_id],
@@ -111,16 +121,13 @@ def score_result(
         strategy,
     ):
         raise ValueError("Unexpected model, mode, or passage strategy.")
-    expected_prompt = PruningPolicy.cleanup(
-        words=method == "words", passage_strategy=strategy
-    ).prompt_version
+    expected_prompt = PruningPolicy.cleanup(passage_strategy=strategy).prompt_version
     if data["shared_scoring"] is not True or data["prompt_version"] != expected_prompt:
         raise ValueError("The UI did not apply the shared cleanup policy.")
     if (
         data["remove_contact_details"] is not case.contacts
         or data["remove_boilerplate"] is not SETTINGS["remove_boilerplate"]
         or data["thresholds"]["passage"] != SETTINGS["passage_threshold"]
-        or data["thresholds"]["word"] != SETTINGS["word_threshold"]
     ):
         raise ValueError("The UI did not apply the requested cleanup settings.")
     status = Status(data["status"])
@@ -139,11 +146,10 @@ def score_result(
     validate_mapping(case.text, output, mapping)
     words = sum(len(WORDS.findall(phrase)) for phrase in case.remove)
     remaining = sum(remaining_target_words(case.text, phrase, mapping) for phrase in case.remove)
-    audit = data["word_pruning"] or {}
+    audit = data["passage_pruning"] or {}
     return {
         "status": status.value,
         "reason": data["reason"],
-        "word_skip_reason": audit.get("skip_reason"),
         "refinement_skip_reason": (audit.get("block_pruning") or {}).get("refinement_skip_reason"),
         "prompt_version": data["prompt_version"],
         "segmenter_version": data["segmenter_version"],
@@ -191,7 +197,7 @@ def evaluate(
                 **SETTINGS,
                 "text": case.text,
                 "model": model_id,
-                "mode": {"words": "words", "keep-veto": "sentences-fast"}.get(method, "sentences"),
+                "mode": "sentences-fast" if method == "keep-veto" else "sentences",
                 "remove_contact_details": case.contacts,
                 "block_first": method == "block-first",
                 "thorough": method == "guarded",
@@ -244,7 +250,6 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "cases": len(rows),
         "errors": len(rows) - len(completed),
         "statuses": dict(Counter(r["status"] for r in completed)),
-        "word_stages_skipped": sum(bool(r["word_skip_reason"]) for r in completed),
         "refinement_stages_skipped": sum(bool(r["refinement_skip_reason"]) for r in completed),
         **{label: sum(len(r[label]) for r in completed) for label in LABELS},
         "cases_with_retention_misses": sum(
@@ -339,8 +344,6 @@ def main() -> int:
     outputs = [args.output] + ([args.qa_output] if args.qa_output else [])
     if len({p.resolve() for p in outputs}) != len(outputs) or any(p.exists() for p in outputs):
         parser.error("Choose distinct new output files.")
-    if args.qa_output and methods == ("words",):
-        parser.error("QA export needs at least one passage method.")
     if not 1 <= args.port <= 65535:
         parser.error("Port must be between 1 and 65535.")
 
@@ -353,7 +356,7 @@ def main() -> int:
     }
     jobs = []
     for index, case in enumerate(cases):
-        selected = tuple(m for m in methods if m != "words" or case.words)
+        selected = methods
         offset = index % len(selected) if selected else 0
         jobs.extend((case, m) for m in (*selected[offset:], *selected[:offset]))
     baseline = None
@@ -368,9 +371,7 @@ def main() -> int:
             parser.error("Baseline must include one matching row per requested case and method.")
         for key in expected:
             method = key[1]
-            expected_policy = PruningPolicy.cleanup(
-                words=method == "words", passage_strategy="guarded" if method == "words" else method
-            )
+            expected_policy = PruningPolicy.cleanup(passage_strategy=method)
             row = baseline[key]
             if "error" not in row and row.get("prompt_version") != expected_policy.prompt_version:
                 parser.error("Baseline has a different cleanup policy.")

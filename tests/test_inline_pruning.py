@@ -412,10 +412,6 @@ def test_api_request_schema_accepts_goal_and_max_output_tokens():
 
     with pytest.raises(ValueError, match="Goal"):
         PruneRequest(text="Hello!", goal="   ")
-    with pytest.raises(ValueError, match="passages mode"):
-        PruneRequest(text="Hello!", mode="words", goal="Diagnose")
-    with pytest.raises(ValueError, match="passages mode"):
-        PruneRequest(text="Hello!", mode="words", max_output_tokens=50)
 
 
 def test_for_goal_factory_and_builtin_goal_presets():
@@ -556,5 +552,3 @@ def test_granularity_validation_errors():
         PruningPolicy(granularity="invalid")  # type: ignore[arg-type]
     with pytest.raises(ConfigurationError, match="inline"):
         PruningPolicy.cleanup(granularity="paragraph", passage_strategy="guarded")
-    with pytest.raises(ValueError, match="passages mode"):
-        PruneRequest(text="Hello!", mode="words", granularity="paragraph")

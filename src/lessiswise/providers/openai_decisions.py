@@ -49,7 +49,6 @@ class OpenAIDecisionsProvider(OpenAIProvider):
         400,
         supports_choice_readout=True,
         supports_shared_scoring=True,
-        supports_word_candidate_ranking=True,
         max_concurrency=8,
     )
 
@@ -68,7 +67,7 @@ class OpenAIDecisionsProvider(OpenAIProvider):
         )
 
     def validate_policy_profile(self, profile: str) -> None:
-        if profile not in ("model-v1", "word-v1"):
+        if profile != "model-v1":
             raise ConfigurationError("The selected pruning profile is specific to a local model.")
 
     def _request_parts(

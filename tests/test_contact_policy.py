@@ -42,17 +42,17 @@ class SplitRoleProvider(ScopedProvider):
         return response
 
 
-@pytest.mark.parametrize("factory", [PruningPolicy.word_pruning, PruningPolicy.model_driven])
-def test_contact_cleanup_cannot_reconsider_accepted_boilerplate_removal(factory):
+def test_contact_cleanup_cannot_reconsider_accepted_boilerplate_removal():
     text = "An ancillary candidate passage."
     provider = SplitRoleProvider(
         (0.12, 0.06, 0.63, 0.02, 0.17), boilerplate_values=(0.1, 0.05, 0.83, 0.02)
     )
     result = Pruner(
-        provider, policy=factory(remove_boilerplate=True, remove_contact_details=True)
+        provider,
+        policy=PruningPolicy.model_driven(remove_boilerplate=True, remove_contact_details=True),
     ).prune(text)
     assert result.text == ""
-    audit = result.provenance["word_pruning"]
+    audit = result.provenance["passage_pruning"]
     assert audit["removal_rule"] == "independent_policy_passes"
     assert audit["role_passages"][0]["role_stage"] == "boilerplate"
     assert audit["role_stages"][1]["count"] == 0
@@ -60,15 +60,15 @@ def test_contact_cleanup_cannot_reconsider_accepted_boilerplate_removal(factory)
     validate_mapping(text, result.text, result.source_map)
 
 
-@pytest.mark.parametrize("factory", [PruningPolicy.word_pruning, PruningPolicy.model_driven])
-def test_weak_contact_role_does_not_delete_mixed_content_by_combining_other_roles(factory):
+def test_weak_contact_role_does_not_delete_mixed_content_by_combining_other_roles():
     text = "A mixed candidate passage."
     provider = SplitRoleProvider((0.226, 0.08, 0.016, 0.012, 0.666))
     result = Pruner(
-        provider, policy=factory(remove_boilerplate=True, remove_contact_details=True)
+        provider,
+        policy=PruningPolicy.model_driven(remove_boilerplate=True, remove_contact_details=True),
     ).prune(text)
     assert result.text == text
-    row = result.provenance["word_pruning"]["role_passages"][0]
+    row = result.provenance["passage_pruning"]["role_passages"][0]
     assert row["role"] == "uncertain" and not row["removed"]
     assert row["boilerplate_evaluation"]["role"] == "substantive"
     assert row["removal_probability"] == pytest.approx(0.666)
@@ -86,25 +86,27 @@ def test_contact_score_must_individually_clear_the_cutoff(values):
     text = "Keep this candidate passage."
     result = Pruner(
         SplitRoleProvider(values),
-        policy=PruningPolicy.word_pruning(
+        policy=PruningPolicy.model_driven(
             remove_boilerplate=True,
             remove_contact_details=True,
         ),
     ).prune(text)
     assert result.text == text
-    assert not result.provenance["word_pruning"]["scope_removals"]
+    assert not result.provenance["passage_pruning"]["scope_removals"]
 
 
-def test_boilerplate_requests_are_identical_with_contact_cleanup_on_and_off():
+def test_contact_cleanup_reserves_budget_after_boilerplate_stage_offline():
     text = "A case passage. A routine notice."
     provider = ScopedProvider()
-    base = PruningPolicy.word_pruning(remove_boilerplate=True)
-    before = Pruner(provider, policy=base).plan(text)
-    after = Pruner(provider, policy=replace(base, remove_contact_details=True)).plan(text)
-    assert before.requests == after.requests
-    assert after.reserved_requests > before.reserved_requests
-    assert after.reserved_input_tokens > before.reserved_input_tokens
-    assert after.reserved_output_tokens > before.reserved_output_tokens
+    both = PruningPolicy.model_driven(remove_boilerplate=True, remove_contact_details=True)
+    contact_only = PruningPolicy.model_driven(remove_contact_details=True)
+    plan_both = Pruner(provider, policy=both).plan(text)
+    plan_contact = Pruner(provider, policy=contact_only).plan(text)
+    assert all(len(q.options) == 4 for r in plan_both.requests for q in r.questions)
+    assert all(len(q.options) == 5 for r in plan_contact.requests for q in r.questions)
+    assert plan_both.reserved_requests > plan_contact.reserved_requests
+    assert plan_both.reserved_input_tokens > plan_contact.reserved_input_tokens
+    assert plan_both.reserved_output_tokens > plan_contact.reserved_output_tokens
     assert not provider.calls
 
 
@@ -115,13 +117,13 @@ def test_boilerplate_review_protection_prevents_a_later_contact_decision():
     )
     result = Pruner(
         provider,
-        policy=PruningPolicy.word_pruning(
+        policy=PruningPolicy.model_driven(
             remove_boilerplate=True,
             remove_contact_details=True,
         ),
     ).prune(text)
     assert result.text == text
-    assert result.provenance["word_pruning"]["role_stages"][1]["count"] == 0
+    assert result.provenance["passage_pruning"]["role_stages"][1]["count"] == 0
     assert all(len(q.options) == 4 for batch in provider.question_batches for q in batch)
 
 
@@ -136,7 +138,7 @@ def test_contact_stage_failure_restores_prior_boilerplate_removals():
     text = "Keep this case.\nGeneric notice.\nEmail: reporter@example.test"
     result = Pruner(
         BrokenContact(["Generic notice."]),
-        policy=PruningPolicy.word_pruning(
+        policy=PruningPolicy.model_driven(
             remove_boilerplate=True,
             remove_contact_details=True,
         ),
@@ -149,7 +151,7 @@ def test_two_policy_stages_have_async_parity_and_reserve_budget_before_inference
     contact = "Email: reporter@example.test"
     notice = "A routine notice."
     text = f"🙂 Keep case.\r\n{contact}\r\n{notice}"
-    policy = PruningPolicy.word_pruning(remove_boilerplate=True, remove_contact_details=True)
+    policy = PruningPolicy.model_driven(remove_boilerplate=True, remove_contact_details=True)
     sync_result = Pruner(ScopedProvider([notice], contacts=[contact]), policy=policy).prune(text)
 
     async def exercise():
@@ -162,14 +164,14 @@ def test_two_policy_stages_have_async_parity_and_reserve_budget_before_inference
     assert async_result.text == sync_result.text == "🙂 Keep case.\r\n"
     assert async_result.source_map == sync_result.source_map
     assert (
-        async_result.provenance["word_pruning"]["role_stages"]
-        == (sync_result.provenance["word_pruning"]["role_stages"])
+        async_result.provenance["passage_pruning"]["role_stages"]
+        == (sync_result.provenance["passage_pruning"]["role_stages"])
     )
     provider = ScopedProvider([notice], contacts=[contact])
-    old_plan = Pruner(provider, policy=replace(policy, remove_contact_details=False)).plan(text)
-    old_budget = len(old_plan.requests) + old_plan.reserved_requests
+    plan = Pruner(provider, policy=policy).plan(text)
+    insufficient_budget = len(plan.requests) + plan.reserved_requests - 1
     result = Pruner(
-        provider, policy=policy, limits=ExecutionLimits(max_provider_requests=old_budget)
+        provider, policy=policy, limits=ExecutionLimits(max_provider_requests=insufficient_budget)
     ).prune(text)
     assert result.status == "skipped" and result.reason == "request_budget"
     assert not provider.calls
@@ -182,8 +184,9 @@ def test_contact_removal_is_opt_in_independent_and_preserves_original_offsets(bo
     text = f"🙂 Fault at 12:00.\r\n{contact}\r\n{notice}"
     for enabled in (False, True):
         provider = ScopedProvider([notice], contacts=[contact])
-        policy = PruningPolicy.word_pruning(
-            remove_boilerplate=boilerplate, remove_contact_details=enabled
+        provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
+        policy = PruningPolicy.model_driven(
+            shared_scoring=True, remove_boilerplate=boilerplate, remove_contact_details=enabled
         )
         result = Pruner(provider, policy=policy).prune(text)
         assert (contact not in result.text) is enabled
@@ -192,18 +195,15 @@ def test_contact_removal_is_opt_in_independent_and_preserves_original_offsets(bo
         assert result.provenance["policy"]["remove_contact_details"] is enabled
         validate_mapping(text, result.text, result.source_map)
         if enabled:
-            audit = result.provenance["word_pruning"]
-            row = next(r for r in audit["role_passages"] if r["role"] == "redundant_contact")
+            audit = result.provenance["passage_pruning"]
+            row = next(r for r in audit["role_passages"] if text[r["start"] : r["end"]] == contact)
             assert row["removed"] and row["word_editing"] == "removed_passage"
-            assert text[row["start"] : row["end"]] == contact
-            fine = [c for c in provider.calls if c["edits"][0].get("assessment") is None]
-            assert all(contact not in call["original"] for call in fine)
 
 
 def test_contact_role_is_one_atomic_categorical_readout_without_extra_model_prompt():
     provider = ScopedProvider()
     provider.capabilities = replace(provider.capabilities, max_questions=5)
-    policy = PruningPolicy.word_pruning(remove_contact_details=True)
+    policy = PruningPolicy.model_driven(remove_contact_details=True)
     plan = Pruner(provider, policy=policy).plan("Email: reporter@example.test\nFault at noon.")
     assert not provider.calls
     assert len(plan.requests) == 2
@@ -224,7 +224,7 @@ def test_explicit_protection_and_review_material_override_contact_removal(review
     text = "Email: reporter@example.test"
     provider = ScopedProvider(contacts=[text], review_passages=[text] if review else [])
     protected = () if review else (SourceRange(0, len(text)),)
-    result = Pruner(provider, policy=PruningPolicy.word_pruning(remove_contact_details=True)).prune(
+    result = Pruner(provider, policy=PruningPolicy.model_driven(remove_contact_details=True)).prune(
         text, protected_ranges=protected
     )
     assert result.text == text
@@ -237,7 +237,7 @@ def test_contact_removal_async_parity_and_wholly_redundant_input():
     async def exercise():
         async with AsyncPruner(
             ScopedProvider(contacts=[text]),
-            policy=PruningPolicy.word_pruning(remove_contact_details=True),
+            policy=PruningPolicy.model_driven(remove_contact_details=True),
         ) as pruner:
             return await pruner.prune(text)
 
@@ -247,7 +247,7 @@ def test_contact_removal_async_parity_and_wholly_redundant_input():
     validate_mapping(text, result.text, result.source_map)
 
 
-def test_sentence_contact_policy_uses_shared_roles_and_skips_fine_scoring():
+def test_sentence_contact_policy_uses_shared_roles():
     policy = PruningPolicy.model_driven(remove_contact_details=True)
     provider = ScopedProvider()
     plan = Pruner(provider, policy=policy).plan("Email: reporter@example.test")
@@ -262,7 +262,7 @@ def test_sentence_contact_policy_uses_shared_roles_and_skips_fine_scoring():
         text
     )
     assert result.text == "Fault at noon.\n"
-    assert result.provenance["word_pruning"]["stages"]["words"]["candidate_count"] == 0
+    assert "words" not in result.provenance["passage_pruning"]["stages"]
     validate_mapping(text, result.text, result.source_map)
 
 
@@ -291,7 +291,7 @@ def test_shared_prompts_enable_contact_removal_directly(strategy):
         assert "elsewhere" not in prompts
 
 
-@pytest.mark.parametrize("factory", [PruningPolicy.word_pruning, PruningPolicy.model_driven])
+@pytest.mark.parametrize("factory", [PruningPolicy.model_driven])
 def test_contact_policy_rolls_back_when_final_material_check_rejects(factory):
     class LostReview(ScopedProvider):
         def evaluate(self, request, **kwargs):
@@ -311,15 +311,15 @@ def test_contact_policy_rolls_back_when_final_material_check_rejects(factory):
         LostReview(contacts=[contact]), policy=factory(remove_contact_details=True)
     ).prune(text)
     assert result.text == text
-    assert result.provenance["word_pruning"]["final_material_check"]["passed"] is False
-    assert not any(row["removed"] for row in result.provenance["word_pruning"]["role_passages"])
+    assert result.provenance["passage_pruning"]["final_material_check"]["passed"] is False
+    assert not any(row["removed"] for row in result.provenance["passage_pruning"]["role_passages"])
     validate_mapping(text, result.text, result.source_map)
 
 
 @pytest.mark.parametrize("value", [1, "true", None])
 def test_contact_option_requires_a_boolean(value):
     with pytest.raises(ConfigurationError, match="boolean"):
-        PruningPolicy.word_pruning(remove_contact_details=value)
+        PruningPolicy.model_driven(remove_contact_details=value)
 
 
 def test_contact_option_requires_a_model_driven_profile():
@@ -340,7 +340,7 @@ def test_cli_contact_flag_plans_offline_with_conservative_role_cutoff(tmp_path, 
                 "--provider",
                 "openai",
                 "--policy-profile",
-                "word-v1",
+                "model-v1",
                 "--remove-contact-details",
                 "--include-state",
             ]

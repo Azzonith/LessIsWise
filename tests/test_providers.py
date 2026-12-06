@@ -82,7 +82,6 @@ def test_openai_shared_cleanup_uses_flash_candidates_context_and_questions(strat
     else:
         assert all(unit.kind == "sentence" for unit in actual.units)
     assert actual.requests == expected.requests
-    assert openai.capabilities.supports_word_candidate_ranking
     for request in actual.requests:
         assert request.shared_edit_context is (strategy == "guarded")
         flash_wire, readouts = flash.wire(request)

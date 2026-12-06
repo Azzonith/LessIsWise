@@ -92,9 +92,6 @@ class ProviderCapabilities:
     framing_tokens: int = 256
     supports_choice_readout: bool = False
     supports_shared_scoring: bool = False
-    # An individual edit may still use the normal request and context limits.
-    preferred_word_batch_tokens: int | None = None
-    supports_word_candidate_ranking: bool = False
     supports_passage_selection: bool = False
     preferred_passage_guard_batch_tokens: int | None = None
     max_concurrency: int = 1
@@ -103,24 +100,17 @@ class ProviderCapabilities:
         if (
             type(self.supports_choice_readout) is not bool
             or type(self.supports_shared_scoring) is not bool
-            or type(self.supports_word_candidate_ranking) is not bool
             or type(self.supports_passage_selection) is not bool
         ):
             raise ConfigurationError("Invalid categorical provider capability.")
-        if self.supports_word_candidate_ranking and not self.supports_choice_readout:
-            raise ConfigurationError("Word candidate ranking needs categorical readouts.")
         for name, value in asdict(self).items():
             if name in (
                 "supports_choice_readout",
                 "supports_shared_scoring",
-                "supports_word_candidate_ranking",
                 "supports_passage_selection",
             ):
                 continue
-            if (
-                name in ("preferred_word_batch_tokens", "preferred_passage_guard_batch_tokens")
-                and value is None
-            ):
+            if name == "preferred_passage_guard_batch_tokens" and value is None:
                 continue
             if type(value) is not int or value < (0 if name == "framing_tokens" else 1):
                 raise ConfigurationError(f"Invalid provider capability: {name}.")

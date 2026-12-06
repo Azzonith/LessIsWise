@@ -287,14 +287,11 @@ class FlashV13IsolatedProvider(FlashScoringProvider[FlashV13Isolated]):
         native: FlashV13Isolated,
         *,
         guard_batch_tokens: int | None = 8192,
-        word_batch_tokens: int | None = 8192,
     ) -> Self:
         provider = cls(native)
         provider.capabilities = replace(
             provider.capabilities,
             preferred_passage_guard_batch_tokens=guard_batch_tokens,
-            preferred_word_batch_tokens=word_batch_tokens,
-            supports_word_candidate_ranking=True,
         )
         return provider
 
@@ -365,12 +362,6 @@ def _phase(question: Question) -> str:
     unit = question.unit_id
     if unit == "material_check":
         return "final_review"
-    if unit.startswith("review"):
-        return "word_review"
-    if unit.startswith("g"):
-        return "word_ranking"
-    if unit.startswith("e"):
-        return "word_scoring"
     if question.name.rsplit(".", 1)[-1] in ("information", "author_intent", "keep_confirmation"):
         return "passage_preservation"
     return "passage_classification"

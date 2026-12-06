@@ -46,10 +46,10 @@ def test_run_writes_all_cases_despite_quality_misses_or_row_errors(tmp_path, mon
         mode = payload["mode"]
         model_id = payload["model"]
         if model_id == bench.OPENAI_ID:
-            assert mode in ("sentences", "words") and not payload["block_first"]
+            assert mode == "sentences" and not payload["block_first"]
         text = payload["text"]
         measured = text == CASE.text
-        start = text.index("Optional") if measured and mode == "words" else 0
+        start = text.index("Optional") if measured and mode == "sentences-fast" else 0
         out = text[start:]
         length = len(out) + int(bad_map and measured and payload["block_first"])
         strategy = (
@@ -70,12 +70,11 @@ def test_run_writes_all_cases_despite_quality_misses_or_row_errors(tmp_path, mon
                 ).prompt_version,
                 "segmenter_version": "test-segmenter",
                 "passage_strategy": strategy,
-                "mode": "words" if mode == "words" else "sentences",
+                "mode": "sentences",
                 "remove_boilerplate": payload["remove_boilerplate"],
                 "remove_contact_details": payload["remove_contact_details"],
                 "thresholds": {
                     "passage": payload["passage_threshold"],
-                    "word": payload["word_threshold"],
                 },
                 "status": "pruned" if start else "unchanged",
                 "reason": "mock",
@@ -98,7 +97,7 @@ def test_run_writes_all_cases_despite_quality_misses_or_row_errors(tmp_path, mon
                         }
                     ],
                 },
-                "word_pruning": None,
+                "passage_pruning": None,
                 "work": {"model_input_tokens": 1000 if start else 100},
             },
         )
@@ -112,16 +111,16 @@ def test_run_writes_all_cases_despite_quality_misses_or_row_errors(tmp_path, mon
     report = json.loads(output.read_text(encoding="utf-8"))
     rows = {r["method"]: r for r in report["rows"]}
     assert set(rows) == set(bench.METHODS)
-    assert "text" not in rows["words"]
-    assert rows["words"]["missing_required"] == ["A7"]
-    assert rows["words"]["missing_exact"] == ["ID A7."]
-    assert rows["words"]["missed_removals"] == ["Optional note"]
-    assert rows["words"]["removed_filler_words"] == 0
+    assert "text" not in rows["keep-veto"]
+    assert rows["keep-veto"]["missing_required"] == ["A7"]
+    assert rows["keep-veto"]["missing_exact"] == ["ID A7."]
+    assert rows["keep-veto"]["missed_removals"] == ["Optional note"]
+    assert rows["keep-veto"]["removed_filler_words"] == 0
     assert report["summary"]["block-first"]["errors"] == int(bad_map)
-    word_delta = report["versus_guarded"]["by_method"]["words"]
-    assert word_delta["delta_model_input_tokens"] == 900
-    assert word_delta["median_case_delta_seconds"] == 4.5
-    assert word_delta["new_missing_required"] == 1
+    kv_delta = report["versus_guarded"]["by_method"]["keep-veto"]
+    assert kv_delta["delta_model_input_tokens"] == 900
+    assert kv_delta["median_case_delta_seconds"] == 4.5
+    assert kv_delta["new_missing_required"] == 1
 
     comparison_output = tmp_path / "comparison.json"
     monkeypatch.setattr(
@@ -158,8 +157,8 @@ def test_run_writes_all_cases_despite_quality_misses_or_row_errors(tmp_path, mon
     )
     assert bench.main() == 0
     openai = json.loads(openai_output.read_text(encoding="utf-8"))
-    assert set(openai["summary"]) == {"guarded", "words"}
-    assert openai["comparison"]["paired_cases"] == 2
+    assert set(openai["summary"]) == {"guarded"}
+    assert openai["comparison"]["paired_cases"] == 1
     assert openai["comparison"]["by_method"]["guarded"]["delta_model_input_tokens"] is None
     assert openai["rows"][0]["provider_usage"] == [
         {"input_tokens": 100, "output_tokens": 0, "cached_tokens": 20, "cache_write_tokens": 10}
@@ -170,7 +169,7 @@ def test_comparison_distinguishes_recovered_and_new_labels():
     row = {
         "id": "id",
         "dataset": "cases.jsonl",
-        "method": "words",
+        "method": "guarded",
         "missing_required": ["known", "new"],
         "missing_exact": [],
         "missed_removals": [],

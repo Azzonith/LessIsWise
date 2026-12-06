@@ -2,7 +2,7 @@
 
 The shared backend scores boilerplate and redundant contacts in one phase. See [current shared policy](SHARED_SCORING.md) and [current state](CURRENT_STATE.md).
 
-The UI checkbox **Remove contact details** is off by default and independent of **Remove routine boilerplate**. The same option on `word-v1` and `model-v1` is `remove_contact_details=True` or `--remove-contact-details`.
+The UI checkbox **Remove contact details** is off by default and independent of **Remove routine boilerplate**. The same option on `model-v1` is `remove_contact_details=True` or `--remove-contact-details`.
 
 Enable it to remove routine contact details such as email addresses and phone numbers. The model uses the text to distinguish contact details from issue details, affected accounts, required recipients and evidence.
 
@@ -20,7 +20,7 @@ In word mode, retained text receives the existing word/pair stage with its uncha
 from lessiswise import Pruner, PruningPolicy
 from lessiswise.providers import OpenAIDecisionsProvider
 
-policy = PruningPolicy.word_pruning(
+policy = PruningPolicy.cleanup(
     remove_boilerplate=True,
     remove_contact_details=True,
 )
@@ -31,10 +31,10 @@ with Pruner(
     result = pruner.prune(text)
 ```
 
-For passages without word compression, use `PruningPolicy.model_driven(remove_contact_details=True)`. A matching CLI run is:
+For the legacy independent-pass role path without shared scoring, use `PruningPolicy.model_driven(remove_contact_details=True)`. A matching CLI run is:
 
 ```powershell
-.\.venv\Scripts\python.exe -m lessiswise prune input.txt --provider openai --policy-profile word-v1 --remove-boilerplate --remove-contact-details --max-requests 128 --deadline 180
+.\.venv\Scripts\python.exe -m lessiswise prune input.txt --provider openai --policy-profile model-v1 --remove-boilerplate --remove-contact-details --max-requests 128 --deadline 180
 ```
 
 The output provenance records the enabled policy, prompt version, actual role names/options/instructions, distributions, source ranges, and applied removals. `role_stages` records each policy's recipe, scored count, and questions. Rows identify their `role_stage`, individual policy `removal_probability`, and earlier `boilerplate_evaluation` when contact scoring followed it. `removal_rule` is `independent_policy_passes` when both run. `redundant_contact_passage_removed` identifies contact removals. The web inspector shows the deciding policy and earlier boilerplate retention. This is contextual compression of redundant contact information, not comprehensive PII anonymization.

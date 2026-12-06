@@ -9,9 +9,8 @@ from test_boilerplate_scope import ScopedProvider
 
 from lessiswise import Pruner, PruningPolicy, SourceRange
 from lessiswise.passage_spans import deletion_groups, partition_passages
-from lessiswise.rendering import validate_mapping
+from lessiswise.rendering import render_deletions, validate_mapping
 from lessiswise.staged_pruning import passage_removal, role_units
-from lessiswise.word_pruning import render_deletions
 
 
 def test_mixed_sentence_keeps_only_the_selected_clause_and_original_period():

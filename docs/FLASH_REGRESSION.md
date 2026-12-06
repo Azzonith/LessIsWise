@@ -7,13 +7,13 @@ Run the suite against the [local Flash v1.3 web UI](../local/README.md#web-ui). 
 .\.venv\Scripts\python.exe -m benchmarks.flash_regression --baseline benchmark-results/flash-baseline.json --output benchmark-results/flash-candidate.json
 ```
 
-The [frozen manifest](../benchmarks/datasets/flash-regression-v1.json) selects 128 synthetic passage cases across 13 datasets, with 54 of those cases also run in word mode. The full run makes 438 measured requests for `guarded`, `keep-veto`, `block-first` and `words`, plus one warm-up operation per method. It rotates method order across cases. Use `--method guarded` for a shorter run, or repeat `--method` to select multiple methods. Use `--port` for a different loopback port. Output paths must be new.
+The [frozen manifest](../benchmarks/datasets/flash-regression-v1.json) selects 128 synthetic passage cases across 13 datasets. The full run makes 384 measured requests for `guarded`, `keep-veto`, and `block-first`, plus one warm-up operation per method. It rotates method order across cases. Use `--method guarded` for a shorter run, or repeat `--method` to select multiple methods. Use `--port` for a different loopback port. Output paths must be new.
 
 ## Read the report
 
 - Each case records the missing required and exact fragments, missed required removals, labelled filler-word coverage, character counts, output and source-map hashes, elapsed time and model work. Filler scoring counts a labelled word as retained when any of its original characters remain. Required and exact strings are checked against the output as written.
 - `summary` reports statuses, skips, HTTP or response errors, quality counts and the median and p95 across the tested cases. These are mixed-workload percentiles from one pass over the corpus. A sustained-latency experiment needs repeated runs under the same GPU conditions.
-- `versus_guarded` pairs each selected variant with guarded on the same input during that run. This compares word mode with its 54 matched passage cases. `--baseline` additionally pairs cases and methods with an earlier report from the same manifest and settings. The paired rows show new and resolved misses alongside changes in filler removed, output length, model input tokens and latency.
+- `versus_guarded` pairs each selected variant with guarded on the same input during that run. `--baseline` additionally pairs cases and methods with an earlier report from the same manifest and settings. The paired rows show new and resolved misses alongside changes in filler removed, output length, model input tokens and latency.
 
 Individual omissions are reported alongside compute cost. The command exits successfully after a technically complete run, including runs with quality misses. HTTP failures and invalid responses produce row-level errors and a nonzero exit status. A failed status check or warm-up stops before the measured run. Skip and fallback statuses remain visible outcomes in the report.
 
@@ -21,10 +21,10 @@ The main report omits complete input and output texts. It includes labels from t
 
 ## Compare with OpenAI Decisions
 
-Run the common methods against Flash first. Then start the OpenAI demo and run the same suite with the Flash report as the baseline. The `guarded` and `words` methods use OpenAI Decisions. Both servers may listen on different loopback ports. Set the OpenAI API key in the demo server's environment. [OpenAI demo setup](../README.md#openai)
+Run the common methods against Flash first. Then start the OpenAI demo and run the same suite with the Flash report as the baseline. The `guarded` method uses OpenAI Decisions. Both servers may listen on different loopback ports. Set the OpenAI API key in the demo server's environment. [OpenAI demo setup](../README.md#openai)
 
 ```powershell
-uv run python -m benchmarks.flash_regression --method guarded --method words --output benchmark-results/flash-paired.json
+uv run python -m benchmarks.flash_regression --method guarded --output benchmark-results/flash-paired.json
 uv run python -m benchmarks.flash_regression --model openai --port 8089 --baseline benchmark-results/flash-paired.json --output benchmark-results/openai-paired.json
 ```
 

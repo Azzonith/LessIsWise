@@ -1,7 +1,15 @@
 """Render exact source slices and validate their provenance."""
 
+from typing import Any
+
 from .errors import InvariantError
-from .models import SourceMapEntry, SourceRange, merge_ranges
+from .models import SourceMapEntry, SourceRange, SpanDecision, merge_ranges
+
+type PassageOutcome = tuple[
+    tuple[SpanDecision, ...],
+    tuple[str, tuple[SourceMapEntry, ...]],
+    dict[str, Any],
+]
 
 
 def identity_map(text: str) -> tuple[SourceMapEntry, ...]:
@@ -80,3 +88,38 @@ def validate_mapping(
             raise InvariantError("A protected range was removed.")
     if len(output) > len(original):
         raise InvariantError("Output contains more characters than input.")
+
+
+def render_deletions(
+    original: str,
+    deletions: tuple[SourceRange, ...],
+    protected: tuple[SourceRange, ...] = (),
+) -> tuple[str, tuple[SourceMapEntry, ...]]:
+    removed = merge_ranges(deletions, len(original))
+    if not removed:
+        return original, identity_map(original)
+    copied = []
+    start = 0
+    for item in removed:
+        if start < item.start:
+            copied.append(SourceRange(start, item.start))
+        start = item.end
+    if start < len(original):
+        copied.append(SourceRange(start, len(original)))
+    parts: list[str] = []
+    mapping: list[SourceMapEntry] = []
+    offset = 0
+    for item in copied:
+        value = original[item.start : item.end]
+        if parts and parts[-1][-1].isalnum() and value[0].isalnum():
+            parts.append(" ")
+            mapping.append(SourceMapEntry(SourceRange(offset, offset + 1), None))
+            offset += 1
+        parts.append(value)
+        mapping.append(SourceMapEntry(SourceRange(offset, offset + len(value)), item))
+        offset += len(value)
+    output = "".join(parts)
+    if output and not output.strip() and not protected:
+        return "", ()
+    validate_mapping(original, output, tuple(mapping), protected)
+    return output, tuple(mapping)

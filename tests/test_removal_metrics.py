@@ -1,8 +1,8 @@
 """A broken substring is not evidence that an unwanted passage was removed."""
 
-from benchmarks.word_eval import remaining_target_words
+from benchmarks.flash_regression import remaining_target_words
 from lessiswise import SourceRange
-from lessiswise.word_pruning import render_deletions
+from lessiswise.rendering import render_deletions
 
 
 def test_partial_target_deletion_still_counts_retained_unwanted_words():

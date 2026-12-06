@@ -1,5 +1,6 @@
-"""Native span actions or legacy passage roles, then optional retained-text word edits."""
+"""Native span actions and guarded passage roles with source-only rendering."""
 
+import json
 import math
 import re
 from collections.abc import Callable, Generator, Mapping
@@ -32,21 +33,118 @@ from .passage_spans import SPAN_SEGMENTER, deletion_groups, partition_passages
 from .planning import request_tokens
 from .policy import CONTACT_DETAILS_RULE, PruningPolicy
 from .providers.base import ProviderInfo, RequestTokenEstimator
-from .rendering import identity_map, validate_mapping
+from .rendering import PassageOutcome, identity_map, render_deletions, validate_mapping
 from .segmentation import fenced_ranges, sentence_ranges
-from .word_pruning import (
-    WordOutcome,
-    edit_requests,
-    make_word_plan,
-    make_word_ranking_plan,
-    render_deletions,
-    shortlist_word_edits,
-    word_program,
-    word_units,
-)
 
-STAGED_SEGMENTER = "sentence-line-roles-then-words-v3"
+STAGED_SEGMENTER = "sentence-line-roles-v3"
 PASSAGE_RENDERER_VERSION = "source-passage-whitespace-v1"
+
+
+def _edit_request(
+    text: str,
+    entries: list[dict[str, str]],
+    questions: list[Question],
+    goal: str | None,
+    policy: PruningPolicy,
+) -> DecisionRequest:
+    return DecisionRequest(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "policy": {"profile": policy.profile},
+                "original": text,
+                "goal": goal,
+                "edits": entries,
+            },
+            ensure_ascii=True,
+            separators=(",", ":"),
+        ),
+        tuple(questions),
+        shared_edit_context=policy.shared_scoring,
+    )
+
+
+def _estimate_request(provider: ProviderInfo, request: DecisionRequest) -> int:
+    return (
+        provider.estimate_request_tokens(request)
+        if isinstance(provider, RequestTokenEstimator)
+        else request_tokens(request, provider.capabilities.framing_tokens)
+    )
+
+
+def edit_requests(
+    text: str,
+    entries: list[dict[str, str]],
+    provider: ProviderInfo,
+    policy: PruningPolicy,
+    goal: str | None,
+    *,
+    question_factory: Callable[[str, PruningPolicy], tuple[Question, ...]],
+    preferred_batch_tokens: int | None = None,
+) -> tuple[tuple[DecisionRequest, ...], tuple[int, ...]]:
+    requests = []
+    estimates = []
+    pending_entries: list[dict[str, str]] = []
+    pending_questions: list[Question] = []
+    caps = provider.capabilities
+    batch_tokens = min(caps.max_request_tokens, preferred_batch_tokens or caps.max_request_tokens)
+    for entry in entries:
+        questions = question_factory(entry["id"], policy)
+        groups: list[list[Question]] = []
+        for question in questions:
+            if (
+                groups
+                and question.options
+                and question.unit_id == groups[-1][0].unit_id
+                and question.instructions == groups[-1][0].instructions
+                and question.options == groups[-1][0].options
+            ):
+                groups[-1].append(question)
+            else:
+                groups.append([question])
+        for group in groups:
+            if len(group) > caps.max_questions:
+                raise ConfigurationError("Categorical readouts must fit together in one request.")
+            single = _edit_request(text, [entry], group, goal, policy)
+            if _estimate_request(provider, single) > min(
+                caps.max_context_tokens, caps.max_request_tokens
+            ):
+                raise ConfigurationError("context_limit")
+            proposed_entries = (
+                pending_entries if entry in pending_entries else pending_entries + [entry]
+            )
+            proposed = _edit_request(
+                text, proposed_entries, pending_questions + group, goal, policy
+            )
+            estimate = (
+                _estimate_request(provider, proposed)
+                if len(proposed.questions) <= caps.max_questions
+                else caps.max_request_tokens + 1
+            )
+            if pending_questions and (
+                len(proposed.questions) > caps.max_questions
+                or estimate > batch_tokens
+                or (
+                    not isinstance(provider, RequestTokenEstimator)
+                    and estimate > caps.max_context_tokens
+                )
+            ):
+                request = _edit_request(text, pending_entries, pending_questions, goal, policy)
+                requests.append(request)
+                estimates.append(_estimate_request(provider, request))
+                pending_entries, pending_questions = [entry], group
+            else:
+                pending_entries, pending_questions = (
+                    proposed_entries,
+                    pending_questions + group,
+                )
+    if pending_questions:
+        request = _edit_request(text, pending_entries, pending_questions, goal, policy)
+        requests.append(request)
+        estimates.append(_estimate_request(provider, request))
+    return tuple(requests), tuple(estimates)
+
+
 PASSAGE_EXECUTION_VERSION = "role-then-candidate-guards-v1"
 ROLE_NAMES = ("substantive", "preamble", "ancillary", "under_discussion")
 ROLE_OPTIONS = (
@@ -559,7 +657,7 @@ def whole_sentence_candidates(
         return ()
     split = {unit.block for unit in passages if unit.kind == "clause"}
     candidates = tuple(replace(p, id=f"{p.id}w") for p in parents if p.block in split)
-    return candidates if len(passages) + len(candidates) <= policy.max_word_candidates else ()
+    return candidates if len(passages) + len(candidates) <= policy.max_passage_candidates else ()
 
 
 def make_staged_plan(
@@ -588,11 +686,11 @@ def make_staged_plan(
     if fences:
         protected = merge_ranges((*protected, *fences), len(text))
     passages = partition_passages(text, parents) if policy.shared_scoring else parents
-    units = word_units(text, protected) if policy.profile == "word-v1" else passages
+    units = passages
     if not text.strip():
         return Plan(units, protected, (), (), "empty_input")
-    if len(passages) > policy.max_word_candidates:
-        return Plan(units, protected, (), (), "word_candidate_limit")
+    if len(passages) > policy.max_passage_candidates:
+        return Plan(units, protected, (), (), "passage_candidate_limit")
     if caps.supports_passage_selection:
         default_threshold = 0.55 if policy.passage_strategy == "inline" else 0.7
         if policy.delete_threshold != default_threshold:
@@ -601,7 +699,7 @@ def make_staged_plan(
         if not candidates or not policy.passage_cleanup:
             return Plan(units, protected, (), (), "no_candidates")
         if len(candidates) + 1 > caps.max_questions:
-            return Plan(units, protected, (), (), "word_candidate_limit")
+            return Plan(units, protected, (), (), "passage_candidate_limit")
         request = selection_request(text, candidates, policy, goal)
         estimate = (
             provider.estimate_request_tokens(request)
@@ -671,13 +769,11 @@ def make_staged_plan(
             else ((), ())
         )
     except ConfigurationError as error:
-        if str(error) != "word_context_limit":
+        if str(error) != "context_limit":
             raise
         return Plan(units, protected, (), (), "context_limit")
     if not requests:
         return Plan(units, protected, (), (), "no_candidates")
-    # Fine candidates, context, and budgets depend on the actual retained text.
-    # Index original words only for the final source-coordinate audit above.
     return Plan(
         units,
         protected,
@@ -688,7 +784,6 @@ def make_staged_plan(
         reserved_output_tokens=sum(len(r.questions) * 64 for r in final_requests)
         + sum(len(r.questions) * 64 for r in contact_requests)
         + sum(len(r.questions) * 64 for r in guard_requests),
-        deferred_stages=("words",) if policy.profile == "word-v1" else (),
     )
 
 
@@ -758,7 +853,7 @@ def staged_program(
     goal: str | None,
     *,
     check_fine_budget: Callable[[Plan], str | None] | None = None,
-) -> Generator[DecisionRequest, Mapping[str, float], WordOutcome]:
+) -> Generator[DecisionRequest, Mapping[str, float], PassageOutcome]:
     passage_selection = provider.capabilities.supports_passage_selection
     block_audit: dict[str, Any] | None = None
     names: tuple[str, ...]
@@ -1008,89 +1103,17 @@ def staged_program(
         exact = [SourceRange(0, len(text))]
         rows = [{**row, "removed": False, "word_editing": "protected_review_task"} for row in rows]
     baseline, baseline_map = render_deletions(text, tuple(removed), plan.protected_ranges)
-    protected = _project_ranges((*plan.protected_ranges, *exact), baseline_map)
-    fine_policy = replace(
-        policy,
-        passage_strategy="guarded",
-        remove_boilerplate=False,
-        remove_contact_details=False,
-        delete_threshold=policy.word_delete_threshold,
-        retain_threshold=policy.word_retain_threshold,
-    )
-    word_skip_reason = None
-    ranking_audit = None
-    if policy.profile == "word-v1":
-        final_review_budget = None
-
-        def check_with_final_review(stage_plan: Plan) -> str | None:
-            nonlocal final_review_budget
-            if check_fine_budget is None:
-                return None
-            if final_review_budget is None:
-                final_requests, final_estimates = material_requests(
-                    text, baseline, provider, policy, goal
-                )
-                final_review_budget = (
-                    len(final_requests),
-                    sum(final_estimates),
-                    sum(len(request.questions) * 64 for request in final_requests),
-                )
-            requests, input_tokens, output_tokens = final_review_budget
-            return check_fine_budget(
-                replace(
-                    stage_plan,
-                    reserved_requests=stage_plan.reserved_requests + requests,
-                    reserved_input_tokens=stage_plan.reserved_input_tokens + input_tokens,
-                    reserved_output_tokens=stage_plan.reserved_output_tokens + output_tokens,
-                )
-            )
-
-        shortlist = None
-        ranking_plan = make_word_ranking_plan(baseline, provider, fine_policy, goal, protected)
-        if ranking_plan is not None and check_with_final_review(ranking_plan) is None:
-            shortlist = yield from shortlist_word_edits(ranking_plan)
-            ranking_audit = {
-                "proposals": sum(
-                    question.option_index != 0
-                    for request in ranking_plan.requests
-                    for question in request.questions
-                ),
-                "shortlisted": len(shortlist),
-                "scores": sum(len(request.questions) for request in ranking_plan.requests),
-            }
-        fine_plan = make_word_plan(
-            baseline,
-            provider,
-            fine_policy,
-            goal,
-            protected,
-            fine_only=True,
-            candidate_ids=shortlist,
-        )
-        if fine_plan.skip_reason not in (None, "empty_input", "no_candidates"):
-            word_skip_reason = fine_plan.skip_reason
-        else:
-            word_skip_reason = check_with_final_review(fine_plan)
-        if word_skip_reason is None:
-            fine_decisions, (output, fine_map), fine_audit = yield from word_program(
-                baseline, fine_plan, provider, fine_policy, goal, fine_only=True
-            )
-    if policy.profile != "word-v1" or word_skip_reason is not None:
-        fine_decisions = ()
-        output, fine_map = baseline, identity_map(baseline)
-        fine_audit = {
-            "candidate_count": 0,
-            "candidates": [],
-            "approved_edits": [],
-            "checks": [],
-            "scored_questions": 0,
-            "validation_limit_reached": False,
-        }
-    if ranking_audit is not None:
-        fine_audit["candidate_ranking"] = ranking_audit
-        fine_audit["scored_questions"] += ranking_audit["scores"]
-    fine_audit["skip_reason"] = word_skip_reason
-    mapping = compose_maps(fine_map, baseline_map)
+    output, mapping = baseline, baseline_map
+    fine_decisions: tuple[SpanDecision, ...] = ()
+    fine_audit: dict[str, Any] = {
+        "candidate_count": 0,
+        "candidates": [],
+        "approved_edits": [],
+        "checks": [],
+        "scored_questions": 0,
+        "validation_limit_reached": False,
+        "skip_reason": None,
+    }
     final_check: dict[str, Any] | None = None
     final_score_count = 0
     if output and output != text and policy.passage_strategy not in ("single-pass", "inline"):
@@ -1241,11 +1264,9 @@ def staged_program(
         if passage_selection
         else policy.prompt_version
         if policy.shared_scoring
-        else "sentence-then-words-v2"
-        if policy.profile == "word-v1"
         else "sentence-roles-v1",
         "prompt_version": SELECTION_PROMPT_VERSION if passage_selection else policy.prompt_version,
-        "word_count": len(plan.units),
+        "passage_count": len(plan.units),
         "role_passages": rows,
         "role_question": instructions,
         "role_names": names,
@@ -1274,24 +1295,14 @@ def staged_program(
         "keep_confirmation_threshold": KEEP_CONFIRMATION_THRESHOLD
         if policy.passage_strategy == "keep-veto"
         else None,
-        "word_thresholds": {
-            "delete": policy.word_delete_threshold,
-            "retain": policy.word_retain_threshold,
-            "review_loss": policy.word_review_loss_threshold,
-        },
         "final_material_check": final_check,
         "scope_removals": scope,
         "approved_edits": scope + approved,
         "candidates": candidates,
         "model_context_protection": [{"start": r.start, "end": r.end} for r in exact],
-        "scored_questions": role_scores + fine_audit["scored_questions"] + final_score_count,
+        "scored_questions": role_scores + final_score_count,
         "stages": {
             "passages": {"count": len(passages), "scores": role_scores},
-            "words": {
-                "input_chars": len(baseline),
-                "candidate_count": fine_audit["candidate_count"],
-                "scores": fine_audit["scored_questions"],
-            },
         },
     }
     if final_check and not final_check["passed"]:

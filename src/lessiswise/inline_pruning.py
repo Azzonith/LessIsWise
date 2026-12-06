@@ -23,10 +23,9 @@ from .passage_selection import REVIEW_RULE
 from .planning import request_tokens
 from .policy import DEFAULT_PARAGRAPH_WINDOW_CHARS, PruningPolicy
 from .providers.base import ProviderInfo, RequestTokenEstimator
-from .rendering import identity_map, validate_mapping
+from .rendering import PassageOutcome, identity_map, render_deletions, validate_mapping
 from .segmentation import fenced_ranges, sentence_ranges
 from .staged_pruning import PASSAGE_RENDERER_VERSION, passage_removals
-from .word_pruning import WordOutcome, render_deletions
 
 INLINE_SEGMENTER = "inline-sentence-windows-v1"
 INLINE_PARAGRAPH_SEGMENTER = "inline-paragraph-windows-v1"
@@ -759,7 +758,7 @@ def _two_stage_inline_program(
     *,
     max_output_tokens: int | None = None,
     token_counter: TokenCounter | None = None,
-) -> Generator[DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], WordOutcome]:
+) -> Generator[DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], PassageOutcome]:
     stage1_policy = replace(
         policy,
         granularity="paragraph",
@@ -1215,7 +1214,7 @@ def inline_program(
     *,
     max_output_tokens: int | None = None,
     token_counter: TokenCounter | None = None,
-) -> Generator[DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], WordOutcome]:
+) -> Generator[DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], PassageOutcome]:
     if "sentence_refinement" in plan.deferred_stages:
         return (
             yield from _two_stage_inline_program(

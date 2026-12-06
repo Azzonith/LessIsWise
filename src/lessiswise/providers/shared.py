@@ -88,10 +88,7 @@ def format_shared_questions(
     # Keep the source readable and the actual policy in each question.
     # Passage decisions need no collection of hypothetical deleted documents.
     context = "Original message:\n" + state["original"]
-    compares_edits = any(
-        entry.get("assessment") not in ("passage_role_edit", "word_candidate_ranking")
-        for entry in edits
-    )
+    compares_edits = any(entry.get("assessment") != "passage_role_edit" for entry in edits)
     if compares_edits:
         if len(edits) == 1:
             context += "\n\nEdited message:\n" + edits[0]["after"]

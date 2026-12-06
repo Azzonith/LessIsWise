@@ -74,18 +74,10 @@ class _CleanupOptions(TypedDict, total=False):
 class _PolicyOptions(_CleanupOptions, total=False):
     passage_strategy: PassageStrategy
     granularity: Granularity
+    max_passage_candidates: int
     max_output_tokens: int | None
     min_keep_probability: float
     window_chars: int | None
-
-
-class _WordOptions(_PolicyOptions, total=False):
-    passage_first: bool
-    max_word_candidates: int
-    max_validation_rounds: int
-    word_delete_threshold: float
-    word_retain_threshold: float
-    word_review_loss_threshold: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,13 +91,8 @@ class PruningPolicy:
     remove_contact_details: bool = False
     shared_scoring: bool = False
     passage_information_threshold: float = 0.7
-    profile: Literal["experimental-v1", "model-v1", "word-v1"] = "experimental-v1"
-    max_word_candidates: int = 512
-    passage_first: bool = False
-    max_validation_rounds: int = 8
-    word_delete_threshold: float = 0.9
-    word_retain_threshold: float = 0.1
-    word_review_loss_threshold: float = 0.5
+    profile: Literal["experimental-v1", "model-v1"] = "experimental-v1"
+    max_passage_candidates: int = 512
     passage_strategy: PassageStrategy = "guarded"
     granularity: Granularity = "sentence"
     verify_removals: bool = False
@@ -122,7 +109,7 @@ class PruningPolicy:
             "block-first",
         ) or (
             self.passage_strategy != "guarded"
-            and (not self.shared_scoring or self.profile not in ("model-v1", "word-v1"))
+            and (not self.shared_scoring or self.profile != "model-v1")
         ):
             raise ConfigurationError("The selected passage strategy requires shared scoring.")
         if self.passage_strategy in ("single-pass", "inline") and self.profile != "model-v1":
@@ -152,31 +139,27 @@ class PruningPolicy:
             type(self.window_chars) is not int or self.window_chars < 256
         ):
             raise ConfigurationError("window_chars must be at least 256 when set.")
-        if type(self.passage_first) is not bool or (
-            self.passage_first and self.profile != "word-v1"
-        ):
-            raise ConfigurationError("Passage-first execution requires a word pruning profile.")
         if (
             not math.isfinite(self.passage_information_threshold)
             or not 0 <= self.passage_information_threshold <= 1
         ):
             raise ConfigurationError("Passage information threshold must be 0..1.")
-        if self.profile not in ("experimental-v1", "model-v1", "word-v1"):
+        if self.profile not in ("experimental-v1", "model-v1"):
             raise ConfigurationError("Unknown pruning profile.")
         if type(self.remove_boilerplate) is not bool:
             raise ConfigurationError("remove_boilerplate must be a boolean.")
-        if self.remove_boilerplate and self.profile not in ("model-v1", "word-v1"):
+        if self.remove_boilerplate and self.profile != "model-v1":
             raise ConfigurationError("Boilerplate removal requires a model-driven profile.")
         if type(self.remove_contact_details) is not bool:
             raise ConfigurationError("remove_contact_details must be a boolean.")
-        if self.remove_contact_details and self.profile not in ("model-v1", "word-v1"):
+        if self.remove_contact_details and self.profile != "model-v1":
             raise ConfigurationError("Contact removal requires a model-driven profile.")
         if type(self.shared_scoring) is not bool:
             raise ConfigurationError("shared_scoring must be a boolean.")
-        if self.shared_scoring and self.profile not in ("model-v1", "word-v1"):
+        if self.shared_scoring and self.profile != "model-v1":
             raise ConfigurationError("Shared scoring requires a model-driven profile.")
-        if self.profile in ("model-v1", "word-v1") and self.mode != "preserve_facts":
-            if not (self.profile == "model-v1" and self.passage_strategy == "inline"):
+        if self.profile == "model-v1" and self.mode != "preserve_facts":
+            if self.passage_strategy != "inline":
                 raise ConfigurationError(
                     "task_focused mode on model-v1 requires the inline passage strategy."
                 )
@@ -188,43 +171,12 @@ class PruningPolicy:
             not math.isfinite(self.delete_threshold)
             or not math.isfinite(self.retain_threshold)
             or not 0 <= self.retain_threshold <= self.delete_threshold <= 1
-            or (
-                self.profile not in ("model-v1", "word-v1")
-                and self.retain_threshold == self.delete_threshold
-            )
+            or (self.profile != "model-v1" and self.retain_threshold == self.delete_threshold)
         ):
-            relation = "<=" if self.profile in ("model-v1", "word-v1") else "<"
+            relation = "<=" if self.profile == "model-v1" else "<"
             raise ConfigurationError(f"Thresholds must satisfy 0 <= retain {relation} delete <= 1.")
-        for value in (self.max_word_candidates, self.max_validation_rounds):
-            if type(value) is not int or value < 1:
-                raise ConfigurationError(
-                    "Word candidate and validation limits must be positive integers."
-                )
-
-        if (
-            not math.isfinite(self.word_delete_threshold)
-            or not math.isfinite(self.word_retain_threshold)
-            or not math.isfinite(self.word_review_loss_threshold)
-            or not 0 <= self.word_retain_threshold <= self.word_delete_threshold <= 1
-            or not 0 <= self.word_review_loss_threshold <= 1
-        ):
-            raise ConfigurationError(
-                "Word thresholds must satisfy 0 <= retain <= delete <= 1; review loss must be 0..1."
-            )
-
-    @classmethod
-    def word_pruning(cls, **kwargs: Unpack[_WordOptions]) -> PruningPolicy:
-        """Experimental contextual deletion scoring with combined-edit validation."""
-        options: _WordOptions = {
-            "delete_threshold": 0.7
-            if kwargs.get("remove_boilerplate", False)
-            or kwargs.get("remove_contact_details", False)
-            or kwargs.get("shared_scoring", False)
-            else 0.5,
-            "retain_threshold": 0.5,
-        }
-        options.update(kwargs)
-        return cls(profile="word-v1", **options)
+        if type(self.max_passage_candidates) is not int or self.max_passage_candidates < 1:
+            raise ConfigurationError("Passage candidate limit must be a positive integer.")
 
     @classmethod
     def preserve_facts(cls, **kwargs: Unpack[_PolicyOptions]) -> PruningPolicy:
@@ -292,12 +244,10 @@ class PruningPolicy:
         cls,
         *,
         mode: Mode = "preserve_facts",
-        words: bool = False,
         thorough: bool = False,
         granularity: Granularity | None = None,
         passage_strategy: PassageStrategy | None = None,
         passage_threshold: float | None = None,
-        word_threshold: float = 0.9,
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
         window_chars: int | None = _UNSET_WINDOW,  # type: ignore[assignment]
@@ -310,8 +260,7 @@ class PruningPolicy:
         if passage_strategy is None:
             passage_strategy = (
                 "guarded"
-                if words
-                or not options["shared_scoring"]
+                if not options["shared_scoring"]
                 or (thorough and mode == "preserve_facts" and max_output_tokens is None)
                 else "inline"
             )
@@ -330,18 +279,6 @@ class PruningPolicy:
                 else "sentence"
             )
         )
-        if words:
-            if resolved_granularity != "sentence":
-                raise ConfigurationError(
-                    "paragraph and two_stage granularity apply only to passage cleanup."
-                )
-            return cls.word_pruning(
-                passage_strategy=passage_strategy,
-                passage_first=True,
-                word_delete_threshold=word_threshold,
-                word_retain_threshold=1 - word_threshold,
-                **options,
-            )
         resolved_window_chars: int | None = (
             (
                 DEFAULT_PARAGRAPH_WINDOW_CHARS
@@ -368,11 +305,7 @@ class PruningPolicy:
 
     @property
     def uses_passage_roles(self) -> bool:
-        return (
-            self.shared_scoring
-            or (self.profile == "word-v1" and (self.passage_cleanup or self.passage_first))
-            or (self.profile == "model-v1" and self.remove_contact_details)
-        )
+        return self.shared_scoring or (self.profile == "model-v1" and self.remove_contact_details)
 
     @property
     def prompt_version(self) -> str:
@@ -389,15 +322,9 @@ class PruningPolicy:
         if self.shared_scoring:
             return "shared-span-actions-v3"
         if self.remove_contact_details:
-            return (
-                "staged-contact-roles-v4"
-                if self.profile == "word-v1"
-                else "sentence-contact-roles-v3"
-            )
+            return "sentence-contact-roles-v3"
         if self.remove_boilerplate:
-            return "staged-roles-v3" if self.profile == "word-v1" else "sentence-message-v1"
-        if self.profile == "word-v1":
-            return "word-edits-v3"
+            return "sentence-message-v1"
         return self.profile if self.profile != "experimental-v1" else PROMPT_VERSION
 
     def questions(self, unit: Unit) -> tuple[Question, ...]:

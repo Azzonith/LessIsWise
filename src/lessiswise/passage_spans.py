@@ -4,7 +4,9 @@ import re
 
 from .models import SourceRange, Unit
 from .segmentation import inline_ranges
-from .word_pruning import WORDS
+
+# Internal punctuation keeps identifiers, contractions, decimals, and paths atomic.
+WORDS = re.compile(r"\w+(?:[.'’:/@\\-]\w+)*", re.UNICODE)
 
 SPAN_SEGMENTER = "delimited-source-clauses-v2"
 _PREFIX = re.compile(r"[ \t]*(?:>[ \t]*)*(?:(?:[-+*]|\d+[.)]|#{1,6})[ \t]+)?")

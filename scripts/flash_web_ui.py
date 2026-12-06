@@ -39,7 +39,6 @@ def main() -> None:
         api_token=os.getenv("LESSISWISE_API_TOKEN"),
         demo_port=server["port"],
         guard_batch_tokens=runtime.get("guard_batch_tokens"),
-        word_batch_tokens=runtime.get("word_batch_tokens"),
     )
     uvicorn.run(app, host=server["host"], port=server["port"], workers=1, access_log=False)
 

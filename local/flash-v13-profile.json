@@ -3,8 +3,7 @@
   "runtime": {
     "python": ".tools/pplx-v13-compiled/Scripts/python.exe",
     "device": "cuda:1",
-    "guard_batch_tokens": 8192,
-    "word_batch_tokens": 8192
+    "guard_batch_tokens": 8192
   },
   "model": {
     "path": ".tools/model-reference/pplx-flash-v1.3/model.safetensors.index.json"

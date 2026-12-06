@@ -1,8 +1,6 @@
-# Sentence/line roles, then word edits
+# Staged passage role classification
 
-**Legacy comparison path.** The active UI default uses [shared native scoring](SHARED_SCORING.md), not the separate contact pass described below. See [current state](CURRENT_STATE.md).
-
-`PruningPolicy.word_pruning(remove_boilerplate=True)` runs recipe `staged-roles-v2` through the local Decider adapter. The UI calls this **Passages → words · experimental**. The Python/CLI default remains the strict word profile unless boilerplate removal is enabled.
+> **Historical note:** The word-level second stage (`word-v1` / `PruningPolicy.word_pruning`) was removed prior to release — see the [archived word-pruning note](WORD_PRUNING.md). The passage role stages, categorical readouts, and final supplied-material review described below remain in `model-v1` when `remove_contact_details=True` (or via [shared native scoring](SHARED_SCORING.md)). See [current state](CURRENT_STATE.md).
 
 The independent opt-in [redundant contact policy](CONTACT_DETAILS.md) uses `staged-contact-roles-v3`; it can also enable passage decisions without boilerplate removal. With both options enabled, the original four-role boilerplate pass runs unchanged, followed by contact-only decisions on retained eligible passages. The contact pass uses five roles but removes only a contact-role winner above 0.7. Removed boilerplate and protected review material are never reconsidered. In sentence mode with that option, `sentence-contact-roles-v3` reuses the role stages and final material check while skipping fine edits. The four-role winner recipe described below remains unchanged when contact removal is off.
 

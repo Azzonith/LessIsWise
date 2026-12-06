@@ -11,7 +11,6 @@ from .models import DecisionRequest, Plan, Question, SourceRange, Unit
 from .passage_spans import deletion_groups, partition_passages
 from .policy import PruningPolicy
 from .providers.base import ProviderInfo
-from .word_pruning import edit_requests, word_units
 
 BLOCK_EXECUTION_VERSION = "block-then-refine-v2"
 BLOCK_SEGMENTER = "paragraph-list-blocks-v1"
@@ -254,15 +253,20 @@ def make_block_plan(
     goal: str | None,
     protected: tuple[SourceRange, ...],
 ) -> Plan:
-    from .staged_pruning import material_requests, preservation_questions, role_entries
+    from .staged_pruning import (
+        edit_requests,
+        material_requests,
+        preservation_questions,
+        role_entries,
+    )
 
     blocks = block_units(text, protected)
     initial, parents, _, _ = initial_units(text, blocks, protected)
-    units = word_units(text, protected) if policy.profile == "word-v1" else initial
+    units = initial
     if not text.strip():
         return Plan(units, protected, (), (), "empty_input")
-    if len(initial) > policy.max_word_candidates:
-        return Plan(units, protected, (), (), "word_candidate_limit")
+    if len(initial) > policy.max_passage_candidates:
+        return Plan(units, protected, (), (), "passage_candidate_limit")
     entries = role_entries(text, initial, parents) if policy.passage_cleanup else []
     entries.append(
         {
@@ -287,7 +291,7 @@ def make_block_plan(
         )
         final, final_estimates = material_requests(text, text, provider, policy, goal)
     except ConfigurationError as error:
-        if str(error) != "word_context_limit":
+        if str(error) != "context_limit":
             raise
         return Plan(units, protected, (), (), "context_limit")
     return Plan(
@@ -298,7 +302,7 @@ def make_block_plan(
         reserved_requests=len(guards) + len(final),
         reserved_input_tokens=sum(guard_estimates) + sum(final_estimates),
         reserved_output_tokens=sum(len(r.questions) * 64 for r in (*guards, *final)),
-        deferred_stages=("clauses", "words") if policy.profile == "word-v1" else ("clauses",),
+        deferred_stages=("clauses",),
     )
 
 
@@ -324,6 +328,7 @@ def block_program(
 ) -> Generator[DecisionRequest, Mapping[str, float], BlockOutcome]:
     from .staged_pruning import (
         classification_questions,
+        edit_requests,
         material_requests,
         passage_removals,
         preservation_questions,
@@ -396,7 +401,7 @@ def block_program(
     # whole-block deletion must wait for its veto before creating its children.
     if not any(u.id.startswith("b") for u in proposed):
         pending_fine = _refinement_units(text, blocks, states, all_parents, plan.protected_ranges)
-        if pending_fine and len(pending_fine) + len(direct) <= policy.max_word_candidates:
+        if pending_fine and len(pending_fine) + len(direct) <= policy.max_passage_candidates:
 
             def phase_questions(unit_id: str, selected: PruningPolicy) -> tuple[Question, ...]:
                 return (
@@ -435,7 +440,7 @@ def block_program(
                 if check_budget is None or check_budget(prospective) is None:
                     requests, prefetched = combined, True
             except ConfigurationError as error:
-                if str(error) != "word_context_limit":
+                if str(error) != "context_limit":
                     raise
     if requests:
         for request in requests:
@@ -459,8 +464,8 @@ def block_program(
         else _refinement_units(text, blocks, states, parents, plan.protected_ranges)
     )
     skip_reason = None
-    if len(fine) + len(direct) > policy.max_word_candidates:
-        skip_reason = "word_candidate_limit"
+    if len(fine) + len(direct) > policy.max_passage_candidates:
+        skip_reason = "passage_candidate_limit"
     requests = ()
     estimates = ()
     if fine and skip_reason is None:
@@ -496,7 +501,7 @@ def block_program(
             if check_budget:
                 skip_reason = check_budget(refinement)
         except ConfigurationError as error:
-            if str(error) != "word_context_limit":
+            if str(error) != "context_limit":
                 raise
             skip_reason = "context_limit"
     fine_rows: list[dict[str, Any]] = []
