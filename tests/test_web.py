@@ -34,13 +34,15 @@ def test_ui_assets_and_model_status(local_ui):
     assert body.count(b"<textarea") == 2
     assert b"<title>LessIsWise" in body
     assert b'button id="clean"' in body
-    assert b'value="sentences" selected>Passages</option>' in body
+    assert b'value="two_stage" selected>Two-stage (default)</option>' in body
     assert b'id="thorough"' in body
     assert b'id="goal"' in body
+    assert b'id="granularity"' in body
     assert b'id="max-output-tokens"' in body
     assert b'id="min-keep-probability"' in body
     assert b"maxlength" not in body
     assert b"sentences-fast" not in body
+    assert b'value="words"' not in body
     assert "script-src 'self'" in headers["Content-Security-Policy"]
     assert headers["Cache-Control"] == "no-store"
     for path in ("/app.js", "/style.css"):

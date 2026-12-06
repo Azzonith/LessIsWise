@@ -148,7 +148,7 @@ Install the checkpoint and choose the GPU setup for your platform. The browser d
 
 ### Review the result
 
-Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), choose **Granularity** (`Two-stage (default)`, `Sentences`, or `Paragraphs`), and optionally set **Max output tokens** (with **Budget safety floor** defaulting to `100% (strict)` so the budget is met by dropping the lowest-confidence spans first). Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. **Passages → words · experimental** adds experimental word and pair deletion. Review the output before reusing it. [Scoring and thresholds](docs/WORD_PRUNING.md).
+Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), choose **Granularity** (`Two-stage (default)`, `Paragraphs (RAG · 16K)`, or `Sentences`), and optionally set **Max output tokens** (with **Safety floor** defaulting to `100% (strict)` so the budget is met by dropping the lowest-confidence spans first). Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. Review high-stakes output before reusing it.
 
 ### Passages on a support email
 

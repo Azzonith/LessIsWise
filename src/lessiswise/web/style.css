@@ -521,16 +521,6 @@ summary:focus-visible {
 .threshold-control input { width: 100%; margin: 8px 0 4px; accent-color: var(--accent); cursor: pointer; }
 .threshold-control small { display: block; color: var(--muted); font-size: 11.5px; }
 
-.word-note {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #fdf6ec;
-  border: 1px solid #f0dec2;
-  color: #7c4d21;
-  font-size: 13px;
-}
-
 /* KPI Strip */
 .kpi-strip {
   display: grid;
@@ -689,7 +679,6 @@ textarea {
 
 textarea::placeholder { color: #96a5a0; }
 textarea[readonly] { background: #fbfdfb; }
-.word-mode textarea, .word-mode .passage-diff { min-height: 280px; height: 34vh; }
 
 .passage-diff {
   min-height: 440px;
@@ -875,22 +864,6 @@ textarea[readonly] { background: #fbfdfb; }
 
 .prob-fill-keep { height: 100%; background: #179b6f; display: block; }
 .prob-fill-remove { height: 100%; background: #d45542; display: block; }
-
-.word-map {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: 18px;
-  margin: 14px 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font: 13.5px/2 Consolas, monospace;
-}
-
-.word-token { border-radius: 3px; padding: 2px 0; }
-.word-high { background: #dbece8; }
-.word-medium { background: #edf3f0; }
-.word-removed { background: #f9e4d9; color: #99462f; text-decoration: line-through; }
 
 .table-scroll {
   max-height: 440px;

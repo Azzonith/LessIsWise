@@ -68,7 +68,6 @@ const statusText = document.getElementById("status");
 const modelState = document.getElementById("model-state");
 const modelPicker = document.getElementById("model");
 const providerNotice = document.getElementById("provider-notice");
-const modePicker = document.getElementById("mode");
 const boilerplateSwitch = document.getElementById("remove-boilerplate");
 const contactSwitch = document.getElementById("remove-contact-details");
 const thoroughSwitch = document.getElementById("thorough");
@@ -80,8 +79,6 @@ const granularityPicker = document.getElementById("granularity");
 const maxTokensInput = document.getElementById("max-output-tokens");
 const minKeepSlider = document.getElementById("min-keep-probability");
 const passageThreshold = document.getElementById("passage-threshold");
-const wordThreshold = document.getElementById("word-threshold");
-const wordMap = document.getElementById("word-map");
 const work = document.getElementById("work");
 const metrics = document.getElementById("metrics");
 const inspection = document.getElementById("inspection");
@@ -107,13 +104,13 @@ function updateBlockControl() {
   boilerplateSwitch.disabled = busy || hasGoal;
   contactSwitch.disabled = busy || hasGoal;
   goalModeNote.hidden = !hasGoal;
-  thoroughSwitch.disabled = busy || modePicker.value === "words" || blockSwitch.checked;
-  goalInput.disabled = busy || modePicker.value === "words";
-  granularityPicker.disabled = busy || modePicker.value === "words" || blockSwitch.checked;
-  maxTokensInput.disabled = busy || modePicker.value === "words";
-  minKeepSlider.disabled = busy || modePicker.value === "words" || !maxTokensInput.value.trim();
+  thoroughSwitch.disabled = busy || blockSwitch.checked;
+  goalInput.disabled = busy;
+  granularityPicker.disabled = busy || blockSwitch.checked;
+  maxTokensInput.disabled = busy;
+  minKeepSlider.disabled = busy || !maxTokensInput.value.trim();
   presetChips.forEach(chip => {
-    chip.disabled = busy || modePicker.value === "words";
+    chip.disabled = busy;
     chip.classList.toggle("active", Boolean(chip.dataset.goal) && chip.dataset.goal === goalInput.value.trim());
   });
 }
@@ -404,25 +401,6 @@ function renderDecisions(data, source) {
     card.append(passage, meta);
     passageScores.append(card);
   });
-  wordMap.replaceChildren();
-  wordMap.hidden = !words;
-  if (words) {
-    // Python offsets count Unicode code points, not JavaScript UTF-16 units.
-    const characters = Array.from(source);
-    let position = 0;
-    rows.forEach(row => {
-      wordMap.append(document.createTextNode(characters.slice(position, row.start).join("")));
-      const token = document.createElement("span");
-      const loss = row.scores.information;
-      token.className = "word-token " + (!row.keep ? "word-removed" : loss >= .75 ? "word-high" : loss >= .5 ? "word-medium" : "");
-      token.textContent = characters.slice(row.start, row.end).join("");
-      const scoreLabel = audit?.candidate_readout === "word_function_roles-v1" ? "substantive-content score" : "information loss if deleted";
-      token.title = `${row.keep ? "Kept" : "Removed"} · ${scoreLabel}: ${loss == null ? "not scored" : (loss * 100).toFixed(1) + "%"}`;
-      wordMap.append(token);
-      position = row.end;
-    });
-    wordMap.append(document.createTextNode(characters.slice(position).join("")));
-  }
   decisions.replaceChildren();
   rows.forEach(row => {
     const tr = document.createElement("tr");
@@ -495,7 +473,6 @@ loadSampleButton.addEventListener("click", () => {
   }
 }));
 function scopeChanged() {
-  modePicker.options[0].textContent = boilerplateSwitch.checked || contactSwitch.checked ? "Passages → words · experimental" : "Words/spans · experimental";
   clearResult();
 }
 boilerplateSwitch.addEventListener("change", scopeChanged);
@@ -505,14 +482,11 @@ blockSwitch.addEventListener("change", () => { updateBlockControl(); showThresho
 function showThresholds() {
   document.getElementById("passage-threshold-value").textContent = `${passageThreshold.value}%`;
   document.getElementById("min-keep-value").textContent = Number(minKeepSlider.value) === 100 ? "100% (strict)" : `${minKeepSlider.value}%`;
-  document.getElementById("passage-threshold-note").textContent = modelPicker.value === "openai" && modePicker.value === "sentences" && !thoroughSwitch.checked && !blockSwitch.checked && !goalInput.value.trim() && !maxTokensInput.value.trim() && granularityPicker.value === "sentence"
+  document.getElementById("passage-threshold-note").textContent = modelPicker.value === "openai" && !thoroughSwitch.checked && !blockSwitch.checked && !goalInput.value.trim() && !maxTokensInput.value.trim() && granularityPicker.value === "sentence"
     ? "At 55% (with no goal or token budget), OpenAI uses one Responses request. Setting a goal, budget, granularity, or custom threshold uses OpenAI Decisions."
     : "Lower removes more passages. Higher keeps more.";
-  document.getElementById("word-threshold-value").textContent = `${wordThreshold.value}%`;
-  document.getElementById("word-threshold-note").textContent = Number(wordThreshold.value) === 100 ? "Keep all words. Passage cleanup still applies." : `Deletion above ${wordThreshold.value}%, content/review below ${100 - Number(wordThreshold.value)}%. Lower allows more edits.`;
-  document.getElementById("word-threshold-control").hidden = modePicker.value !== "words";
 }
-[passageThreshold, wordThreshold, minKeepSlider].forEach(control => control.addEventListener("input", () => { showThresholds(); clearResult(); }));
+[passageThreshold, minKeepSlider].forEach(control => control.addEventListener("input", () => { showThresholds(); clearResult(); }));
 [goalInput, maxTokensInput].forEach(control => control.addEventListener("input", () => { updateBlockControl(); showThresholds(); clearResult(); }));
 granularityPicker.addEventListener("change", () => { showThresholds(); clearResult(); });
 presetChips.forEach(chip => chip.addEventListener("click", () => {
@@ -522,19 +496,11 @@ presetChips.forEach(chip => chip.addEventListener("click", () => {
   clearResult();
 }));
 modelPicker.addEventListener("change", () => { showThresholds(); clearResult(); checkModel(); });
-modePicker.addEventListener("change", () => {
-  document.getElementById("workspace").classList.toggle("word-mode", modePicker.value === "words");
-  document.getElementById("word-note").hidden = modePicker.value !== "words";
-  showThresholds();
-  updateBlockControl();
-  clearResult();
-});
 cleanButton.addEventListener("click", async () => {
   if (busy || inputTooLong || !input.value.trim()) return;
   busy = true;
   input.readOnly = true;
   modelPicker.disabled = true;
-  modePicker.disabled = true;
   boilerplateSwitch.disabled = true;
   contactSwitch.disabled = true;
   thoroughSwitch.disabled = true;
@@ -544,7 +510,6 @@ cleanButton.addEventListener("click", async () => {
   maxTokensInput.disabled = true;
   minKeepSlider.disabled = true;
   passageThreshold.disabled = true;
-  wordThreshold.disabled = true;
   cleanButton.setAttribute("aria-busy", "true");
   buttonLabel.textContent = "Cleaning…";
   output.value = "";
@@ -558,15 +523,14 @@ cleanButton.addEventListener("click", async () => {
     const reqBody = {
       text: input.value,
       model: modelPicker.value,
-      mode: modePicker.value,
+      mode: "sentences",
       remove_boilerplate: boilerplateSwitch.checked,
       remove_contact_details: contactSwitch.checked,
       thorough: thoroughSwitch.checked,
       block_first: blockSwitch.checked,
       passage_threshold: Number(passageThreshold.value) / 100,
-      word_threshold: Number(wordThreshold.value) / 100,
     };
-    if (modePicker.value !== "words" && !blockSwitch.checked) {
+    if (!blockSwitch.checked) {
       reqBody.granularity = granularityPicker.value;
     }
     const goalValue = goalInput.value.trim();
@@ -648,10 +612,8 @@ cleanButton.addEventListener("click", async () => {
     busy = false;
     input.readOnly = false;
     modelPicker.disabled = !modelsReady || modelPicker.options.length < 2;
-    modePicker.disabled = false;
     updateBlockControl();
     passageThreshold.disabled = false;
-    wordThreshold.disabled = false;
     cleanButton.removeAttribute("aria-busy");
     buttonLabel.textContent = "Clean text";
     refreshCounts();

@@ -15,8 +15,7 @@ The Windows launcher starts one **Perplexity Flash v1.3 · BF16 isolated** proce
 | **Max output tokens** | Optional | Probability-ranked budget fitting: drops lowest-`keep`-probability spans first until output fits the token budget. |
 | **Budget safety floor** | 100% (strict) | Optional `min_keep_probability` cap for token budgets; lower (e.g. `95%`) to keep high-confidence spans even if the budget is exceeded. |
 | **Passages** | Selected | Flash uses the fast inline-marked (`<sN>`) Decider protocol (`0.55` cutoff) with automatic paragraph-aligned windowing. OpenAI uses Responses for regular no-goal cleanup and Decisions for goals, budgets, custom thresholds, or thorough checks. |
-| **Thresholds & legacy cleanup options** | Collapsed | Houses `Remove routine boilerplate` (on), `Remove contact details` (off), `Thorough checks` (off), `Group paragraphs and lists first` (off), and threshold sliders (`55%` passage default). |
-| **Passages → words · experimental** | Optional | Apply the passage policy, then score word and pair deletions on the retained text. |
+| **Thresholds & legacy cleanup options** | Collapsed | Houses `Remove routine boilerplate` (on), `Remove contact details` (off), `Thorough checks` (off), `Group paragraphs and lists first` (off), and the passage threshold slider (`55%` default). |
 
 The UI shows actual removals in **Changes** using the final source map. **Show removals** switches to the cleaned text. The decision inspector reports the model's scores, question slots, evaluation counts and input tokens. See [block-first behavior](BLOCK_FIRST.md) and the [contact policy](CONTACT_DETAILS.md).
 

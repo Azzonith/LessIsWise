@@ -19,10 +19,6 @@
         <span class="brand-tag">Verbatim Context Pruner</span>
       </div>
       <div class="model-controls">
-        <label class="control-pill" for="mode">
-          <span class="pill-label">Prune</span>
-          <select id="mode" aria-label="Pruning mode"><option value="words">Passages → words · experimental</option><option value="sentences" selected>Passages</option></select>
-        </label>
         <label class="control-pill" for="model">
           <span class="pill-label">Model</span>
           <select id="model" aria-label="Model" disabled><option>Loading…</option></select>
@@ -93,17 +89,10 @@
               <input id="passage-threshold" type="range" min="50" max="100" step="1" value="55" aria-describedby="passage-threshold-note">
               <small id="passage-threshold-note">Lower removes more passages. Higher keeps more.</small>
             </div>
-            <div id="word-threshold-control" class="threshold-control" hidden>
-              <label for="word-threshold">Word removal threshold <output id="word-threshold-value" for="word-threshold">90%</output></label>
-              <input id="word-threshold" type="range" min="50" max="100" step="1" value="90" aria-describedby="word-threshold-note">
-              <small id="word-threshold-note">Deletion above 90%, content/review below 10%. Lower allows more edits.</small>
-            </div>
           </div>
         </div>
       </details>
     </section>
-
-    <p id="word-note" class="word-note" hidden>Word thresholds are experimental model scores. Lower values allow more compression and can change meaning. Compare the output with the input.</p>
 
     <section id="kpi-strip" class="kpi-strip" hidden aria-label="Pruning summary metrics">
       <div class="kpi-card kpi-highlight">
@@ -180,12 +169,11 @@
       <div class="inspection-body">
         <p id="decision-explanation" class="explanation"></p>
         <div id="passage-scores" class="passage-scores" hidden></div>
-        <div id="word-map" class="word-map" hidden aria-label="Original text with word decisions"></div>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Word / passage</th>
+                <th>Passage</th>
                 <th>Decision</th>
                 <th id="primary-score-label">Removal score</th>
                 <th id="secondary-score-label">Keep score</th>
