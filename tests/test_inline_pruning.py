@@ -471,6 +471,7 @@ def test_two_stage_granularity_filters_paragraphs_globally_then_refines_sentence
     gold1 = (
         "Gold Hop One\n"
         "Brown State Fishing Lake is in Brown County.\n"
+        "Borderline context sentence about local geography.\n"
         "Fluff sentence about picnic tables."
     )
     gold2 = (
@@ -482,8 +483,13 @@ def test_two_stage_granularity_filters_paragraphs_globally_then_refines_sentence
     prot = SourceRange(source.index(prot_phrase), source.index(prot_phrase) + len(prot_phrase))
 
     provider = InlineMockProvider(
-        drop_phrases=("Unrelated article", "Fluff sentence"),
-        keep_scores={"9,984": 0.99, "Brown County": 0.95},
+        drop_phrases=("Unrelated article",),
+        keep_scores={
+            "9,984": 0.99,
+            "Brown County": 0.95,
+            "Borderline context": 0.15,  # 0.85 drop (< 0.98 Stage 2 floor) -> retained
+            "Fluff sentence": 0.01,  # 0.99 drop (> 0.98 Stage 2 floor) -> dropped
+        },
     )
     policy = PruningPolicy.for_goal(granularity="two_stage", window_chars=300)
 
@@ -499,6 +505,7 @@ def test_two_stage_granularity_filters_paragraphs_globally_then_refines_sentence
     stage1_spans = [m.group(2) for m in _SPAN_RE.finditer(provider.requests[0].state)]
     assert len(stage1_spans) == 7  # 8 paragraphs minus 1 caller-protected paragraph
     assert "Brown State Fishing Lake is in Brown County." in result.text
+    assert "Borderline context sentence about local geography." in result.text
     assert "The 2010 county population was 9,984." in result.text
     assert prot_phrase in result.text
     assert "Fluff sentence" not in result.text

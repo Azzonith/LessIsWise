@@ -38,6 +38,7 @@ PRESERVE_OPTIONS = ("keep", "drop", "contact")
 TASK_OPTIONS = ("keep", "drop")
 DEFAULT_OVERLAP_PARAGRAPHS = 1
 MAX_OVERLAP_CHARS = 1000
+STAGE2_MIN_DELETE_THRESHOLD = 0.98
 _LITERAL_MARKER = re.compile(r"<(?=/?s[0-9]+>)")
 _PARAGRAPH_BREAK = re.compile(r"\r?\n[ \t]*\r?\n")
 
@@ -857,7 +858,8 @@ def _two_stage_inline_program(
                 )
     kept_protected = merge_ranges(tuple(kept_protected_list), len(kept_text))
 
-    stage2_policy = replace(policy, granularity="sentence")
+    stage2_threshold = max(policy.delete_threshold, STAGE2_MIN_DELETE_THRESHOLD)
+    stage2_policy = replace(policy, granularity="sentence", delete_threshold=stage2_threshold)
     stage2_local_units = (
         inline_units(kept_text, kept_protected, protect_fences=policy.mode == "preserve_facts")
         if kept_text.strip() and not doc_review_protected
@@ -901,7 +903,7 @@ def _two_stage_inline_program(
                 stage2_keep_probs[unit.id] = probs["keep"]
                 rem_prob = sum(probs[label] for label in removable)
                 stage2_rem_probs[unit.id] = rem_prob
-                if w.index not in protected_s2_windows and rem_prob > policy.delete_threshold:
+                if w.index not in protected_s2_windows and rem_prob > stage2_threshold:
                     proposed.append((number, unit))
             if proposed:
                 stage2_proposed[w.index] = tuple(proposed)
@@ -1017,7 +1019,7 @@ def _two_stage_inline_program(
             protected_unit_ids.add(unit.id)
         drop = False
         retention_reason: str | None = None
-        if not is_review_protected and rem_prob > policy.delete_threshold:
+        if not is_review_protected and rem_prob > stage2_threshold:
             if not policy.verify_removals:
                 drop = True
             else:
@@ -1166,6 +1168,8 @@ def _two_stage_inline_program(
             if policy.mode == "preserve_facts"
             else None
         ),
+        "stage1_threshold": policy.delete_threshold,
+        "stage2_threshold": stage2_threshold,
         "coverage": coverage,
         "budget_pruning": budget_audit,
         "scope_removals": [{"start": r.start, "end": r.end} for r in removed],
