@@ -25,6 +25,7 @@ from .models import (
     Status,
     text_hash,
 )
+from .passage_selection import PROMPT_VERSION as SELECTION_PROMPT_VERSION
 from .passage_spans import SPAN_SEGMENTER
 from .planning import make_plan
 from .policy import PruningPolicy
@@ -239,6 +240,10 @@ class _Engine:
         warnings = ["experimental_policy: deletion thresholds have not been calibrated"]
         if run.policy.profile == "model-v1":
             warnings[0] = "experimental_policy: model decisions use uncalibrated majority cutoffs"
+        if self._info.capabilities.supports_passage_selection:
+            warnings[0] = (
+                "experimental_policy: passage selection can retain or remove text incorrectly"
+            )
         if run.policy.profile == "word-v1":
             warnings[0] = (
                 "experimental_policy: word edits and combined checks use "
@@ -316,7 +321,11 @@ class _Engine:
                         else {}
                     ),
                 },
-                "prompt_version": run.policy.prompt_version,
+                "prompt_version": (
+                    SELECTION_PROMPT_VERSION
+                    if self._info.capabilities.supports_passage_selection
+                    else run.policy.prompt_version
+                ),
                 "segmenter_version": (
                     SPAN_SEGMENTER
                     if run.policy.shared_scoring

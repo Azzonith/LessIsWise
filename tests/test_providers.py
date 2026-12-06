@@ -9,7 +9,7 @@ import pytest
 from lessiswise import ConfigurationError, ExecutionLimits, PriceSchedule, Pruner, PruningPolicy
 from lessiswise.accounting import usage_cost
 from lessiswise.errors import ResponseError
-from lessiswise.models import DecisionRequest, ProviderUsage, Question
+from lessiswise.models import DecisionRequest, DecisionResponse, ProviderUsage, Question
 from lessiswise.providers import OpenAIDecisionsProvider
 from lessiswise.providers.flash import FlashScoringProvider
 
@@ -105,6 +105,41 @@ def test_openai_shared_cleanup_uses_flash_candidates_context_and_questions():
             answers.append(answer)
         parsed = openai.parse({"model": openai.model, "answers": answers}, ProviderUsage(), request)
         assert parsed.answers == {name: vectors[slot][index] for name, slot, index in readouts}
+
+
+def test_openai_batches_preservation_checks_with_its_standard_request_budget():
+    class ScoredOpenAI(OpenAIDecisionsProvider):
+        def evaluate(self, request, *, timeout, max_response_bytes):
+            if any(q.name.endswith(".author_intent") for q in request.questions):
+                guard_batches.append(self.estimate_request_tokens(request))
+            answers = {
+                q.name: float(
+                    q.name == "material_check.not_requested"
+                    or (q.unit_id == "r00001" and q.name.endswith(".keep"))
+                    or (q.unit_id != "r00001" and q.name.endswith(".remove"))
+                )
+                for q in request.questions
+            }
+            return DecisionResponse(answers, self.model)
+
+    guard_batches = []
+    source = "\n".join(
+        ["Backup A7 failed at 06:10 UTC."]
+        + [
+            f"Routine update {index} is a generic courtesy note for everyone reading this message."
+            for index in range(16)
+        ]
+    )
+    provider = ScoredOpenAI()
+    policy = PruningPolicy.cleanup(
+        thorough=True, remove_boilerplate=True, on_provider_error="raise"
+    )
+    result = Pruner(provider, policy=policy).prune(source)
+
+    assert result.text.strip() == "Backup A7 failed at 06:10 UTC."
+    assert len(guard_batches) == 1
+    assert 8192 < guard_batches[0] <= provider.capabilities.max_request_tokens
+    assert result.stats.attempts == 3
 
 
 def handler_for(*, mutate=None):

@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import math
-import time
-from collections.abc import Iterator
-from contextlib import contextmanager
-from importlib.util import find_spec
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit
 
-from ..errors import ConfigurationError, ProviderError, ResponseError
+from ..errors import ConfigurationError, ResponseError
 from ..models import (
     DecisionRequest,
     DecisionResponse,
@@ -20,44 +14,16 @@ from ..models import (
     ProviderUsage,
     Question,
 )
-from .remote import BoundedResponseBody, RemoteProvider, probability
+from ._openai import OpenAIProvider
+from .remote import probability
 from .shared import format_shared_questions
 
 if TYPE_CHECKING:
-    import httpx2
-    from openai import AsyncOpenAI, OpenAI
+    from contextlib import AbstractAsyncContextManager, AbstractContextManager
+
+    from openai import APIResponse, AsyncAPIResponse
     from openai.types import DecisionCreateParams
     from openai.types.decision_create_params import Question as SDKQuestion
-
-
-def _check_response_status(response: httpx2.Response) -> None:
-    # Check status at the headers so the SDK never buffers a rejected response body.
-    RemoteProvider._check_status(response.status_code, response.headers.get("retry-after"))
-
-
-async def _acheck_response_status(response: httpx2.Response) -> None:
-    _check_response_status(response)
-
-
-@contextmanager
-def _sdk_errors() -> Iterator[None]:
-    import httpx2
-    from openai import APIConnectionError, APIStatusError, APITimeoutError
-
-    try:
-        yield
-    except APIStatusError as error:
-        try:
-            _check_response_status(error.response)
-        except ProviderError as failure:
-            raise failure from None
-        raise ProviderError("transport_error", retryable=True) from None
-    except APITimeoutError, httpx2.TimeoutException, TimeoutError:
-        raise ProviderError("request_timeout", retryable=True) from None
-    except httpx2.InvalidURL:
-        raise ConfigurationError("Invalid provider endpoint URL.") from None
-    except APIConnectionError, httpx2.HTTPError:
-        raise ProviderError("transport_error", retryable=True) from None
 
 
 def _readout_groups(request: DecisionRequest) -> dict[str, list[Question]]:
@@ -73,9 +39,8 @@ def _readout_groups(request: DecisionRequest) -> dict[str, list[Question]]:
     return {group[0].name: group for group in groups.values()}
 
 
-class OpenAIDecisionsProvider(RemoteProvider):
-    name = "openai"
-    environment_key = "OPENAI_API_KEY"
+class OpenAIDecisionsProvider(OpenAIProvider):
+    endpoint = "decisions"
     default_url = "https://api.openai.com/v1/decisions"
     # Conservative local token budget; 400 questions is the documented API limit.
     capabilities = ProviderCapabilities(
@@ -84,124 +49,22 @@ class OpenAIDecisionsProvider(RemoteProvider):
         400,
         supports_choice_readout=True,
         supports_shared_scoring=True,
-        preferred_word_batch_tokens=8192,
         supports_word_candidate_ranking=True,
-        preferred_passage_guard_batch_tokens=8192,
     )
 
-    def __init__(self, *, model: str = "gpt-6-luna", **kwargs: Any) -> None:
-        if model != "gpt-6-luna":
-            raise ConfigurationError("This Decisions adapter currently supports gpt-6-luna.")
-        super().__init__(model=model, **kwargs)
-        parsed = urlsplit(self.url)
-        self._sdk_base_url = (
-            self.url.removesuffix("/decisions") + "/"
-            if parsed.path.endswith("/decisions")
-            and not parsed.query
-            and self.url.endswith("/decisions")
-            else None
+    def _stream_response(
+        self, request: DecisionRequest, timeout: float
+    ) -> AbstractContextManager[APIResponse[Any]]:
+        return self._openai_client().decisions.with_streaming_response.create(
+            **self.payload(request), timeout=timeout
         )
-        self._sdk_client: OpenAI | None = None
-        self._sdk_async_client: AsyncOpenAI | None = None
 
-    def check(self, *, timeout: float) -> dict[str, Any]:
-        """Check local configuration without issuing an API request."""
-        self._headers()
-        dependency = "openai" if self._sdk_base_url and self._owns_client else "httpx"
-        if find_spec(dependency) is None:
-            raise ConfigurationError("Install lessiswise[remote] for OpenAI Decisions.")
-        return {"model": self.model}
-
-    def _openai_client(self) -> OpenAI:
-        if self._sdk_client is None:
-            self._headers()
-            try:
-                from openai import DefaultHttpxClient, OpenAI
-            except ImportError:
-                raise ConfigurationError(
-                    "Install lessiswise[remote] for OpenAI Decisions."
-                ) from None
-            self._sdk_client = OpenAI(
-                api_key=self.api_key,
-                base_url=self._sdk_base_url,
-                max_retries=0,
-                http_client=DefaultHttpxClient(
-                    follow_redirects=False,
-                    trust_env=False,
-                    event_hooks={"response": [_check_response_status]},
-                ),
-            )
-        return self._sdk_client
-
-    def _async_openai_client(self) -> AsyncOpenAI:
-        if self._sdk_async_client is None:
-            self._headers()
-            try:
-                from openai import AsyncOpenAI, DefaultAsyncHttpxClient
-            except ImportError:
-                raise ConfigurationError(
-                    "Install lessiswise[remote] for OpenAI Decisions."
-                ) from None
-            self._sdk_async_client = AsyncOpenAI(
-                api_key=self.api_key,
-                base_url=self._sdk_base_url,
-                max_retries=0,
-                http_client=DefaultAsyncHttpxClient(
-                    follow_redirects=False,
-                    trust_env=False,
-                    event_hooks={"response": [_acheck_response_status]},
-                ),
-            )
-        return self._sdk_async_client
-
-    def evaluate(
-        self, request: DecisionRequest, *, timeout: float, max_response_bytes: int
-    ) -> DecisionResponse:
-        if self._sdk_base_url is None or not self._owns_client:
-            return super().evaluate(request, timeout=timeout, max_response_bytes=max_response_bytes)
-        client = self._openai_client()
-        body = BoundedResponseBody(max_response_bytes, deadline=time.monotonic() + timeout)
-        with (
-            _sdk_errors(),
-            client.decisions.with_streaming_response.create(
-                **self.payload(request), timeout=timeout
-            ) as response,
-        ):
-            for chunk in response.iter_bytes():
-                body.append(chunk)
-            return self._decode(body.finish(), response.request_id, request)
-
-    async def aevaluate(
-        self, request: DecisionRequest, *, timeout: float, max_response_bytes: int
-    ) -> DecisionResponse:
-        if self._sdk_base_url is None or not self._owns_async_client:
-            return await super().aevaluate(
-                request, timeout=timeout, max_response_bytes=max_response_bytes
-            )
-        client = self._async_openai_client()
-        body = BoundedResponseBody(max_response_bytes)
-        with _sdk_errors():
-            async with (
-                asyncio.timeout(timeout),
-                client.decisions.with_streaming_response.create(
-                    **self.payload(request), timeout=timeout
-                ) as response,
-            ):
-                async for chunk in response.iter_bytes():
-                    body.append(chunk)
-                return self._decode(body.finish(), response.request_id, request)
-
-    def close(self) -> None:
-        super().close()
-        if self._sdk_client is not None:
-            self._sdk_client.close()
-            self._sdk_client = None
-
-    async def aclose(self) -> None:
-        await super().aclose()
-        if self._sdk_async_client is not None:
-            await self._sdk_async_client.close()
-            self._sdk_async_client = None
+    def _astream_response(
+        self, request: DecisionRequest, timeout: float
+    ) -> AbstractAsyncContextManager[AsyncAPIResponse[Any]]:
+        return self._async_openai_client().decisions.with_streaming_response.create(
+            **self.payload(request), timeout=timeout
+        )
 
     def validate_policy_profile(self, profile: str) -> None:
         if profile not in ("model-v1", "word-v1"):
