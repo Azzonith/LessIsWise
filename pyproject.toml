@@ -5,14 +5,38 @@ build-backend = "hatchling.build"
 [project]
 name = "lessiswise"
 version = "0.1.0a1"
-description = "Traceable text pruning using inexpensive decision models."
+description = "Traceable, verbatim extractive text pruning for LLM & RAG pipelines powered by Decider models."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.14"
+keywords = [
+    "llm",
+    "rag",
+    "context-pruning",
+    "prompt-compression",
+    "decider",
+    "perplexity",
+    "extractive",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing",
+]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/Azzonith/LessIsWise"
+Repository = "https://github.com/Azzonith/LessIsWise"
+Issues = "https://github.com/Azzonith/LessIsWise/issues"
+
 [project.optional-dependencies]
+perplexity = ["httpx>=0.28,<1"]
 remote = ["httpx>=0.28,<1", "openai>=3.65.0,<4"]
 tokens = ["tiktoken>=0.12,<1"]
 api = [
@@ -21,6 +45,14 @@ api = [
     "httpx>=0.28,<1",
     "openai>=3.65.0,<4",
     "prometheus-client>=0.21,<1",
+]
+all = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "httpx>=0.28,<1",
+    "openai>=3.65.0,<4",
+    "prometheus-client>=0.21,<1",
+    "tiktoken>=0.12,<1",
 ]
 
 [project.scripts]

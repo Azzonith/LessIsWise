@@ -8,11 +8,27 @@ Three core pipeline capabilities:
 2. **Probability-ranked budget fitting (`max_output_tokens`)** — uses the Decider's continuous keep probabilities to drop the lowest-value spans first until the output fits a token budget, while honoring a `min_keep_probability` safety floor so critical facts are never dropped.
 3. **Default verbatim cleanup (`PruningPolicy.cleanup()`)** — removes routine greetings, disclaimers, boilerplate, and unrelated asides when no specific task goal is provided.
 
+### End-to-End Benchmark: HotpotQA Multi-Hop RAG (50 Queries, Qwen3.5-4B Reader)
+
+| Variant | Reader Tokens | Token Cut | Downstream EM | Downstream F1 | E2E Median Latency | Pruner Cost (50 q) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Unpruned** | 80,231 | — | 66.0% | 74.27% | 583 ms | \$0.00 |
+| **LessIsWise `paragraph`** *(Perplexity Cloud Flash)* | **18,506** | **-76.9%** | **66.0%** | **76.34% (+2.1)** | **456 ms (-22%)** | **\$0.00097** |
+| **LessIsWise `two_stage`** *(Perplexity Cloud Flash)* | **13,628** | **-83.0%** | 62.0% | **75.00% (+0.7)** | **568 ms (-3%)** | **\$0.00131** |
+| **LLMLingua-2** (`rate=0.25`, CPU) | 25,630 | -68.1% | 26.0% | 38.34% (-35.9) | 1,899 ms | local CPU |
+
+See the full methodology and local Flash parity numbers in [benchmarks/HOTPOTQA_QA_BENCHMARK.md](benchmarks/HOTPOTQA_QA_BENCHMARK.md).
+
 [See the browser demo in action](#passages-on-a-support-email).
 
 ## Integrate it into a Python pipeline
 
-From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"` (add `tokens` for exact `tiktoken` budgets). Set `PERPLEXITY_API_KEY` for Perplexity Cloud Decisions (`pplx-decider-flash-latest`), `OPENAI_API_KEY` for OpenAI, or load local Flash v1.3 on GPU.
+Install with the lightweight Perplexity Cloud extra (`pip install "lessiswise[perplexity,tokens]"`), full remote providers (`pip install "lessiswise[remote,tokens]"`), or from a checkout (`python -m pip install ".[perplexity,tokens]"`). Set `PERPLEXITY_API_KEY` for Perplexity Cloud Decisions (`pplx-decider-flash-latest`), `OPENAI_API_KEY` for OpenAI, or load local Flash v1.3 on GPU.
+
+Drop-in runnable scripts live in [`examples/`](examples/):
+- [examples/rag_perplexity_cloud.py](examples/rag_perplexity_cloud.py) — async multi-document RAG pruning + budget fitting + cost accounting
+- [examples/support_ticket_pipeline.py](examples/support_ticket_pipeline.py) — noisy support email cleanup with `GOALS["support_ticket"]` and `protected_ranges`
+- [examples/langchain_compressor.py](examples/langchain_compressor.py) — copy-pasteable LangChain `BaseDocumentCompressor` and LlamaIndex `NodePostprocessor` adapters
 
 ~~~python
 from decimal import Decimal

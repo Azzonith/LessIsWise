@@ -46,6 +46,7 @@ class PerplexityDecisionsProvider(RemoteProvider):
     name = "perplexity"
     environment_key = "PERPLEXITY_API_KEY"
     default_url = "https://api.perplexity.ai/v1/decisions"
+    dependency_extra = "perplexity"
     # Perplexity Decisions supports 256K input tokens and up to 10 req/s per org.
     capabilities = ProviderCapabilities(
         200_000,
