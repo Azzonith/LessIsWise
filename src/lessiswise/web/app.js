@@ -358,7 +358,7 @@ thoroughSwitch.addEventListener("change", () => { showThresholds(); clearResult(
 blockSwitch.addEventListener("change", () => { updateBlockControl(); showThresholds(); clearResult(); });
 function showThresholds() {
   document.getElementById("passage-threshold-value").textContent = `${passageThreshold.value}%`;
-  document.getElementById("min-keep-value").textContent = `${minKeepSlider.value}%`;
+  document.getElementById("min-keep-value").textContent = Number(minKeepSlider.value) === 100 ? "100% (strict)" : `${minKeepSlider.value}%`;
   document.getElementById("passage-threshold-note").textContent = isRemoteModel() && modePicker.value === "sentences" && !thoroughSwitch.checked && !blockSwitch.checked && !goalInput.value.trim() && !maxTokensInput.value.trim()
     ? "At 55% (with no goal or token budget), OpenAI uses one Responses request. Setting a goal, budget, or custom threshold uses OpenAI Decisions."
     : "Lower removes more passages. Higher keeps more.";
@@ -456,6 +456,12 @@ cleanButton.addEventListener("click", async () => {
       output.placeholder = "All text was removed under the selected policy.";
     } else if (!removed) {
       message(`The model kept every ${data.mode === "words" ? "word" : "passage"}. Open the decision inspector for details.`);
+    } else if (data.budget_pruning && !data.budget_pruning.budget_met) {
+      const bp = data.budget_pruning;
+      message(`Removed ${removed} of ${data.decisions.length} passages, but ${bp.achieved_tokens} est. tokens remain (target ${bp.target_tokens}) because kept spans scored above the ${(bp.min_keep_probability * 100).toFixed(0)}% safety floor. Set safety floor to 100% for strict budget fitting.`);
+    } else if (data.budget_pruning && data.budget_pruning.extra_spans_dropped > 0) {
+      const bp = data.budget_pruning;
+      message(`Removed ${removed} of ${data.decisions.length} passages (${bp.extra_spans_dropped} ranked for the ${bp.target_tokens}-token budget; ${bp.achieved_tokens} est. tokens kept).`);
     } else {
       message(`Removed ${removed} of ${data.decisions.length} ${data.mode === "words" ? "words" : "passages"}. Review the result.`);
     }
