@@ -95,6 +95,7 @@ class ProviderCapabilities:
     # An individual edit may still use the normal request and context limits.
     preferred_word_batch_tokens: int | None = None
     supports_word_candidate_ranking: bool = False
+    supports_passage_selection: bool = False
     preferred_passage_guard_batch_tokens: int | None = None
 
     def __post_init__(self) -> None:
@@ -102,6 +103,7 @@ class ProviderCapabilities:
             type(self.supports_choice_readout) is not bool
             or type(self.supports_shared_scoring) is not bool
             or type(self.supports_word_candidate_ranking) is not bool
+            or type(self.supports_passage_selection) is not bool
         ):
             raise ConfigurationError("Invalid categorical provider capability.")
         if self.supports_word_candidate_ranking and not self.supports_choice_readout:
@@ -111,6 +113,7 @@ class ProviderCapabilities:
                 "supports_choice_readout",
                 "supports_shared_scoring",
                 "supports_word_candidate_ranking",
+                "supports_passage_selection",
             ):
                 continue
             if (

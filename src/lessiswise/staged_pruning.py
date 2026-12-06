@@ -24,11 +24,16 @@ from .models import (
     Unit,
     merge_ranges,
 )
+from .passage_selection import (
+    PROMPT_VERSION as SELECTION_PROMPT_VERSION,
+)
+from .passage_selection import selection_instructions, selection_request
 from .passage_spans import SPAN_SEGMENTER, deletion_groups, partition_passages
+from .planning import request_tokens
 from .policy import CONTACT_DETAILS_RULE, PruningPolicy
-from .providers.base import ProviderInfo
+from .providers.base import ProviderInfo, RequestTokenEstimator
 from .rendering import identity_map, validate_mapping
-from .segmentation import sentence_ranges
+from .segmentation import fenced_ranges, sentence_ranges
 from .word_pruning import (
     WordOutcome,
     edit_requests,
@@ -105,7 +110,9 @@ def material_requests(
     )
 
 
-def role_units(text: str, protected: tuple[SourceRange, ...]) -> tuple[Unit, ...]:
+def role_units(
+    text: str, protected: tuple[SourceRange, ...], *, fences: tuple[SourceRange, ...] = ()
+) -> tuple[Unit, ...]:
     units: list[Unit] = []
     for line in re.finditer(r"[^\r\n]+", text):
         for source in sentence_ranges(text, SourceRange(line.start(), line.end())):
@@ -117,6 +124,10 @@ def role_units(text: str, protected: tuple[SourceRange, ...]) -> tuple[Unit, ...
                     "sentence_or_line",
                     ("caller_protected",)
                     if any(source.start < p.end and p.start < source.end for p in protected)
+                    else ("fenced_block",)
+                    if any(
+                        source.start < fence.end and fence.start < source.end for fence in fences
+                    )
                     else (),
                 )
             )
@@ -360,10 +371,15 @@ def role_row(unit: Unit, scores: Mapping[str, float], policy: PruningPolicy) -> 
         drop = (
             policy.passage_cleanup
             and removal > policy.delete_threshold
-            and intent is not None
-            and information is not None
-            and intent < 0.5
-            and information < policy.passage_information_threshold
+            and (
+                policy.passage_strategy == "single-pass"
+                or (
+                    intent is not None
+                    and information is not None
+                    and intent < 0.5
+                    and information < policy.passage_information_threshold
+                )
+            )
         )
         return {
             "id": unit.id,
@@ -553,7 +569,8 @@ def make_staged_plan(
     goal: str | None,
     protected_ranges: tuple[SourceRange, ...],
 ) -> Plan:
-    if not provider.capabilities.supports_choice_readout:
+    caps = provider.capabilities
+    if not (caps.supports_choice_readout or caps.supports_passage_selection):
         raise ConfigurationError("Staged pruning requires a categorical decision provider.")
     if policy.shared_scoring and not provider.capabilities.supports_shared_scoring:
         raise ConfigurationError("The selected cleanup policy requires shared edit scoring.")
@@ -562,13 +579,33 @@ def make_staged_plan(
         from .block_pruning import make_block_plan
 
         return make_block_plan(text, provider, policy, goal, protected)
-    parents = role_units(text, protected)
+    fences = fenced_ranges(text) if caps.supports_passage_selection else ()
+    parents = role_units(text, protected, fences=fences)
+    if fences:
+        protected = merge_ranges((*protected, *fences), len(text))
     passages = partition_passages(text, parents) if policy.shared_scoring else parents
     units = word_units(text, protected) if policy.profile == "word-v1" else passages
     if not text.strip():
         return Plan(units, protected, (), (), "empty_input")
     if len(passages) > policy.max_word_candidates:
         return Plan(units, protected, (), (), "word_candidate_limit")
+    if caps.supports_passage_selection:
+        if policy.delete_threshold != 0.7:
+            raise ConfigurationError("A custom passage threshold requires a scoring provider.")
+        candidates = tuple(unit for unit in passages if unit.eligible)
+        if not candidates or not policy.passage_cleanup:
+            return Plan(units, protected, (), (), "no_candidates")
+        if len(candidates) + 1 > caps.max_questions:
+            return Plan(units, protected, (), (), "word_candidate_limit")
+        request = selection_request(text, candidates, policy, goal)
+        estimate = (
+            provider.estimate_request_tokens(request)
+            if isinstance(provider, RequestTokenEstimator)
+            else request_tokens(request, caps.framing_tokens)
+        )
+        if estimate > min(caps.max_request_tokens, caps.max_context_tokens):
+            return Plan(units, protected, (), (), "context_limit")
+        return Plan(units, protected, (request,), (estimate,))
     whole_sentences = whole_sentence_candidates(parents, passages, policy)
     entries = role_entries(text, (*passages, *whole_sentences), parents)
     if policy.shared_scoring and entries:
@@ -604,7 +641,9 @@ def make_staged_plan(
                     else None
                 ),
             )
-            if policy.shared_scoring and policy.passage_cleanup
+            if policy.shared_scoring
+            and policy.passage_cleanup
+            and policy.passage_strategy != "single-pass"
             else ((), ())
         )
         contact_requests, contact_estimates = (
@@ -621,7 +660,11 @@ def make_staged_plan(
             and not policy.shared_scoring
             else ((), ())
         )
-        final_requests, final_estimates = material_requests(text, text, provider, policy, goal)
+        final_requests, final_estimates = (
+            material_requests(text, text, provider, policy, goal)
+            if policy.passage_strategy != "single-pass"
+            else ((), ())
+        )
     except ConfigurationError as error:
         if str(error) != "word_context_limit":
             raise
@@ -711,6 +754,7 @@ def staged_program(
     *,
     check_fine_budget: Callable[[Plan], str | None] | None = None,
 ) -> Generator[DecisionRequest, Mapping[str, float], WordOutcome]:
+    passage_selection = provider.capabilities.supports_passage_selection
     block_audit: dict[str, Any] | None = None
     names: tuple[str, ...]
     review_probability: float | None
@@ -751,10 +795,39 @@ def staged_program(
         for request in plan.requests:
             scores.update((yield request))
         parents = role_units(text, plan.protected_ranges)
-        passages = partition_passages(text, parents) if policy.shared_scoring else parents
+        passages = (
+            plan.units
+            if passage_selection
+            else partition_passages(text, parents)
+            if policy.shared_scoring
+            else parents
+        )
         first_policy = initial_role_policy(policy)
-        names, options, instructions = role_recipe(first_policy)
-        rows = [role_row(unit, scores, first_policy) for unit in passages]
+        if passage_selection:
+            names, options = ("keep", "remove"), ()
+            instructions = selection_instructions(policy)
+            rows = []
+            for unit in passages:
+                selected = unit.eligible and scores[f"{unit.id}.remove"] == 1.0
+                rows.append(
+                    {
+                        "id": unit.id,
+                        "start": unit.source.start,
+                        "end": unit.source.end,
+                        "role": unit.protections[0]
+                        if not unit.eligible
+                        else "remove"
+                        if selected
+                        else "keep",
+                        "probabilities": {},
+                        "selected": selected,
+                        "removed": selected,
+                        "word_editing": "removed_passage" if selected else "eligible",
+                    }
+                )
+        else:
+            names, options, instructions = role_recipe(first_policy)
+            rows = [role_row(unit, scores, first_policy) for unit in passages]
         initial_scores = sum(len(request.questions) for request in plan.requests)
         guard_scores = 0
         guarded_passages = 0
@@ -762,7 +835,20 @@ def staged_program(
             scores.get("document_review.context_required") if policy.shared_scoring else None
         )
         review_protected = review_probability is not None and review_probability >= 0.5
-        if policy.shared_scoring and policy.passage_cleanup and not review_protected:
+        if policy.passage_strategy == "single-pass":
+            # Keep every part of a mixed sentence unless all its clauses can be removed.
+            keep_sentences = {
+                unit.block for unit, row in zip(passages, rows, strict=True) if not row["removed"]
+            }
+            for unit, row in zip(passages, rows, strict=True):
+                if row["removed"] and unit.block in keep_sentences:
+                    row.update(
+                        role="keep",
+                        removed=False,
+                        word_editing="eligible",
+                        retention_reason="partial_sentence_requires_verification",
+                    )
+        elif policy.shared_scoring and policy.passage_cleanup and not review_protected:
             guard_names = (
                 ("keep_confirmation",)
                 if policy.passage_strategy == "keep-veto"
@@ -819,7 +905,9 @@ def staged_program(
         contact_scores = 0
         role_stages = [
             {
-                "name": "joint"
+                "name": "passage_selection"
+                if passage_selection
+                else "joint"
                 if policy.shared_scoring
                 else "contacts"
                 if first_policy.remove_contact_details
@@ -1000,7 +1088,7 @@ def staged_program(
     mapping = compose_maps(fine_map, baseline_map)
     final_check: dict[str, Any] | None = None
     final_score_count = 0
-    if output and output != text:
+    if output and output != text and policy.passage_strategy != "single-pass":
         requests, _ = material_requests(text, output, provider, policy, goal)
         answers: dict[str, float] = {}
         for request in requests:
@@ -1059,6 +1147,17 @@ def staged_program(
         decision_scores = fine.probabilities if fine else ()
         if policy.profile == "model-v1":
             row = next(row for row in rows if row["id"] == unit.id)
+            if passage_selection:
+                if not unit.eligible:
+                    reason = unit.protections[0]
+                elif review_protected:
+                    reason = "protected_review_task"
+                else:
+                    reason = "model_kept_passage" if keep else "model_selected_passage"
+            if row.get("retention_reason") == "partial_sentence_requires_verification" and not (
+                passage_selection and review_protected
+            ):
+                reason = row["retention_reason"]
             passage_scores = row["probabilities"]
             if passage_scores:
                 decision_scores = (
@@ -1126,23 +1225,33 @@ def staged_program(
         "passage_segmenter": SPAN_SEGMENTER,
         "passage_execution": KEEP_EXECUTION_VERSION
         if policy.passage_strategy == "keep-veto"
+        else SELECTION_PROMPT_VERSION
+        if passage_selection
+        else "role-then-complete-sentences-v1"
+        if policy.passage_strategy == "single-pass"
         else PASSAGE_EXECUTION_VERSION
         if policy.shared_scoring
         else "legacy",
-        "strategy": policy.prompt_version
+        "strategy": SELECTION_PROMPT_VERSION
+        if passage_selection
+        else policy.prompt_version
         if policy.shared_scoring
         else "sentence-then-words-v2"
         if policy.profile == "word-v1"
         else "sentence-roles-v1",
-        "prompt_version": policy.prompt_version,
+        "prompt_version": SELECTION_PROMPT_VERSION if passage_selection else policy.prompt_version,
         "word_count": len(plan.units),
         "role_passages": rows,
         "role_question": instructions,
         "role_names": names,
         "role_options": options,
-        "removable_roles": removable_roles(policy),
+        "removable_roles": () if passage_selection else removable_roles(policy),
         "removal_rule": "keep_score_and_confirmation"
         if policy.passage_strategy == "keep-veto"
+        else "complete_sentence_selection"
+        if passage_selection
+        else "complete_sentence_actions"
+        if policy.passage_strategy == "single-pass"
         else "span_action_and_author_intent"
         if policy.shared_scoring
         else "independent_policy_passes"
@@ -1150,12 +1259,12 @@ def staged_program(
         else "single_role_winner",
         "role_stages": role_stages,
         "review_task_check": {
-            "probability": review_probability,
+            "probability": None if passage_selection else review_probability,
             "protected_document": review_protected,
         }
         if policy.shared_scoring
         else None,
-        "role_threshold": policy.delete_threshold,
+        "role_threshold": None if passage_selection else policy.delete_threshold,
         "passage_information_threshold": policy.passage_information_threshold,
         "keep_confirmation_threshold": KEEP_CONFIRMATION_THRESHOLD
         if policy.passage_strategy == "keep-veto"

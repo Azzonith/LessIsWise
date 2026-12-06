@@ -13,6 +13,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from prometheus_client.parser import text_string_to_metric_families
+from test_openai_passages import passage_response
 
 from lessiswise import Pruner
 from lessiswise.api import MAX_REQUEST_BYTES, create_app
@@ -36,10 +37,13 @@ def decisions(monkeypatch):
     seen = []
 
     async def respond(transport, request):
-        assert request.url == "https://api.openai.com/v1/decisions"
         assert request.headers["authorization"] == "Bearer upstream-key"
         wire = json.loads(request.content)
         seen.append(wire)
+        if request.url == "https://api.openai.com/v1/responses":
+            remove = [1] if wire["input"].startswith("<s1>Hello!</s1>") else []
+            return httpx2.Response(200, json=passage_response(wire["model"], remove))
+        assert request.url == "https://api.openai.com/v1/decisions"
         answers = []
         for item in wire["questions"]:
             name = item["name"]
@@ -115,7 +119,24 @@ def test_openai_prune_auth_openapi_and_source_map(decisions):
     ]
     assert result["stats"]["usage"][0]["input_tokens"] == 25
     assert "decisions" not in result
-    assert decisions
+    assert len(decisions) == 1
+    assert decisions[0]["text"]["format"]["name"] == "passage_selection"
+    assert decisions[0]["input"] == "<s1>Hello!</s1> " + source[retained:]
+
+
+def test_thorough_pruning_runs_both_guard_stages(decisions):
+    with TestClient(create_app(backend="openai")) as client:
+        response = client.post(
+            "/v1/prune", json={"text": "Hello! The VPN drops.", "thorough": True}
+        )
+
+    assert response.status_code == 200 and response.json()["text"] == "The VPN drops."
+    assert len(decisions) == 3
+    assert {q["name"].split(".")[-1] for q in decisions[1]["questions"]} == {
+        "information",
+        "author_intent",
+    }
+    assert decisions[2]["questions"][0]["name"].startswith("material_check.")
 
 
 @pytest.mark.parametrize(
@@ -127,6 +148,7 @@ def test_openai_prune_auth_openapi_and_source_map(decisions):
         {"text": "private source", "protected_ranges": [{"start": 2, "end": 99}]},
         {"text": "private source", "backend": "flash"},
         {"text": "private source", "include_decisions": "yes"},
+        {"text": "private source", "thorough": "yes"},
     ],
 )
 def test_invalid_requests_are_rejected_without_leaking_input(decisions, payload):
@@ -150,20 +172,23 @@ def test_request_body_limit_applies_to_streamed_json(decisions):
     assert not decisions
 
 
-def test_include_decisions_returns_audit_without_additional_inference(decisions):
+@pytest.mark.parametrize("thorough", [False, True])
+def test_include_decisions_returns_audit_without_additional_inference(decisions, thorough):
     source = "Hello!"
+    payload = {"text": source, "thorough": thorough}
     with TestClient(create_app(backend="openai")) as client:
-        plain = client.post("/v1/prune", json={"text": source})
+        plain = client.post("/v1/prune", json=payload)
         assert plain.status_code == 200 and "decisions" not in plain.json()
         plain_calls = list(decisions)
-        response = client.post("/v1/prune", json={"text": source, "include_decisions": True})
+        response = client.post("/v1/prune", json=payload | {"include_decisions": True})
     assert response.status_code == 200
     audit = response.json()["decisions"]
     assert len(audit) == 1 and decisions == plain_calls * 2
     assert audit[0]["source"] == {"start": 0, "end": len(source)}
     assert audit[0]["keep"] is False
     assert audit[0]["reason"]
-    assert audit[0]["probabilities"] == {"filler": 1.0, "information": 0.0, "author_intent": 0.0}
+    probabilities = {"filler": 1.0, "information": 0.0, "author_intent": 0.0} if thorough else {}
+    assert audit[0]["probabilities"] == probabilities
 
 
 def test_openai_failure_returns_fallback_even_with_a_200_api_response(decisions, monkeypatch):
@@ -237,16 +262,16 @@ def test_metrics_counts_pruning_outcomes_usage_and_http_status(decisions, monkey
         )
         == 3
     )
-    assert metric(scrape.text, "lessiswise_provider_attempts_total", backend="openai") == 4
+    assert metric(scrape.text, "lessiswise_provider_attempts_total", backend="openai") == 2
     assert (
         metric(scrape.text, "lessiswise_provider_tokens_total", backend="openai", direction="input")
-        == 75
+        == 25
     )
     assert (
         metric(
             scrape.text, "lessiswise_provider_tokens_total", backend="openai", direction="output"
         )
-        == 9
+        == 3
     )
     assert metric(scrape.text, "lessiswise_active_requests", backend="openai") == 0
 

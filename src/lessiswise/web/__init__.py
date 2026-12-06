@@ -20,7 +20,7 @@ from ..engine import Pruner
 from ..errors import ConfigurationError, LessIsWiseError, ProviderError, ValidationError
 from ..models import ExecutionLimits, PruneResult, Status
 from ..policy import PruningPolicy
-from ..providers import OpenAIDecisionsProvider
+from ..providers import OpenAIDecisionsProvider, OpenAIPassageProvider
 from ..providers.base import DecisionProvider
 from ..providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
 
@@ -29,7 +29,7 @@ ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
-OPENAI_LABEL = "OpenAI Decisions · gpt-6-luna"
+OPENAI_LABEL = "OpenAI · gpt-6-luna"
 
 
 class WebProvider(DecisionProvider, Protocol):
@@ -182,6 +182,7 @@ class WebApplication:
         block_first: bool = False,
         include_timings: bool = False,
         guard_batch_tokens: int | None = None,
+        thorough: bool = False,
     ) -> dict[str, Any]:
         if not isinstance(text, str) or not text.strip():
             raise ValidationError("Paste some text to clean.")
@@ -197,6 +198,8 @@ class WebApplication:
             raise ValidationError("Boilerplate removal must be enabled or disabled.")
         if type(remove_contact_details) is not bool:
             raise ValidationError("Contact removal must be enabled or disabled.")
+        if type(thorough) is not bool:
+            raise ValidationError("Thorough checks must be enabled or disabled.")
         if type(block_first) is not bool:
             raise ValidationError("Block grouping must be enabled or disabled.")
         if type(include_timings) is not bool:
@@ -219,7 +222,16 @@ class WebApplication:
         if not self._running.acquire(blocking=False):
             raise ProviderError("ui_busy", billing_unknown=False)
         try:
-            provider = factory()
+            if (
+                factory is _openai_provider
+                and self.shared_scoring
+                and mode == "sentences"
+                and not (thorough or block_first or guard_batch_tokens is not None)
+                and passage_threshold == 0.7
+            ):
+                provider: WebProvider = OpenAIPassageProvider(api_key=os.getenv("OPENAI_API_KEY"))
+            else:
+                provider = factory()
             fast_passages = mode == "sentences-fast"
             if block_first and not (
                 self.shared_scoring
@@ -254,6 +266,7 @@ class WebApplication:
                 mode = "sentences"
             policy = PruningPolicy.cleanup(
                 words=mode == "words",
+                thorough=thorough or guard_batch_tokens is not None,
                 on_provider_error="raise",
                 remove_boilerplate=remove_boilerplate,
                 remove_contact_details=remove_contact_details,
@@ -262,7 +275,7 @@ class WebApplication:
                 if block_first
                 else "keep-veto"
                 if fast_passages
-                else "guarded",
+                else None,
                 passage_threshold=passage_threshold,
                 word_threshold=word_threshold,
             )
@@ -453,6 +466,7 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
                 payload.get("block_first", False),
                 payload.get("include_timings", False),
                 payload.get("guard_batch_tokens"),
+                thorough=payload.get("thorough", False),
             )
             flash = getattr(request.state, "flash", None)
             if flash is not None and payload.get("model") in (None, "flash-v1.3"):

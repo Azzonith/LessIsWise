@@ -2,7 +2,7 @@
 
 ## Linux
 
-The browser demo and the HTTP API run as standard FastAPI/Uvicorn processes with Python 3.14. For OpenAI Decisions, set `OPENAI_API_KEY` in the launching shell.
+The browser demo and the HTTP API run as standard FastAPI/Uvicorn processes with Python 3.14. To use OpenAI, set `OPENAI_API_KEY` in the launching shell.
 
 ~~~sh
 uv sync --locked --extra api
@@ -121,7 +121,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -Action S
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/web-ui.ps1 -Action Stop
 ~~~
 
-FastAPI serves the demo and `POST /v1/prune` on port 8088. The local UI and the versioned endpoint share the Flash worker. To switch the UI to OpenAI Decisions, set `OPENAI_API_KEY` in the launching shell and select **OpenAI Decisions · gpt-6-luna**. To run OpenAI without loading Flash, use the [standalone browser command](../README.md#openai-decisions).
+FastAPI serves the demo and `POST /v1/prune` on port 8088. The local UI and the versioned endpoint share the Flash worker. To switch the UI to OpenAI, set `OPENAI_API_KEY` in the launching shell and select **OpenAI · gpt-6-luna**. To run OpenAI without loading Flash, use the [standalone browser command](../README.md#openai).
 
 Use **Passages** to clean sentences and clauses. **Passages → words · experimental** adds word and pair decisions on the remaining text. The Flash provider ranks larger candidate sets before exact edit scoring. **Group paragraphs and lists first** is optional in both modes. **Remove routine boilerplate** is on by default, while **Remove contact details** is off. See [current controls and thresholds](../docs/CURRENT_STATE.md#web-ui) and [word scoring](../docs/WORD_PRUNING.md).
 

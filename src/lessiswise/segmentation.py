@@ -99,7 +99,7 @@ def sentence_ranges(text: str, source: SourceRange) -> list[SourceRange]:
     return spans
 
 
-def segment(text: str, protected: tuple[SourceRange, ...] = ()) -> tuple[Unit, ...]:
+def _blocks(text: str) -> list[tuple[SourceRange, bool]]:
     lines = list(re.finditer(r"[^\r\n]+(?:\r\n|\r|\n)?|(?:\r\n|\r|\n)", text))
     blocks: list[tuple[SourceRange, bool]] = []
     start: int | None = None
@@ -141,8 +141,16 @@ def segment(text: str, protected: tuple[SourceRange, ...] = ()) -> tuple[Unit, .
         if span:
             blocks.append((SourceRange(start, len(text)), False))
 
+    return blocks
+
+
+def fenced_ranges(text: str) -> tuple[SourceRange, ...]:
+    return tuple(source for source, fenced in _blocks(text) if fenced)
+
+
+def segment(text: str, protected: tuple[SourceRange, ...] = ()) -> tuple[Unit, ...]:
     units: list[Unit] = []
-    for block_id, (source, fenced) in enumerate(blocks):
+    for block_id, (source, fenced) in enumerate(_blocks(text)):
         content = text[source.start : source.end]
         is_heading = bool(re.match(r" {0,3}#{1,6}(?:\s|$)", content)) or bool(
             re.search(r"(?m)^ {0,3}(?:={3,}|-{3,})\s*$", content)

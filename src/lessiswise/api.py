@@ -26,7 +26,7 @@ from .engine import AsyncPruner, Pruner
 from .errors import ConfigurationError, ValidationError
 from .models import ExecutionLimits, PruneResult, PruneStats, SourceMapEntry, SourceRange, Status
 from .policy import PruningPolicy
-from .providers import OpenAIDecisionsProvider
+from .providers import OpenAIDecisionsProvider, OpenAIPassageProvider
 from .providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
 
 if TYPE_CHECKING:
@@ -50,6 +50,7 @@ class PruneRequest(BaseModel):
     mode: Literal["passages", "words"] = "passages"
     remove_boilerplate: StrictBool = True
     remove_contact_details: StrictBool = False
+    thorough: Annotated[StrictBool, Field(description="Verify proposed passage edits.")] = False
     protected_ranges: Annotated[tuple[ProtectedRange, ...], Field(max_length=1024)] = ()
     include_decisions: StrictBool = False
 
@@ -68,6 +69,7 @@ class PruneRequest(BaseModel):
     def policy(self) -> PruningPolicy:
         return PruningPolicy.cleanup(
             words=self.mode == "words",
+            thorough=self.thorough,
             remove_boilerplate=self.remove_boilerplate,
             remove_contact_details=self.remove_contact_details,
         )
@@ -185,10 +187,15 @@ async def _openai_worker(
     limits: ExecutionLimits, telemetry: ServiceMetrics | None
 ) -> AsyncIterator[_Worker]:
     provider = OpenAIDecisionsProvider.from_env(model="gpt-6-luna")
-    async with AsyncPruner(provider, limits=limits) as pruner:
+    passages = OpenAIPassageProvider.from_env(model=provider.model)
+    async with (
+        AsyncPruner(provider, limits=limits) as decisions,
+        AsyncPruner(passages, limits=limits) as selection,
+    ):
 
         async def prune(payload: PruneRequest) -> PruneResult:
             with telemetry.processing() if telemetry is not None else nullcontext():
+                pruner = decisions if payload.thorough or payload.mode == "words" else selection
                 return await pruner.prune(
                     payload.text,
                     policy=payload.policy(),

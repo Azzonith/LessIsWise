@@ -6,21 +6,21 @@ LessIsWise is an experimental Python library for pruning text before passing it 
 
 ## Integrate it into a Python pipeline
 
-From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"`. Set `OPENAI_API_KEY` to use OpenAI Decisions.
+From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"`. Set `OPENAI_API_KEY` to use the OpenAI backend.
 
 ~~~python
 from lessiswise import Pruner, PruningPolicy
-from lessiswise.providers import OpenAIDecisionsProvider
+from lessiswise.providers import OpenAIPassageProvider
 
 with Pruner(
-    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
+    OpenAIPassageProvider.from_env(model="gpt-6-luna"),
     policy=PruningPolicy.cleanup(remove_boilerplate=True),
 ) as pruner:
     result = pruner.prune("Hello! The VPN connection drops after five minutes.")
     downstream_input = result.text
 ~~~
 
-Reuse the pruner across inputs. `PruningPolicy.cleanup()` selects the guarded policy used by both the OpenAI and Flash services. Inspect `result.status` and `result.reason` to distinguish a completed pass from a skipped or failed one. The library also provides an async API and offline fixtures. [Python API](#python-api).
+Reuse the pruner across inputs. `OpenAIPassageProvider` asks Luna for passage IDs in one Responses request and preserves mixed sentences. For the extra removal and review checks, use `OpenAIDecisionsProvider` with `PruningPolicy.cleanup(thorough=True)`. Flash keeps its local scorer. Inspect `result.status` and `result.reason` to distinguish a completed pass from a skipped or failed one. [Python API](#python-api).
 
 ## Integrate over HTTP
 
@@ -40,8 +40,9 @@ curl http://127.0.0.1:8000/v1/prune \
 ~~~
 
 - `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
+- Regular OpenAI Passages uses one Responses request. Set `"thorough": true` to use Decisions with the extra removal and review checks. The experimental `words` mode always uses the guarded checks. The demo exposes the same option as **Thorough checks**.
 - The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
-- Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. Protected or unscored units can have an empty probability map.
+- Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. OpenAI passage selection provides keep/remove decisions with empty probability maps.
 - `GET /healthz` reports the loaded backend. OpenAI readiness checks configuration at startup. Upstream access is exercised on a prune request. The schema and interactive reference are served at `/openapi.json` and `/docs`.
 - `--max-in-flight` bounds active and queued requests. The defaults are eight concurrent OpenAI requests or four Flash requests total, with one active Flash cleanup at a time. When the service is full, it returns HTTP 503 with `Retry-After`.
 
@@ -79,7 +80,7 @@ The demo shows what was removed and the scores behind each decision. FastAPI ser
 uv sync --locked --extra api
 ~~~
 
-### OpenAI Decisions
+### OpenAI
 
 Set `OPENAI_API_KEY` in the environment of the shell that launches LessIsWise, then start the server.
 
@@ -87,11 +88,11 @@ Set `OPENAI_API_KEY` in the environment of the shell that launches LessIsWise, t
 uv run liw web
 ~~~
 
-Open [http://127.0.0.1:8088](http://127.0.0.1:8088). The server uses `gpt-6-luna` via the [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions). OpenAI receives the full input each time you submit text for cleaning, and API charges can apply. The key stays in the server process. The status indicator checks local configuration, and the first clean request checks access to the model.
+Open [http://127.0.0.1:8088](http://127.0.0.1:8088). The server uses `gpt-6-luna` with Responses for regular passage selection and Decisions for thorough checks, custom passage thresholds, and experimental word pruning. OpenAI receives the full input when a request runs, and API charges can apply. The key stays in the server process. The status indicator checks local configuration. [OpenAI Responses](https://developers.openai.com/api/docs/guides/structured-outputs) · [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisions)
 
 ### Local Perplexity Flash v1.3
 
-Install the checkpoint and choose the GPU setup for your platform. The browser demo opens on port 8088 with **Perplexity Flash v1.3 · BF16 isolated** selected. It also serves `POST /v1/prune` through the same GPU worker. The model picker offers **OpenAI Decisions** when you want to use your API key. [NVIDIA CUDA on Linux and Windows](local/README.md#flash-with-nvidia-cuda) · [AMD ROCm on Linux](local/README.md#flash-on-linux-with-amd-rocm) · [AMD ROCm on Windows](local/README.md#web-ui).
+Install the checkpoint and choose the GPU setup for your platform. The browser demo opens on port 8088 with **Perplexity Flash v1.3 · BF16 isolated** selected. It also serves `POST /v1/prune` through the same GPU worker. The model picker offers **OpenAI** when you want to use your API key. [NVIDIA CUDA on Linux and Windows](local/README.md#flash-with-nvidia-cuda) · [AMD ROCm on Linux](local/README.md#flash-on-linux-with-amd-rocm) · [AMD ROCm on Windows](local/README.md#web-ui).
 
 ### Review the result
 
@@ -99,7 +100,7 @@ Start with **Passages**. **Remove routine boilerplate** is on by default, and **
 
 ### Passages on a support email
 
-On an anonymized backup-support email, local Flash v1.3 cut **2,653 characters to 1,643 (38.1% fewer)** with the default Passages settings. With **Remove contact details** also enabled, the run shown below cut it to **1,235 characters (53.4% fewer)** and removed 29 of 49 passages. The cross-outs show which text was removed.
+On a fictional backup-support email, local Flash v1.3 cut **2,653 characters to 1,643 (38.1% fewer)** using the passage checks now available under **Thorough checks**. With **Remove contact details** also enabled, the run shown below cut it to **1,235 characters (53.4% fewer)** and removed 29 of 49 passages. The cross-outs show which text was removed.
 
 ![LessIsWise Passages mode showing the support email side by side with crossed-out removals and a 53.4% character reduction](docs/screenshots/passages-cleanup.jpg)
 

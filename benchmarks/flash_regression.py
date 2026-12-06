@@ -194,6 +194,7 @@ def evaluate(
                 "mode": {"words": "words", "keep-veto": "sentences-fast"}.get(method, "sentences"),
                 "remove_contact_details": case.contacts,
                 "block_first": method == "block-first",
+                "thorough": method == "guarded",
                 **({"include_timings": True} if include_timings else {}),
                 **(
                     {"guard_batch_tokens": guard_batch_tokens}

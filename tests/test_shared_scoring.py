@@ -220,7 +220,8 @@ def test_joint_policy_requires_shared_backend_offline_and_respects_exact_protect
     assert result.text == text
 
 
-def test_web_selects_shared_policy_and_reports_evaluations_without_fake_generated_tokens():
+@pytest.mark.parametrize("thorough,requests", [(False, 1), (True, 2)])
+def test_web_reports_evaluations_without_fake_generated_tokens(thorough, requests):
     from lessiswise.web import WebApplication
 
     batches = []
@@ -246,12 +247,13 @@ def test_web_selects_shared_policy_and_reports_evaluations_without_fake_generate
     result = app.clean(
         "A routine notice.",
         mode="sentences",
+        thorough=thorough,
         remove_boilerplate=True,
         remove_contact_details=True,
     )
     assert result["shared_scoring"] and result["text"] == ""
-    assert len(batches) == 2
-    assert result["work"]["model_evaluations"] == 4
-    assert result["work"]["decision_slots"] == 4
+    assert len(batches) == requests
+    assert result["work"]["model_evaluations"] == 2 * requests
+    assert result["work"]["decision_slots"] == 2 * requests
     assert result["work"]["model_prompts"] == 0
     assert len(result["word_pruning"]["role_stages"]) == 1

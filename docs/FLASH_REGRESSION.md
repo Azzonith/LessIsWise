@@ -21,7 +21,7 @@ The main report omits complete input and output texts. It includes labels from t
 
 ## Compare with OpenAI Decisions
 
-Run the common methods against Flash first. Then start the [OpenAI Decisions demo](../README.md#openai-decisions) and run the same suite with the Flash report as the baseline. Both servers may listen on different loopback ports. Set the OpenAI API key in the demo server's environment.
+Run the common methods against Flash first. Then start the OpenAI demo and run the same suite with the Flash report as the baseline. The `guarded` and `words` methods use OpenAI Decisions. Both servers may listen on different loopback ports. Set the OpenAI API key in the demo server's environment. [OpenAI demo setup](../README.md#openai)
 
 ```powershell
 uv run python -m benchmarks.flash_regression --method guarded --method words --output benchmark-results/flash-paired.json

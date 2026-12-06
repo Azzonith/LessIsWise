@@ -2,8 +2,10 @@
 
 from .fixture import FixtureProvider
 from .openai_decisions import OpenAIDecisionsProvider
+from .openai_passages import OpenAIPassageProvider
 
 __all__ = [
     "FixtureProvider",
     "OpenAIDecisionsProvider",
+    "OpenAIPassageProvider",
 ]

@@ -34,8 +34,10 @@ CONTACT_DETAILS_RULE = (
 )
 
 
-class _PolicyOptions(TypedDict, total=False):
-    passage_strategy: Literal["guarded", "keep-veto", "block-first"]
+type PassageStrategy = Literal["guarded", "single-pass", "keep-veto", "block-first"]
+
+
+class _CleanupOptions(TypedDict, total=False):
     delete_threshold: float
     retain_threshold: float
     on_provider_error: Literal["keep", "raise"]
@@ -44,6 +46,10 @@ class _PolicyOptions(TypedDict, total=False):
     remove_contact_details: bool
     shared_scoring: bool
     passage_information_threshold: float
+
+
+class _PolicyOptions(_CleanupOptions, total=False):
+    passage_strategy: PassageStrategy
 
 
 class _WordOptions(_PolicyOptions, total=False):
@@ -73,14 +79,16 @@ class PruningPolicy:
     word_delete_threshold: float = 0.9
     word_retain_threshold: float = 0.1
     word_review_loss_threshold: float = 0.5
-    passage_strategy: Literal["guarded", "keep-veto", "block-first"] = "guarded"
+    passage_strategy: PassageStrategy = "guarded"
 
     def __post_init__(self) -> None:
-        if self.passage_strategy not in ("guarded", "keep-veto", "block-first") or (
+        if self.passage_strategy not in ("guarded", "single-pass", "keep-veto", "block-first") or (
             self.passage_strategy != "guarded"
             and (not self.shared_scoring or self.profile not in ("model-v1", "word-v1"))
         ):
             raise ConfigurationError("The selected passage strategy requires shared scoring.")
+        if self.passage_strategy == "single-pass" and self.profile != "model-v1":
+            raise ConfigurationError("Single-pass cleanup requires the passage-only profile.")
         if type(self.passage_first) is not bool or (
             self.passage_first and self.profile != "word-v1"
         ):
@@ -182,21 +190,30 @@ class PruningPolicy:
         cls,
         *,
         words: bool = False,
+        thorough: bool = False,
+        passage_strategy: PassageStrategy | None = None,
         passage_threshold: float = 0.7,
         word_threshold: float = 0.9,
-        **options: Unpack[_PolicyOptions],
+        **options: Unpack[_CleanupOptions],
     ) -> PruningPolicy:
-        """Build the standard guarded passage or passage-then-word policy."""
+        """Build single-pass cleanup or opt into guarded passage checks with thorough=True."""
+        if type(thorough) is not bool:
+            raise ConfigurationError("thorough must be a boolean.")
         options.setdefault("shared_scoring", True)
         options["delete_threshold"] = passage_threshold
+        if passage_strategy is None:
+            passage_strategy = (
+                "guarded" if thorough or words or not options["shared_scoring"] else "single-pass"
+            )
         if words:
             return cls.word_pruning(
+                passage_strategy=passage_strategy,
                 passage_first=True,
                 word_delete_threshold=word_threshold,
                 word_retain_threshold=1 - word_threshold,
                 **options,
             )
-        return cls.model_driven(**options)
+        return cls.model_driven(passage_strategy=passage_strategy, **options)
 
     @property
     def passage_cleanup(self) -> bool:

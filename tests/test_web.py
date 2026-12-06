@@ -7,6 +7,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from test_model_policy import RemovableProvider
+from test_openai_passages import passage_response
 
 from lessiswise.cli import main
 from lessiswise.errors import ProviderError
@@ -34,6 +35,7 @@ def test_ui_assets_and_model_status(local_ui):
     assert b"<title>LessIsWise" in body
     assert b'button id="clean"' in body
     assert b'value="sentences" selected>Passages</option>' in body
+    assert b'id="thorough"' in body
     assert b"maxlength" not in body
     assert b"sentences-fast" not in body
     assert "script-src 'self'" in headers["Content-Security-Policy"]
@@ -267,7 +269,8 @@ def test_api_reports_word_limit_with_the_completed_passage_result(local_ui):
     ]
 
 
-def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui):
+@pytest.mark.parametrize("thorough", [False, True])
+def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui, thorough):
     from test_boilerplate_scope import ScopedProvider
 
     application, request = local_ui
@@ -282,11 +285,14 @@ def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui):
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": original, "remove_boilerplate": True}),
+        json.dumps({"text": original, "remove_boilerplate": True, "thorough": thorough}),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
     assert status == 200
+    if not thorough:
+        assert data["text"] == original and data["work"]["requests"] == 1
+        return
     assert data["text"] == "🙂 The system moved into another room."
     source_map = data["source_map"]
     for entry in source_map:
@@ -322,7 +328,7 @@ def test_passage_diff_uses_final_output_when_review_rejects_proposed_deletions(l
     status, _, body = request(
         "POST",
         "/api/clean",
-        json.dumps({"text": original, "remove_boilerplate": True}),
+        json.dumps({"text": original, "remove_boilerplate": True, "thorough": True}),
         {"Content-Type": "application/json"},
     )
     data = json.loads(body)
@@ -430,8 +436,13 @@ def test_model_selection_routes_readiness_and_cleaning_to_selected_factory(local
     assert calls == ["another", "another"]
 
 
-@pytest.mark.parametrize("mode", ["sentences", "words"])
-def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeypatch, mode):
+@pytest.mark.parametrize(
+    "mode,thorough,threshold",
+    [("sentences", True, 0.7), ("words", False, 0.7), ("sentences", False, 0.8)],
+)
+def test_openai_ui_routes_to_decisions_with_server_credentials(
+    local_ui, monkeypatch, mode, thorough, threshold
+):
     application, request = local_ui
     application.shared_scoring = True
     calls = []
@@ -467,7 +478,7 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeyp
     assert models["default"] == "default"
     assert models["models"][-1] == {
         "id": "openai",
-        "label": "OpenAI Decisions · gpt-6-luna",
+        "label": "OpenAI · gpt-6-luna",
         "remote": True,
     }
 
@@ -491,6 +502,8 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeyp
                 "model": "openai",
                 "text": source,
                 "mode": mode,
+                "thorough": thorough,
+                "passage_threshold": threshold,
                 "remove_contact_details": True,
             }
         ),
@@ -504,6 +517,35 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(local_ui, monkeyp
     choices = [q for call in calls for q in call["questions"] if q["type"] == "choice"]
     assert choices
     assert all(len(q["choices"]) >= 2 for q in choices)
+
+
+def test_openai_ui_defaults_to_numbered_passage_selection(local_ui, monkeypatch):
+    application, request = local_ui
+    application.shared_scoring = True
+    application.add_openai()
+    monkeypatch.setenv("OPENAI_API_KEY", "fake-key")
+    calls = []
+
+    def respond(transport, outgoing):
+        assert outgoing.url == "https://api.openai.com/v1/responses"
+        assert outgoing.headers["authorization"] == "Bearer fake-key"
+        calls.append(json.loads(outgoing.content))
+        return httpx2.Response(200, json=passage_response("gpt-6-luna", [1]))
+
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", respond)
+    status, _, body = request(
+        "POST",
+        "/api/clean",
+        json.dumps(
+            {"model": "openai", "text": "Hello! The VPN drops.", "remove_boilerplate": True}
+        ),
+        {"Content-Type": "application/json"},
+    )
+    result = json.loads(body)
+    assert status == 200 and result["text"] == "The VPN drops."
+    assert len(calls) == result["work"]["requests"] == 1
+    assert result["word_pruning"]["removal_rule"] == "complete_sentence_selection"
+    assert result["decisions"][0]["scores"]["removable"] is None
 
 
 @pytest.mark.parametrize("model", ["unregistered", "../local/example-profile.json", [], 4])
