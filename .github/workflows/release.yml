@@ -43,7 +43,7 @@ jobs:
           /tmp/wheel-smoke/bin/liw --version
           /tmp/wheel-smoke/bin/python -c '
           import importlib.resources as r, lessiswise
-          web = r.files("lessiswise.web")
+          web = r.files("lessiswise").joinpath("web")
           for asset in ("index.html", "style.css", "app.js"):
               assert web.joinpath(asset).is_file(), f"Missing web asset: {asset}"
           print("Wheel smoke test passed:", lessiswise.__version__)
