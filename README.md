@@ -294,6 +294,6 @@ Retaining source wording does not guarantee that deleting other passages preserv
 
 ## License
 
-LessIsWise is available under the [MIT License](https://github.com/Azzonith/LessIsWise/blob/main/LICENSE). Downloaded model weights, runtimes and dependencies carry their own upstream licenses.
+LessIsWise is available under the [Apache License 2.0](https://github.com/Azzonith/LessIsWise/blob/main/LICENSE). Downloaded model weights, runtimes and dependencies carry their own upstream licenses.
 
 

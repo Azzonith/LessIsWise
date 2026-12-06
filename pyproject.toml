@@ -7,8 +7,8 @@ name = "lessiswise"
 version = "0.1.0"
 description = "Traceable, verbatim extractive text pruning for LLM & RAG pipelines powered by Decider models."
 readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 keywords = [
     "llm",
@@ -22,7 +22,7 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
@@ -80,7 +80,7 @@ dev = [
 packages = ["src/lessiswise"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src/lessiswise", "/LICENSE", "/README.md", "/pyproject.toml"]
+include = ["/src/lessiswise", "/LICENSE", "/NOTICE", "/README.md", "/pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
