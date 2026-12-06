@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from ipaddress import ip_address
 from pathlib import Path
 from secrets import compare_digest
-from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Self, cast
 
 import uvicorn
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Security
@@ -89,7 +89,7 @@ class PruneRequest(BaseModel):
     include_decisions: StrictBool = False
 
     @model_validator(mode="after")
-    def validate_input(self) -> PruneRequest:
+    def validate_input(self) -> Self:
         if not self.text.strip():
             raise ValueError("Text must contain non-whitespace characters.")
         self.text.encode("utf-8")
@@ -200,7 +200,7 @@ class _Worker:
 class _FlashExecutor:
     executor: ThreadPoolExecutor
     runtime: FlashV13Isolated
-    telemetry: ServiceMetrics | None = None
+    telemetry: "ServiceMetrics | None" = None
 
     async def run[T](self, operation: Callable[[], T], *, measure: bool = True) -> T:
         loop = asyncio.get_running_loop()
@@ -227,7 +227,7 @@ class _FlashExecutor:
 
 @asynccontextmanager
 async def _openai_worker(
-    limits: ExecutionLimits, telemetry: ServiceMetrics | None
+    limits: ExecutionLimits, telemetry: "ServiceMetrics | None"
 ) -> AsyncIterator[_Worker]:
     provider = OpenAIDecisionsProvider.from_env(model="gpt-6-luna")
     passages = OpenAIPassageProvider.from_env(model=provider.model)
@@ -258,7 +258,7 @@ async def _openai_worker(
 @asynccontextmanager
 async def _perplexity_worker(
     limits: ExecutionLimits,
-    telemetry: ServiceMetrics | None,
+    telemetry: "ServiceMetrics | None",
     *,
     model: str | None = None,
 ) -> AsyncIterator[_Worker]:
@@ -287,7 +287,7 @@ async def _flash_worker(
     device: str,
     limits: ExecutionLimits,
     guard_batch_tokens: int | None,
-    telemetry: ServiceMetrics | None,
+    telemetry: "ServiceMetrics | None",
 ) -> AsyncIterator[tuple[_Worker, _FlashExecutor]]:
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="lessiswise-flash") as executor:

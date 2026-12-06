@@ -1,4 +1,4 @@
-image: python:3.14
+image: python:3.12
 
 workflow:
   rules:
@@ -14,8 +14,8 @@ checks:
     - uv sync --locked --all-extras
   script:
     - uv run --no-sync python -m pytest -q
-    - uv run --no-sync ruff check src tests benchmarks scripts
-    - uv run --no-sync ruff format --check src tests benchmarks scripts
+    - uv run --no-sync ruff check src tests benchmarks scripts examples
+    - uv run --no-sync ruff format --check src tests benchmarks scripts examples
     - uv run --no-sync mypy src/lessiswise
     - uv run --no-sync python -m build
   artifacts:

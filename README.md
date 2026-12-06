@@ -17,7 +17,7 @@ Three core pipeline capabilities:
 | **LessIsWise `two_stage`** *(Perplexity Cloud Flash)* | **13,628** | **-83.0%** | 62.0% | **75.00% (+0.7)** | **568 ms (-3%)** | **\$0.00131** |
 | **LLMLingua-2** (`rate=0.25`, CPU) | 25,630 | -68.1% | 26.0% | 38.34% (-35.9) | 1,899 ms | local CPU |
 
-See the full methodology and local Flash parity numbers in [benchmarks/HOTPOTQA_QA_BENCHMARK.md](benchmarks/HOTPOTQA_QA_BENCHMARK.md).
+See the full methodology and local Flash parity numbers in [benchmarks/HOTPOTQA_QA_BENCHMARK.md](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/HOTPOTQA_QA_BENCHMARK.md).
 
 [See the browser demo in action](#passages-on-a-support-email).
 
@@ -25,10 +25,10 @@ See the full methodology and local Flash parity numbers in [benchmarks/HOTPOTQA_
 
 Install with the lightweight Perplexity Cloud extra (`pip install "lessiswise[perplexity,tokens]"`), full remote providers (`pip install "lessiswise[remote,tokens]"`), or from a checkout (`python -m pip install ".[perplexity,tokens]"`). Set `PERPLEXITY_API_KEY` for Perplexity Cloud Decisions (`pplx-decider-flash-latest`), `OPENAI_API_KEY` for OpenAI, or load local Flash v1.3 on GPU.
 
-Drop-in runnable scripts live in [`examples/`](examples/):
-- [examples/rag_perplexity_cloud.py](examples/rag_perplexity_cloud.py) — async multi-document RAG pruning + budget fitting + cost accounting
-- [examples/support_ticket_pipeline.py](examples/support_ticket_pipeline.py) — noisy support email cleanup with `GOALS["support_ticket"]` and `protected_ranges`
-- [examples/langchain_compressor.py](examples/langchain_compressor.py) — copy-pasteable LangChain `BaseDocumentCompressor` and LlamaIndex `NodePostprocessor` adapters
+Drop-in runnable scripts live in [`examples/`](https://github.com/Azzonith/LessIsWise/tree/main/examples):
+- [examples/rag_perplexity_cloud.py](https://github.com/Azzonith/LessIsWise/blob/main/examples/rag_perplexity_cloud.py) — async multi-document RAG pruning + budget fitting + cost accounting
+- [examples/support_ticket_pipeline.py](https://github.com/Azzonith/LessIsWise/blob/main/examples/support_ticket_pipeline.py) — noisy support email cleanup with `GOALS["support_ticket"]` and `protected_ranges`
+- [examples/langchain_compressor.py](https://github.com/Azzonith/LessIsWise/blob/main/examples/langchain_compressor.py) — copy-pasteable LangChain `BaseDocumentCompressor` and LlamaIndex `NodePostprocessor` adapters
 
 ~~~python
 from decimal import Decimal
@@ -83,7 +83,7 @@ uv run liw serve --backend perplexity   # uses PERPLEXITY_API_KEY (pplx-decider-
 # or: uv run liw serve --backend openai
 ~~~
 
-Set `PERPLEXITY_API_KEY` (for `--backend perplexity`) or `OPENAI_API_KEY` (for `--backend openai`) in the server's environment before starting a remote backend. Remote providers receive the full input when the service performs inference. To serve Flash v1.3 from a GPU worker, install the checkpoint and runtime in that worker's environment. [Flash service setup](local/README.md#flash-http-service).
+Set `PERPLEXITY_API_KEY` (for `--backend perplexity`) or `OPENAI_API_KEY` (for `--backend openai`) in the server's environment before starting a remote backend. Remote providers receive the full input when the service performs inference. To serve Flash v1.3 from a GPU worker, install the checkpoint and runtime in that worker's environment. [Flash service setup](https://github.com/Azzonith/LessIsWise/blob/main/local/README.md#flash-http-service).
 
 ~~~sh
 curl http://127.0.0.1:8000/v1/prune \
@@ -126,7 +126,7 @@ Metrics are process-local. Labels contain only backend, mode, outcome, status, o
 
 ## Run the browser demo
 
-The demo shows what was removed and the scores behind each decision. FastAPI serves the browser and the experiment endpoints on localhost. To run it from this checkout with uv, sync the environment first. [Linux setup](local/README.md#linux) · [uv documentation](https://docs.astral.sh/uv/).
+The demo shows what was removed and the scores behind each decision. FastAPI serves the browser and the experiment endpoints on localhost. To run it from this checkout with uv, sync the environment first. [Linux setup](https://github.com/Azzonith/LessIsWise/blob/main/local/README.md#linux) · [uv documentation](https://docs.astral.sh/uv/).
 
 ~~~sh
 uv sync --locked --extra api
@@ -140,11 +140,11 @@ Set `OPENAI_API_KEY` in the environment of the shell that launches LessIsWise, t
 uv run liw web
 ~~~
 
-Open [http://127.0.0.1:8088](http://127.0.0.1:8088). The server uses `gpt-6-luna` with Responses for regular passage selection and Decisions for thorough checks, custom passage thresholds, and experimental word pruning. OpenAI receives the full input when a request runs, and API charges can apply. The key stays in the server process. The status indicator checks local configuration. [OpenAI Responses](https://developers.openai.com/api/docs/guides/structured-outputs) · [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisions)
+Open [http://127.0.0.1:8088](http://127.0.0.1:8088). The server uses `gpt-6-luna` with Responses for regular passage selection and Decisions for task goals, token budgets, thorough checks, and custom passage thresholds. OpenAI receives the full input when a request runs, and API charges can apply. The key stays in the server process. The status indicator checks local configuration. [OpenAI Responses](https://developers.openai.com/api/docs/guides/structured-outputs) · [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisions)
 
 ### Local Perplexity Flash v1.3
 
-Install the checkpoint and choose the GPU setup for your platform. The browser demo opens on port 8088 with **Perplexity Flash v1.3 · BF16 isolated** selected. It also serves `POST /v1/prune` through the same GPU worker. The model picker also offers **Perplexity · pplx-decider-flash-latest** (`PERPLEXITY_API_KEY`) and **OpenAI · gpt-6-luna** (`OPENAI_API_KEY`). [NVIDIA CUDA on Linux and Windows](local/README.md#flash-with-nvidia-cuda) · [AMD ROCm on Linux](local/README.md#flash-on-linux-with-amd-rocm) · [AMD ROCm on Windows](local/README.md#web-ui).
+Install the checkpoint and choose the GPU setup for your platform. The browser demo opens on port 8088 with **Perplexity Flash v1.3 · BF16 isolated** selected. It also serves `POST /v1/prune` through the same GPU worker. The model picker also offers **Perplexity · pplx-decider-flash-latest** (`PERPLEXITY_API_KEY`) and **OpenAI · gpt-6-luna** (`OPENAI_API_KEY`). [NVIDIA CUDA on Linux and Windows](https://github.com/Azzonith/LessIsWise/blob/main/local/README.md#flash-with-nvidia-cuda) · [AMD ROCm on Linux](https://github.com/Azzonith/LessIsWise/blob/main/local/README.md#flash-on-linux-with-amd-rocm) · [AMD ROCm on Windows](https://github.com/Azzonith/LessIsWise/blob/main/local/README.md#web-ui).
 
 ### Review the result
 
@@ -154,11 +154,11 @@ Start by typing a **Task goal** (or clicking a 1-click preset such as **Support 
 
 On a fictional backup-support email using the **Support ticket · no contact info** preset and `Two-stage (default)` granularity, local Flash v1.3 cut **2,650 characters to 1,141 (56.9% fewer) in 0.29s** (2,026 model input tokens in 1 request), removing 23 of 41 passages including greetings, small talk, office anecdotes, personal contact details, and the confidentiality footer while retaining every technical server detail verbatim.
 
-![LessIsWise Web UI showing the goal studio, KPI savings cards, and side-by-side support email with crossed-out removals and a 56.9% character reduction in 0.29s](docs/screenshots/passages-cleanup.jpg)
+![LessIsWise Web UI showing the goal studio, KPI savings cards, and side-by-side support email with crossed-out removals and a 56.9% character reduction in 0.29s](https://raw.githubusercontent.com/Azzonith/LessIsWise/main/docs/screenshots/passages-cleanup.jpg)
 
 **Inspect model decisions** shows per-span **Kept** / **Removed** badges and continuous probability bars. In this example, the greetings scored **99.7–99.8% Drop**, the office move and coffee machine scored **96.1% Drop**, and the nightly Windows Server 2022 / VBR backup failure scored **99.8% Keep**.
 
-![Decision inspector showing per-span Keep and Drop probability bars for the support email](docs/screenshots/passage-scores.jpg)
+![Decision inspector showing per-span Keep and Drop probability bars for the support email](https://raw.githubusercontent.com/Azzonith/LessIsWise/main/docs/screenshots/passage-scores.jpg)
 
 ## CLI and offline example
 
@@ -192,7 +192,7 @@ Reports omit source text and removed snippets. Existing destinations require `--
 
 ## Local Flash from Python
 
-Install the native checkpoint and GPU runtime, then load Flash once in the inference process. The HTTP service provides its own bounded worker if another process owns the pipeline. [Flash setup](local/README.md#flash-http-service).
+Install the native checkpoint and GPU runtime, then load Flash once in the inference process. The HTTP service provides its own bounded worker if another process owns the pipeline. [Flash setup](https://github.com/Azzonith/LessIsWise/blob/main/local/README.md#flash-http-service).
 
 ~~~python
 from pathlib import Path
@@ -269,8 +269,8 @@ Provider prices are opt-in `PriceSchedule` configuration. No price is silently a
 
 ~~~powershell
 uv run python -m pytest -q
-uv run ruff check src tests benchmarks scripts
-uv run ruff format --check src tests benchmarks scripts
+uv run ruff check src tests benchmarks scripts examples
+uv run ruff format --check src tests benchmarks scripts examples
 uv run mypy src/lessiswise
 uv run python -m build
 uv run python -m benchmarks.run --output benchmark-smoke.json
@@ -278,22 +278,22 @@ uv run python -m benchmarks.run --output benchmark-smoke.json
 
 Automated tests block live HTTP. They cover provenance properties, Unicode/CRLF, protected content, provider contracts, malformed answers, budgets/retries, cancellation, async parity, and CLI file handling.
 
-For the running Flash web UI, the [Flash regression suite](docs/FLASH_REGRESSION.md) reports quality and compute per case, pairs each method with guarded passage scoring, and exports inputs for the downstream reader.
+For the running Flash web UI, the [Flash regression suite](https://github.com/Azzonith/LessIsWise/blob/main/docs/FLASH_REGRESSION.md) reports quality and compute per case, pairs each method with guarded passage scoring, and exports inputs for the downstream reader.
 
-The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. The [OpenAI Decisions and Flash comparison](benchmarks/OPENAI_FLASH_COMPARISON.md) runs both backends on the same frozen cases. The [initial LLMLingua-2 comparison](benchmarks/COMPETITOR_COMPARISON.md) measures wording retention. The newer [passage quality and downstream QA benchmark](benchmarks/PASSAGE_QUALITY.md) compares unpruned input, LessIsWise v2/v3, and LLMLingua-2 with a separate fixed local generative reader, 60 questions, paired answer changes, and raw outputs. V3 refines the useful-information question and improves filler removal in the known regression corpus. These synthetic tests do not establish representative production accuracy or monetary savings.
+The scaffold includes eight synthetic fixture cases and reports selection metrics and required-span retention. The [OpenAI Decisions and Flash comparison](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/OPENAI_FLASH_COMPARISON.md) runs both backends on the same frozen cases. The [initial LLMLingua-2 comparison](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/COMPETITOR_COMPARISON.md) measures wording retention. The newer [passage quality and downstream QA benchmark](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/PASSAGE_QUALITY.md) compares unpruned input, LessIsWise v2/v3, and LLMLingua-2 with a separate fixed local generative reader, 60 questions, paired answer changes, and raw outputs. V3 refines the useful-information question and improves filler removal in the known regression corpus. These synthetic tests do not establish representative production accuracy or monetary savings.
 
-GitLab CI runs the offline checks on Python 3.14 and attaches the wheel and source distribution to the job. The GitHub workflow also checks Windows, Linux and macOS.
+GitLab CI runs the offline checks on Python 3.12 and attaches the wheel and source distribution to the job. GitHub Actions checks Python 3.12, 3.13, and 3.14 across Linux, Windows, and macOS.
 
 ## Current boundaries
 
-The inline-marked Decider strategy supports `two_stage` (default for `for_goal()` and the Web UI), `paragraph` (16K-char windows for multi-doc RAG), and `sentence` (3.5K-char windows, automatically splitting oversized single-paragraph walls of text along sentence boundaries) with atomic fenced code blocks and explicit `result.provenance["coverage"]`. Legacy clause-level `guarded`, `block-first`, and `keep-veto` strategies remain available via explicit policy options. (For the archived note on experimental word-level pruning, see [docs/WORD_PRUNING.md](docs/WORD_PRUNING.md).)
+The inline-marked Decider strategy supports `two_stage` (default for `for_goal()` and the Web UI), `paragraph` (16K-char windows for multi-doc RAG), and `sentence` (3.5K-char windows, automatically splitting oversized single-paragraph walls of text along sentence boundaries) with atomic fenced code blocks and explicit `result.provenance["coverage"]`. Legacy clause-level `guarded`, `block-first`, and `keep-veto` strategies remain available via explicit policy options. (For the archived note on experimental word-level pruning, see [docs/WORD_PRUNING.md](https://github.com/Azzonith/LessIsWise/blob/main/docs/WORD_PRUNING.md).)
 
 When using Perplexity Cloud or OpenAI, the input text (including protected ranges) is sent to that provider. With local Flash v1.3, all inference stays on-machine. Distant cross-section dependencies beyond a single window can still be missed in windowed mode (use `two_stage` or `paragraph` to keep up to 16K-char multi-paragraph contexts in one global pass).
 
-Retaining source wording does not guarantee that deleting other passages preserves meaning. See the [design notes](DESIGN.md) and [benchmark index](benchmarks/README.md).
+Retaining source wording does not guarantee that deleting other passages preserves meaning. See the [design notes](https://github.com/Azzonith/LessIsWise/blob/main/DESIGN.md) and [benchmark index](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/README.md).
 
 ## License
 
-LessIsWise is available under the [MIT License](LICENSE). Downloaded model weights, runtimes and dependencies carry their own upstream licenses.
+LessIsWise is available under the [MIT License](https://github.com/Azzonith/LessIsWise/blob/main/LICENSE). Downloaded model weights, runtimes and dependencies carry their own upstream licenses.
 
 

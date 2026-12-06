@@ -2,7 +2,7 @@
 
 import math
 from dataclasses import dataclass
-from typing import Literal, TypedDict, Unpack
+from typing import Literal, Self, TypedDict, Unpack
 
 from .errors import ConfigurationError
 from .models import Mode, PredicateKind, Question, SpanDecision, Unit
@@ -179,17 +179,17 @@ class PruningPolicy:
             raise ConfigurationError("Passage candidate limit must be a positive integer.")
 
     @classmethod
-    def preserve_facts(cls, **kwargs: Unpack[_PolicyOptions]) -> PruningPolicy:
+    def preserve_facts(cls, **kwargs: Unpack[_PolicyOptions]) -> Self:
         return cls(mode="preserve_facts", **kwargs)
 
     @classmethod
-    def task_focused(cls, **kwargs: Unpack[_PolicyOptions]) -> PruningPolicy:
+    def task_focused(cls, **kwargs: Unpack[_PolicyOptions]) -> Self:
         return cls(mode="task_focused", **kwargs)
 
     @classmethod
     def model_driven(
         cls, *, mode: Mode = "preserve_facts", **kwargs: Unpack[_PolicyOptions]
-    ) -> PruningPolicy:
+    ) -> Self:
         """Score every passage; no lexical scope or inferred semantic protections.
 
         Default cutoffs use the majority class of two independent predicates.
@@ -220,7 +220,7 @@ class PruningPolicy:
         window_chars: int | None = _UNSET_WINDOW,  # type: ignore[assignment]
         preserve_tone: bool = False,
         on_provider_error: Literal["keep", "raise"] = "keep",
-    ) -> PruningPolicy:
+    ) -> Self:
         """Build goal-focused binary keep/drop pruning with automatic windowing.
 
         Defaults to ``granularity="two_stage"`` (single sentence pass on short docs; global
@@ -252,7 +252,7 @@ class PruningPolicy:
         min_keep_probability: float = 1.0,
         window_chars: int | None = _UNSET_WINDOW,  # type: ignore[assignment]
         **options: Unpack[_CleanupOptions],
-    ) -> PruningPolicy:
+    ) -> Self:
         """Build inline-marked passage cleanup, goal-focused pruning, or guarded checks."""
         if type(thorough) is not bool:
             raise ConfigurationError("thorough must be a boolean.")

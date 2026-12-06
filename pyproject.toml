@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lessiswise"
-version = "0.1.0a1"
+version = "0.1.0"
 description = "Traceable, verbatim extractive text pruning for LLM & RAG pipelines powered by Decider models."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 keywords = [
     "llm",
     "rag",
@@ -20,10 +20,13 @@ keywords = [
     "extractive",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Text Processing",
@@ -33,6 +36,7 @@ dependencies = []
 [project.urls]
 Homepage = "https://github.com/Azzonith/LessIsWise"
 Repository = "https://github.com/Azzonith/LessIsWise"
+Changelog = "https://github.com/Azzonith/LessIsWise/blob/main/CHANGELOG.md"
 Issues = "https://github.com/Azzonith/LessIsWise/issues"
 
 [project.optional-dependencies]
@@ -83,14 +87,14 @@ testpaths = ["tests"]
 addopts = "-ra"
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py312"
 line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.12"
 strict = true
 files = ["src/lessiswise"]
 

@@ -1,5 +1,7 @@
 """Shared bounded HTTP transport; HTTPX is loaded only during execution."""
 
+from __future__ import annotations
+
 import asyncio
 import json
 import math
@@ -160,7 +162,7 @@ class RemoteProvider:
                     if date.tzinfo is None:
                         date = date.replace(tzinfo=UTC)
                     delay = (date - datetime.now(UTC)).total_seconds()
-                except ValueError, TypeError, OverflowError:
+                except (ValueError, TypeError, OverflowError):
                     pass
         if delay is not None and (not math.isfinite(delay) or delay < 0):
             delay = None
@@ -184,7 +186,7 @@ class RemoteProvider:
         except ResponseError as error:
             error.usage = usage
             raise
-        except ValueError, TypeError, KeyError, OverflowError:
+        except (ValueError, TypeError, KeyError, OverflowError):
             malformed = ResponseError("Malformed provider JSON response.")
             malformed.usage = usage
             raise malformed from None
@@ -287,7 +289,7 @@ class RemoteProvider:
                     return body.finish(), response.headers.get("x-request-id")
         except httpx.InvalidURL:
             raise ConfigurationError("Invalid provider endpoint URL.") from None
-        except httpx.TimeoutException, TimeoutError:
+        except (httpx.TimeoutException, TimeoutError):
             raise ProviderError("request_timeout", retryable=True) from None
         except httpx.HTTPError:
             raise ProviderError("transport_error", retryable=True) from None

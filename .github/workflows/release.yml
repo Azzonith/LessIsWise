@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package and development tools
+        run: python -m pip install -e ".[all]" --group dev
+      - name: Verify version matches git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python -c '
+          import os, lessiswise
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          assert lessiswise.__version__ == tag, f"Tag {tag} != __version__ {lessiswise.__version__}"
+          print(f"Verified release version: {lessiswise.__version__}")
+          '
+      - name: Run offline tests and checks
+        run: |
+          python -m pytest -q
+          python -m ruff check src tests benchmarks scripts examples
+          python -m ruff format --check src tests benchmarks scripts examples
+          python -m mypy src/lessiswise
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Smoke-test built wheel in isolated venv
+        run: |
+          python -m venv /tmp/wheel-smoke
+          /tmp/wheel-smoke/bin/pip install dist/*.whl
+          /tmp/wheel-smoke/bin/liw --version
+          /tmp/wheel-smoke/bin/python -c '
+          import importlib.resources as r, lessiswise
+          web = r.files("lessiswise.web")
+          for asset in ("index.html", "style.css", "app.js"):
+              assert web.joinpath(asset).is_file(), f"Missing web asset: {asset}"
+          print("Wheel smoke test passed:", lessiswise.__version__)
+          '
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dists
+          path: dist/
+
+  publish-pypi:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/lessiswise
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-dists
+          path: dist/
+      - name: Publish distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-dists
+          path: dist/
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*

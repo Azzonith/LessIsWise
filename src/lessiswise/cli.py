@@ -38,7 +38,7 @@ def _range(value: str) -> SourceRange:
     try:
         start, end = value.split(":")
         return SourceRange(int(start), int(end))
-    except ValueError, LessIsWiseError:
+    except (ValueError, LessIsWiseError):
         raise argparse.ArgumentTypeError("Expected a valid START:END source range.") from None
 
 

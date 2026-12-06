@@ -5,6 +5,7 @@ import math
 from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
+from typing import Self
 
 from ..errors import ConfigurationError, ResponseError
 from ..models import (
@@ -37,7 +38,7 @@ class FixtureProvider:
         self.source_sha256 = source_sha256
 
     @classmethod
-    def from_file(cls, path: str | Path) -> FixtureProvider:
+    def from_file(cls, path: str | Path) -> Self:
         try:
             data = json.loads(Path(path).read_text(encoding="utf-8"))
             if not isinstance(data, dict) or data.get("schema_version") != 1:
@@ -47,7 +48,7 @@ class FixtureProvider:
             if not isinstance(scores, dict) or not isinstance(source_hash, str):
                 raise ValueError
             return cls(scores, source_sha256=source_hash)
-        except ValueError, KeyError, TypeError:
+        except (ValueError, KeyError, TypeError):
             raise ConfigurationError("Invalid fixture file; expected schema version 1.") from None
 
     def evaluate(

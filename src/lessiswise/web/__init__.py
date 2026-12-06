@@ -547,7 +547,7 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
             return JSONResponse({"error": "Check the selected model configuration."}, 503)
         except ValidationError as error:
             return JSONResponse({"error": str(error)}, 400)
-        except ValueError, UnicodeError:
+        except (ValueError, UnicodeError):
             return JSONResponse(
                 {"error": "Send JSON with nonempty text, up to 100,000 characters."}, 400
             )
