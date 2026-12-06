@@ -104,7 +104,7 @@ class PruningPolicy:
     passage_strategy: PassageStrategy = "guarded"
     verify_removals: bool = False
     max_output_tokens: int | None = None
-    min_keep_probability: float = 0.85
+    min_keep_probability: float = 1.0
     window_chars: int | None = 3500
 
     def __post_init__(self) -> None:
@@ -251,7 +251,7 @@ class PruningPolicy:
         thorough: bool = False,
         passage_threshold: float = 0.55,
         max_output_tokens: int | None = None,
-        min_keep_probability: float = 0.85,
+        min_keep_probability: float = 1.0,
         window_chars: int | None = 3500,
         preserve_tone: bool = False,
         on_provider_error: Literal["keep", "raise"] = "keep",
@@ -280,7 +280,7 @@ class PruningPolicy:
         passage_threshold: float | None = None,
         word_threshold: float = 0.9,
         max_output_tokens: int | None = None,
-        min_keep_probability: float = 0.85,
+        min_keep_probability: float = 1.0,
         window_chars: int | None = 3500,
         **options: Unpack[_CleanupOptions],
     ) -> PruningPolicy:

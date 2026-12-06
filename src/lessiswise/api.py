@@ -68,15 +68,15 @@ class PruneRequest(BaseModel):
     min_keep_probability: Annotated[
         float,
         Field(
-            default=0.85,
+            default=1.0,
             ge=0.0,
             le=1.0,
             description=(
-                "Safety floor for max_output_tokens: spans at or above this keep "
-                "probability are never dropped for budget alone."
+                "Safety floor for max_output_tokens (default 1.0 strict budget; lower e.g. "
+                "to 0.95 so spans at or above that keep probability are never dropped for budget)."
             ),
         ),
-    ] = 0.85
+    ] = 1.0
     remove_boilerplate: StrictBool = True
     remove_contact_details: StrictBool = False
     thorough: Annotated[StrictBool, Field(description="Verify proposed passage edits.")] = False

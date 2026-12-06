@@ -23,7 +23,7 @@ from lessiswise.providers import OpenAIDecisionsProvider, OpenAIPassageProvider
 target = TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.50"))
 with Pruner(
     OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
-    policy=PruningPolicy.for_goal(min_keep_probability=0.85),
+    policy=PruningPolicy.for_goal(),  # strict budget by default; set min_keep_probability=0.95 to cap drops
     target=target,
 ) as pruner:
     result = pruner.prune(
@@ -63,7 +63,7 @@ curl http://127.0.0.1:8000/v1/prune \
   -d '{"text":"Hello! The VPN connection drops after five minutes."}'
 ~~~
 
-- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `goal` (enables `task_focused` extractive pruning for that goal), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `0.85` safety floor for budget fitting), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
+- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `goal` (enables `task_focused` extractive pruning for that goal), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `1.0` strict budget; lower e.g. to `0.95` to protect high-confidence spans), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
 - Regular no-goal OpenAI Passages uses one Responses request. Supplying `"goal"`, `"max_output_tokens"`, `"thorough": true`, or `"mode": "words"` routes to OpenAI Decisions with continuous span probabilities and concurrent windowing. Flash uses the inline-marked Decider protocol by default (and supports `goal`, `max_output_tokens`, and automatic windowing locally).
 - The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, optional `coverage` and `budget_pruning` metadata, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
 - Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. OpenAI passage selection provides keep/remove decisions with empty probability maps.
@@ -120,7 +120,7 @@ Install the checkpoint and choose the GPU setup for your platform. The browser d
 
 ### Review the result
 
-Start with **Passages**. **Remove routine boilerplate** is on by default, and **Remove contact details** is opt-in. The **Changes** view crosses out the removed text. Clear **Show removals** to read or copy the result. **Passages → words** adds experimental word and pair deletion, with separate thresholds for passage and word scores. Review the output before reusing it. [Scoring and thresholds](docs/WORD_PRUNING.md).
+Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), and optionally set **Max output tokens** (with **Budget safety floor** defaulting to `100% (strict)` so the budget is met by dropping the lowest-confidence spans first). Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. **Passages → words · experimental** adds experimental word and pair deletion. Review the output before reusing it. [Scoring and thresholds](docs/WORD_PRUNING.md).
 
 ### Passages on a support email
 
@@ -224,7 +224,7 @@ liw prune input.txt --provider openai --mode task-focused --goal "Diagnose the a
 
 Provider or response failures return the original text with `status="fallback"`. Use `on_provider_error="raise"` in the policy or CLI `--strict` to raise instead. Cancellation propagates.
 
-Batches currently run sequentially. Async execution enforces an overall deadline; synchronous HTTP uses finite I/O timeouts and checks elapsed budgets between requests and response chunks. A blocking sync read can overrun the overall budget.
+Synchronous `Pruner` runs windows and batches sequentially (and Flash always runs small windows sequentially to stay inside GPU VRAM). `AsyncPruner` runs independent windows concurrently up to the provider's `max_concurrency` (`8` on OpenAI Decisions) while enforcing an overall deadline; synchronous HTTP uses finite I/O timeouts and checks elapsed budgets between requests and response chunks. A blocking sync read can overrun the overall budget.
 
 ## Counts and costs
 

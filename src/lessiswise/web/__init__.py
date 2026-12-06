@@ -188,7 +188,7 @@ class WebApplication:
         thorough: bool = False,
         goal: str | None = None,
         max_output_tokens: int | None = None,
-        min_keep_probability: float = 0.85,
+        min_keep_probability: float = 1.0,
     ) -> dict[str, Any]:
         if not isinstance(text, str) or not text.strip():
             raise ValidationError("Paste some text to clean.")
@@ -515,7 +515,7 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
                 thorough=payload.get("thorough", False),
                 goal=payload.get("goal"),
                 max_output_tokens=payload.get("max_output_tokens"),
-                min_keep_probability=payload.get("min_keep_probability", 0.85),
+                min_keep_probability=payload.get("min_keep_probability", 1.0),
             )
             flash = getattr(request.state, "flash", None)
             if flash is not None and payload.get("model") in (None, "flash-v1.3"):

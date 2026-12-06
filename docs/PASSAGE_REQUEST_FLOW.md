@@ -7,25 +7,21 @@ flowchart TD
     API --> PLAN
     PY["Python caller"] --> PLAN
 
-    PLAN["Shared pruner<br/>Split text into sentences and clauses<br/>Apply protected ranges and request limits"]
+    PLAN["Shared pruner<br/>Segment sentences and atomic fenced blocks<br/>Apply protected ranges &amp; auto paragraph windowing"]
 
-    PLAN -->|OpenAI| CLOUD["OpenAI<br/>Full input sent to the API"]
-    PLAN -->|Flash| FLASH["Local Flash GPU worker<br/>One scoring round with shared document state"]
+    PLAN -->|OpenAI| CLOUD["OpenAI<br/>Input sent to the API"]
+    PLAN -->|Flash| FLASH["Local Flash GPU worker<br/>Sequential inline-marked &lt;sN&gt; windows"]
 
-    CLOUD -->|Regular| RESP["Luna Responses<br/>One request with numbered spans"]
-    CLOUD -->|Thorough| DEC["Luna Decisions<br/>Score each span"]
+    CLOUD -->|"No goal/budget/thorough"| RESP["Luna Responses<br/>One request with numbered spans"]
+    CLOUD -->|"Goal, budget, threshold, or thorough"| DEC["Luna Decisions<br/>Inline-marked &lt;sN&gt; windows (concurrent async)"]
 
-    RESP -->|Passage IDs and review flag| REG["Regular cuts<br/>Keep mixed sentences whole"]
-    FLASH -->|Regular| REG
-    DEC --> GUARD["Thorough cuts<br/>Check proposed removals for useful information and requests"]
-    FLASH -->|Thorough| GUARD
+    RESP -->|"Passage IDs &amp; review flag"| CUTS["Apply keep/drop decisions"]
+    DEC -->|"Continuous keep/drop probabilities"| BUDGET["Optional budget ranking<br/>max_output_tokens + safety floor"]
+    FLASH -->|"Continuous keep/drop probabilities"| BUDGET
+    BUDGET --> CUTS
 
-    REG --> RENDER["Shared renderer<br/>Honor review protection and copy retained text from the source"]
-    GUARD --> RENDER
-
-    RENDER -->|Thorough with changed, nonempty output| REVIEW["Check wording submitted for review<br/>Restore original if the check fails"]
-    RENDER -->|Otherwise| OUT["Cleaned text · source map · usage<br/>Optional decision audit"]
-    REVIEW --> OUT
+    CUTS --> RENDER["Shared renderer<br/>Honor protections &amp; review guard<br/>Assemble verbatim source slices"]
+    RENDER --> OUT["Cleaned text · Unicode source map<br/>Usage · coverage · budget audit"]
 ```
 
 Each FastAPI service chooses its backend at startup. The Web demo can offer both in its model picker.

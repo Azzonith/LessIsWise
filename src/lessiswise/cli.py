@@ -45,7 +45,7 @@ def _range(value: str) -> SourceRange:
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(
         prog="liw",
-        description="Experimental, traceable sentence pruning for Python 3.14.",
+        description="Traceable extractive text pruning powered by Decider models.",
     )
     root.add_argument("--version", action="version", version=f"liw {__version__}")
     commands = root.add_subparsers(dest="command", required=True)
@@ -109,8 +109,8 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument(
             "--min-keep-probability",
             type=float,
-            default=0.85,
-            help="Safety floor for --max-output-tokens (default 0.85)",
+            default=1.0,
+            help="Safety floor for --max-output-tokens (default 1.0 strict budget)",
         )
         sub.add_argument(
             "--window-chars",

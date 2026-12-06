@@ -28,8 +28,10 @@ Word compression follows passage cleanup. If retained text or its remaining budg
 
 `GET /api/status` exposes the editor, JSON request and model context limits in `limits`. Successful `POST /api/clean` responses include `limit_notices`, with entries containing the `stage` (`passages`, `word_edits`, or `block_refinement`), the existing `reason` code and the applicable `maximum`. The original status and stage audit fields remain available to API callers.
 
-## Practical consequence and remaining gap
+## Practical consequence and windowing
 
-When a document exceeds these limits, use shorter sections that can be read on their own and keep related references and instructions together. [The long-document improvement](IMPROVEMENT_PLAN.md#p5--automatically-process-long-documents-in-passages) covers windowing and testing cross-section dependencies.
+The default inline-marked Passages strategy (`inline`, including `PruningPolicy.for_goal()` and `PruningPolicy.cleanup()`) now automatically splits long inputs (above `window_chars=3500`) on paragraph boundaries into disjoint owned windows with 1-paragraph read-only overlap context. It scales linearly up to the 100,000-character API/editor limit, retains any single over-context window verbatim, and reports `provenance["coverage"]`.
 
-Boundary contracts are covered in `tests/test_large_inputs.py`: full-document question batching, context overflow, the passage-count limit, exact-token rejection before native work, and the web character cap. Existing staged tests cover retained-text limits and sync/async budget fallbacks. These mechanical checks do not establish model quality on long inputs.
+Legacy whole-document strategies (`guarded`, `block-first`, `keep-veto`, and experimental `word-v1`) still require the full document and required checks to fit within one context window and skip cleanly without truncation if exceeded.
+
+Boundary contracts are covered in `tests/test_large_inputs.py` and `tests/test_inline_pruning.py`: automatic paragraph windowing, overlap isolation, context overflow, passage-count limits, exact-token rejection before native work, and the web character cap. Existing staged tests cover retained-text limits and sync/async budget fallbacks.
