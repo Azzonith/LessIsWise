@@ -377,6 +377,7 @@ class WebApplication:
                         "keep": d.keep,
                         "reason": d.reason,
                         "scores": {
+                            "keep": dict(d.probabilities).get("keep"),
                             "removable": dict(d.probabilities).get("filler"),
                             "information": dict(d.probabilities).get("information"),
                             "context_required": dict(d.probabilities).get("context_required"),
@@ -388,6 +389,10 @@ class WebApplication:
                     for d in result.decisions
                 ],
             }
+            if "coverage" in result.provenance:
+                response["coverage"] = result.provenance["coverage"]
+            if "budget_pruning" in result.provenance:
+                response["budget_pruning"] = result.provenance["budget_pruning"]
             if timing_provider is not None:
                 response["timings"] = timing_provider.timings()
             if guard_batch_tokens is not None:

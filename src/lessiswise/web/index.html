@@ -23,8 +23,22 @@
     </section>
     <label class="scope-control"><input type="checkbox" id="remove-boilerplate" checked> Remove routine boilerplate <span>Keep case-specific content and instructions.</span></label>
     <label class="scope-control"><input type="checkbox" id="remove-contact-details" aria-describedby="contact-note"> Remove contact details <span id="contact-note">Keep addresses or numbers needed for the issue or a required action.</span></label>
-    <label class="scope-control"><input type="checkbox" id="thorough" aria-describedby="thorough-note"> Thorough checks <span id="thorough-note">Verify proposed cuts. Regular Passages scores once and keeps mixed sentences whole.</span></label>
+    <label class="scope-control"><input type="checkbox" id="thorough" aria-describedby="thorough-note"> Thorough checks <span id="thorough-note">Verify proposed cuts. Regular Passages uses fast inline scoring and automatic windowing.</span></label>
     <label class="scope-control"><input type="checkbox" id="block-first" disabled> Group paragraphs and lists first <span>Score whole blocks first, then inspect smaller parts of mixed blocks.</span></label>
+    <div class="pipeline-controls">
+      <div class="pipeline-control pipeline-goal">
+        <label for="goal">Task goal <span>(optional — switches to goal-focused pruning)</span></label>
+        <input id="goal" type="text" placeholder="e.g. Find the root cause, error details, and operational constraints…">
+      </div>
+      <div class="pipeline-control pipeline-budget">
+        <label for="max-output-tokens">Max output tokens <span>(optional)</span></label>
+        <input id="max-output-tokens" type="number" min="1" step="1" placeholder="e.g. 500">
+      </div>
+      <div class="pipeline-control pipeline-floor">
+        <label for="min-keep-probability">Budget safety floor <output id="min-keep-value" for="min-keep-probability">85%</output></label>
+        <input id="min-keep-probability" type="range" min="50" max="100" step="1" value="85">
+      </div>
+    </div>
     <div class="threshold-controls">
       <div class="threshold-control">
         <label for="passage-threshold">Passage removal threshold <output id="passage-threshold-value" for="passage-threshold">55%</output></label>

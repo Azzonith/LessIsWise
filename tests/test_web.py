@@ -36,6 +36,9 @@ def test_ui_assets_and_model_status(local_ui):
     assert b'button id="clean"' in body
     assert b'value="sentences" selected>Passages</option>' in body
     assert b'id="thorough"' in body
+    assert b'id="goal"' in body
+    assert b'id="max-output-tokens"' in body
+    assert b'id="min-keep-probability"' in body
     assert b"maxlength" not in body
     assert b"sentences-fast" not in body
     assert "script-src 'self'" in headers["Content-Security-Policy"]
