@@ -21,7 +21,7 @@ from . import (
     ValidationError,
     __version__,
 )
-from .providers import FixtureProvider, OpenAIDecisionsProvider
+from .providers import FixtureProvider, OpenAIDecisionsProvider, PerplexityDecisionsProvider
 
 
 def _decimal(value: str) -> Decimal:
@@ -53,7 +53,8 @@ def parser() -> argparse.ArgumentParser:
     web.add_argument("--port", type=int, default=8088)
     web.add_argument("--openai", action="store_true", help=argparse.SUPPRESS)
     api = commands.add_parser("serve", help="Serve the versioned pruning API")
-    api.add_argument("--backend", choices=("openai", "flash"), required=True)
+    api.add_argument("--backend", choices=("openai", "perplexity", "flash"), required=True)
+    api.add_argument("--model", help="Explicit model for the perplexity backend")
     api.add_argument("--checkpoint", type=Path, help="Flash v1.3 checkpoint directory")
     api.add_argument("--device", default="cuda", help="PyTorch device for Flash")
     api.add_argument("--host", default="127.0.0.1")
@@ -63,7 +64,7 @@ def parser() -> argparse.ArgumentParser:
     for command in ("prune", "plan"):
         sub = commands.add_parser(command)
         sub.add_argument("input", help="UTF-8 file path, or - for stdin")
-        sub.add_argument("--provider", required=True, choices=("fixture", "openai"))
+        sub.add_argument("--provider", required=True, choices=("fixture", "openai", "perplexity"))
         sub.add_argument(
             "--model", help="Explicit provider model; defaults to the documented profile"
         )
@@ -115,8 +116,20 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument(
             "--window-chars",
             type=int,
-            default=3500,
-            help="Paragraph-aligned window size in characters for long documents (default 3500)",
+            default=None,
+            help=(
+                "Paragraph-aligned window size in characters "
+                "(default 3500 sentence, 16000 paragraph)"
+            ),
+        )
+        sub.add_argument(
+            "--granularity",
+            choices=("sentence", "paragraph", "two-stage"),
+            default=None,
+            help=(
+                "Span granularity for inline pruning "
+                "(default two-stage for task-focused, sentence otherwise)"
+            ),
         )
         sub.add_argument(
             "--strict", action="store_true", help="Raise provider failures instead of keeping"
@@ -160,6 +173,11 @@ def _provider(args: argparse.Namespace) -> Any:
         )
     elif args.provider_cached_price is not None or args.provider_cache_write_price is not None:
         raise ConfigurationError("Cache prices require --provider-input-price.")
+    if args.provider == "perplexity":
+        model = args.model or "pplx-decider-flash-latest"
+        if args.command == "plan":
+            return PerplexityDecisionsProvider(model=model, pricing=prices, url=args.endpoint)
+        return PerplexityDecisionsProvider.from_env(model=model, pricing=prices, url=args.endpoint)
     model = args.model or "gpt-6-luna"
     if args.command == "plan":
         return OpenAIDecisionsProvider(model=model, pricing=prices, url=args.endpoint)
@@ -206,15 +224,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "serve":
             from .api import serve as serve_api
 
-            serve_api(
-                backend=args.backend,
-                checkpoint=args.checkpoint,
-                device=args.device,
-                host=args.host,
-                port=args.port,
-                max_in_flight=args.max_in_flight,
-                metrics=args.metrics,
-            )
+            serve_kwargs: dict[str, Any] = {
+                "backend": args.backend,
+                "checkpoint": args.checkpoint,
+                "device": args.device,
+                "host": args.host,
+                "port": args.port,
+                "max_in_flight": args.max_in_flight,
+                "metrics": args.metrics,
+            }
+            if args.model is not None:
+                serve_kwargs["model"] = args.model
+            serve_api(**serve_kwargs)
             return 0
         if args.input == "-":
             text = sys.stdin.read()
@@ -266,23 +287,31 @@ def main(argv: list[str] | None = None) -> int:
             selected_mode: Literal["preserve_facts", "task_focused"] = (
                 "task_focused" if args.mode == "task-focused" else "preserve_facts"
             )
+            granularity_val: Literal["sentence", "paragraph", "two_stage"] | None = (
+                "two_stage" if args.granularity == "two-stage" else args.granularity
+            )
             if (
                 selected_mode == "task_focused"
                 or args.max_output_tokens is not None
                 or args.thorough
+                or granularity_val not in (None, "sentence")
+                or args.window_chars is not None
             ):
-                policy = PruningPolicy.cleanup(
-                    mode=selected_mode,
-                    thorough=args.thorough,
-                    passage_threshold=args.delete_threshold,
-                    on_provider_error="raise" if args.strict else "keep",
-                    preserve_tone=args.preserve_tone,
-                    remove_boilerplate=args.remove_boilerplate,
-                    remove_contact_details=args.remove_contact_details,
-                    max_output_tokens=args.max_output_tokens,
-                    min_keep_probability=args.min_keep_probability,
-                    window_chars=args.window_chars,
-                )
+                cleanup_kwargs: dict[str, Any] = {
+                    "mode": selected_mode,
+                    "thorough": args.thorough,
+                    "granularity": granularity_val,
+                    "passage_threshold": args.delete_threshold,
+                    "on_provider_error": "raise" if args.strict else "keep",
+                    "preserve_tone": args.preserve_tone,
+                    "remove_boilerplate": args.remove_boilerplate,
+                    "remove_contact_details": args.remove_contact_details,
+                    "max_output_tokens": args.max_output_tokens,
+                    "min_keep_probability": args.min_keep_probability,
+                }
+                if args.window_chars is not None:
+                    cleanup_kwargs["window_chars"] = args.window_chars
+                policy = PruningPolicy.cleanup(**cleanup_kwargs)
             else:
                 policy = PruningPolicy.model_driven(
                     delete_threshold=args.delete_threshold

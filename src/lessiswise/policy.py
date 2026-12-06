@@ -53,6 +53,10 @@ GOALS: dict[str, str] = {
 }
 
 type PassageStrategy = Literal["inline", "guarded", "single-pass", "keep-veto", "block-first"]
+type Granularity = Literal["sentence", "paragraph", "two_stage"]
+DEFAULT_SENTENCE_WINDOW_CHARS = 3500
+DEFAULT_PARAGRAPH_WINDOW_CHARS = 16_000
+_UNSET_WINDOW = object()
 
 
 class _CleanupOptions(TypedDict, total=False):
@@ -69,6 +73,7 @@ class _CleanupOptions(TypedDict, total=False):
 
 class _PolicyOptions(_CleanupOptions, total=False):
     passage_strategy: PassageStrategy
+    granularity: Granularity
     max_output_tokens: int | None
     min_keep_probability: float
     window_chars: int | None
@@ -102,10 +107,11 @@ class PruningPolicy:
     word_retain_threshold: float = 0.1
     word_review_loss_threshold: float = 0.5
     passage_strategy: PassageStrategy = "guarded"
+    granularity: Granularity = "sentence"
     verify_removals: bool = False
     max_output_tokens: int | None = None
     min_keep_probability: float = 1.0
-    window_chars: int | None = 3500
+    window_chars: int | None = DEFAULT_SENTENCE_WINDOW_CHARS
 
     def __post_init__(self) -> None:
         if self.passage_strategy not in (
@@ -122,6 +128,12 @@ class PruningPolicy:
         if self.passage_strategy in ("single-pass", "inline") and self.profile != "model-v1":
             raise ConfigurationError(
                 f"{self.passage_strategy} cleanup requires the passage-only profile."
+            )
+        if self.granularity not in ("sentence", "paragraph", "two_stage"):
+            raise ConfigurationError("granularity must be sentence, paragraph, or two_stage.")
+        if self.granularity != "sentence" and self.passage_strategy != "inline":
+            raise ConfigurationError(
+                "paragraph and two_stage granularity require the inline passage strategy."
             )
         if type(self.verify_removals) is not bool:
             raise ConfigurationError("verify_removals must be a boolean.")
@@ -248,17 +260,23 @@ class PruningPolicy:
     def for_goal(
         cls,
         *,
+        granularity: Granularity = "two_stage",
         thorough: bool = False,
         passage_threshold: float = 0.55,
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
-        window_chars: int | None = 3500,
+        window_chars: int | None = _UNSET_WINDOW,  # type: ignore[assignment]
         preserve_tone: bool = False,
         on_provider_error: Literal["keep", "raise"] = "keep",
     ) -> PruningPolicy:
-        """Build goal-focused binary keep/drop pruning with automatic windowing."""
+        """Build goal-focused binary keep/drop pruning with automatic windowing.
+
+        Defaults to ``granularity="two_stage"`` (single sentence pass on short docs; global
+        paragraph filter followed by sentence refinement on long multi-paragraph documents).
+        """
         return cls.cleanup(
             mode="task_focused",
+            granularity=granularity,
             thorough=thorough,
             passage_strategy="inline",
             passage_threshold=passage_threshold,
@@ -276,12 +294,13 @@ class PruningPolicy:
         mode: Mode = "preserve_facts",
         words: bool = False,
         thorough: bool = False,
+        granularity: Granularity | None = None,
         passage_strategy: PassageStrategy | None = None,
         passage_threshold: float | None = None,
         word_threshold: float = 0.9,
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
-        window_chars: int | None = 3500,
+        window_chars: int | None = _UNSET_WINDOW,  # type: ignore[assignment]
         **options: Unpack[_CleanupOptions],
     ) -> PruningPolicy:
         """Build inline-marked passage cleanup, goal-focused pruning, or guarded checks."""
@@ -302,7 +321,20 @@ class PruningPolicy:
             else (0.55 if passage_strategy == "inline" else 0.7)
         )
         options["delete_threshold"] = threshold
+        resolved_granularity: Granularity = (
+            granularity
+            if granularity is not None
+            else (
+                "two_stage"
+                if passage_strategy == "inline" and mode == "task_focused"
+                else "sentence"
+            )
+        )
         if words:
+            if resolved_granularity != "sentence":
+                raise ConfigurationError(
+                    "paragraph and two_stage granularity apply only to passage cleanup."
+                )
             return cls.word_pruning(
                 passage_strategy=passage_strategy,
                 passage_first=True,
@@ -310,13 +342,23 @@ class PruningPolicy:
                 word_retain_threshold=1 - word_threshold,
                 **options,
             )
+        resolved_window_chars: int | None = (
+            (
+                DEFAULT_PARAGRAPH_WINDOW_CHARS
+                if resolved_granularity == "paragraph"
+                else DEFAULT_SENTENCE_WINDOW_CHARS
+            )
+            if window_chars is _UNSET_WINDOW
+            else window_chars
+        )
         options.setdefault("verify_removals", thorough if passage_strategy == "inline" else False)
         return cls.model_driven(
             mode=mode,
             passage_strategy=passage_strategy,
+            granularity=resolved_granularity,
             max_output_tokens=max_output_tokens,
             min_keep_probability=min_keep_probability,
-            window_chars=window_chars,
+            window_chars=resolved_window_chars,
             **options,
         )
 

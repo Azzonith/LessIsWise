@@ -1,10 +1,10 @@
 # LessIsWise
 
-LessIsWise is a traceable, extractive text pruner for LLM pipelines (RAG, agents, support/ops automation) powered by Decider models (local Perplexity Flash v1.3 or OpenAI `gpt-6-luna`). It removes dispensable passages while preserving the exact verbatim wording of everything it keeps, backed by a Unicode `source_map` and continuous per-span probabilities.
+LessIsWise is a traceable, extractive text pruner for LLM pipelines (RAG, agents, support/ops automation) powered by Decider models (local Perplexity Flash v1.3, Perplexity Cloud Decisions `pplx-decider-flash-latest`, or OpenAI `gpt-6-luna`). It removes dispensable passages while preserving the exact verbatim wording of everything it keeps, backed by a Unicode `source_map` and continuous per-span probabilities.
 
 Three core pipeline capabilities:
 
-1. **Goal-conditioned extractive pruning (`PruningPolicy.for_goal()`)** — pass any natural-language `goal="..."` (or a built-in preset from `GOALS`) and the Decider scores every span in one binary `keep`/`drop` pass (~75–80% reduction in local tests, automatic paragraph-aligned windowing for long documents).
+1. **Goal-conditioned extractive pruning (`PruningPolicy.for_goal()`)** — pass any natural-language `goal="..."` (or a built-in preset from `GOALS`) and the Decider scores spans in binary `keep`/`drop` passes. Defaults to **`granularity="two_stage"`** (single sentence pass on short docs; global 16K-char paragraph filter → sentence refinement on long multi-paragraph RAG contexts), or select `granularity="paragraph"` (single-pass chunk filtering — **97.6% extractive answer recall**, **83.5% reduction**, **1.23× tokens** on HotpotQA) or `granularity="sentence"`.
 2. **Probability-ranked budget fitting (`max_output_tokens`)** — uses the Decider's continuous keep probabilities to drop the lowest-value spans first until the output fits a token budget, while honoring a `min_keep_probability` safety floor so critical facts are never dropped.
 3. **Default verbatim cleanup (`PruningPolicy.cleanup()`)** — removes routine greetings, disclaimers, boilerplate, and unrelated asides when no specific task goal is provided.
 
@@ -12,22 +12,26 @@ Three core pipeline capabilities:
 
 ## Integrate it into a Python pipeline
 
-From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"` (add `tokens` for exact `tiktoken` budgets). Set `OPENAI_API_KEY` to use the OpenAI backend, or load local Flash v1.3 on GPU.
+From a checkout, install the library in your Python 3.14 environment with `python -m pip install ".[remote]"` (add `tokens` for exact `tiktoken` budgets). Set `PERPLEXITY_API_KEY` for Perplexity Cloud Decisions (`pplx-decider-flash-latest`), `OPENAI_API_KEY` for OpenAI, or load local Flash v1.3 on GPU.
 
 ~~~python
 from decimal import Decimal
 from lessiswise import GOALS, Pruner, PruningPolicy, TargetProfile, TiktokenCounter
-from lessiswise.providers import OpenAIDecisionsProvider, OpenAIPassageProvider
+from lessiswise.providers import (
+    OpenAIDecisionsProvider,
+    OpenAIPassageProvider,
+    PerplexityDecisionsProvider,
+)
 
-# 1. Goal-focused extractive pruning + probability-ranked budget fitting (recommended)
+# 1. Goal-focused extractive pruning + budget fitting (Perplexity Cloud Flash — or OpenAI / local Flash)
 target = TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.50"))
 with Pruner(
-    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
-    policy=PruningPolicy.for_goal(),  # strict budget by default; set min_keep_probability=0.95 to cap drops
+    PerplexityDecisionsProvider.from_env(),  # defaults to pplx-decider-flash-latest
+    policy=PruningPolicy.for_goal(),  # defaults to granularity="two_stage"
     target=target,
 ) as pruner:
     result = pruner.prune(
-        long_support_email,
+        long_rag_context,
         goal=GOALS["support_ticket"],  # or any custom goal string
         max_output_tokens=1500,
     )
@@ -35,7 +39,14 @@ with Pruner(
     coverage = result.provenance["coverage"]
     budget = result.provenance["budget_pruning"]
 
-# 2. Default no-goal cleanup (one-pass OpenAI Responses, or inline-marked Decider on Flash)
+# 2. High-recall RAG chunk filtering (paragraph granularity: 16K window, ~1.2x tokens)
+with Pruner(
+    OpenAIDecisionsProvider.from_env(model="gpt-6-luna"),
+    policy=PruningPolicy.for_goal(granularity="paragraph"),
+) as pruner:
+    result = pruner.prune(retrieved_articles, goal="Keep only facts needed to answer: ...")
+
+# 3. Default no-goal cleanup (one-pass OpenAI Responses, or inline-marked Decider on Flash)
 with Pruner(
     OpenAIPassageProvider.from_env(model="gpt-6-luna"),
     policy=PruningPolicy.cleanup(remove_boilerplate=True),
@@ -44,7 +55,7 @@ with Pruner(
     downstream_input = result.text
 ~~~
 
-Reuse the pruner across inputs. With a Decider backend (`FlashV13IsolatedProvider` or `OpenAIDecisionsProvider`), `PruningPolicy.cleanup()` uses the **inline-marked (`<sN>`) shared-rubric protocol** (`0.55` default cutoff) and automatically splits long inputs into paragraph-aligned windows with read-only overlap context (sequential small packs on Flash; bounded concurrent dispatch in `AsyncPruner` for remote providers). For extra clause-level checks and final review rollback on short `preserve_facts` inputs, pass `thorough=True`. Inspect `result.status`, `result.reason`, and `result.provenance["coverage"]` to distinguish completed, skipped, partially assessed, or fallback runs. [Python API](#python-api).
+Reuse the pruner across inputs. With a Decider backend (`FlashV13IsolatedProvider`, `PerplexityDecisionsProvider`, or `OpenAIDecisionsProvider`), `PruningPolicy.cleanup()` uses the **inline-marked (`<sN>`) shared-rubric protocol** (`0.55` default cutoff) and automatically splits long inputs into paragraph-aligned windows (splitting oversized single-paragraph walls of text along sentence boundaries) with read-only overlap context (sequential small packs on Flash; bounded concurrent dispatch in `AsyncPruner` for remote providers). For extra clause-level checks and final review rollback on short `preserve_facts` inputs, pass `thorough=True`. Inspect `result.status`, `result.reason`, and `result.provenance["coverage"]` to distinguish completed, skipped, partially assessed, or fallback runs. [Python API](#python-api).
 
 ## Integrate over HTTP
 
@@ -52,10 +63,11 @@ The FastAPI service wraps the same pruning library for callers in other language
 
 ~~~sh
 uv sync --locked --extra api
-uv run liw serve --backend openai
+uv run liw serve --backend perplexity   # uses PERPLEXITY_API_KEY (pplx-decider-flash-latest)
+# or: uv run liw serve --backend openai
 ~~~
 
-Set `OPENAI_API_KEY` in the server's environment before starting the OpenAI backend. OpenAI receives the full input when the service performs inference. To serve Flash v1.3 from a GPU worker, install the checkpoint and runtime in that worker's environment. [Flash service setup](local/README.md#flash-http-service).
+Set `PERPLEXITY_API_KEY` (for `--backend perplexity`) or `OPENAI_API_KEY` (for `--backend openai`) in the server's environment before starting a remote backend. Remote providers receive the full input when the service performs inference. To serve Flash v1.3 from a GPU worker, install the checkpoint and runtime in that worker's environment. [Flash service setup](local/README.md#flash-http-service).
 
 ~~~sh
 curl http://127.0.0.1:8000/v1/prune \
@@ -63,7 +75,7 @@ curl http://127.0.0.1:8000/v1/prune \
   -d '{"text":"Hello! The VPN connection drops after five minutes."}'
 ~~~
 
-- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `goal` (enables `task_focused` extractive pruning for that goal), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `1.0` strict budget; lower e.g. to `0.95` to protect high-confidence spans), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
+- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default or experimental `words`), `goal` (enables `task_focused` extractive pruning for that goal), `granularity` (`two_stage` by default when `goal` is set, `sentence`, or `paragraph`), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `1.0` strict budget; lower e.g. to `0.95` to protect high-confidence spans), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
 - Regular no-goal OpenAI Passages uses one Responses request. Supplying `"goal"`, `"max_output_tokens"`, `"thorough": true`, or `"mode": "words"` routes to OpenAI Decisions with continuous span probabilities and concurrent windowing. Flash uses the inline-marked Decider protocol by default (and supports `goal`, `max_output_tokens`, and automatic windowing locally).
 - The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, optional `coverage` and `budget_pruning` metadata, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
 - Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. OpenAI passage selection provides keep/remove decisions with empty probability maps.
@@ -116,11 +128,11 @@ Open [http://127.0.0.1:8088](http://127.0.0.1:8088). The server uses `gpt-6-luna
 
 ### Local Perplexity Flash v1.3
 
-Install the checkpoint and choose the GPU setup for your platform. The browser demo opens on port 8088 with **Perplexity Flash v1.3 · BF16 isolated** selected. It also serves `POST /v1/prune` through the same GPU worker. The model picker offers **OpenAI** when you want to use your API key. [NVIDIA CUDA on Linux and Windows](local/README.md#flash-with-nvidia-cuda) · [AMD ROCm on Linux](local/README.md#flash-on-linux-with-amd-rocm) · [AMD ROCm on Windows](local/README.md#web-ui).
+Install the checkpoint and choose the GPU setup for your platform. The browser demo opens on port 8088 with **Perplexity Flash v1.3 · BF16 isolated** selected. It also serves `POST /v1/prune` through the same GPU worker. The model picker also offers **Perplexity · pplx-decider-flash-latest** (`PERPLEXITY_API_KEY`) and **OpenAI · gpt-6-luna** (`OPENAI_API_KEY`). [NVIDIA CUDA on Linux and Windows](local/README.md#flash-with-nvidia-cuda) · [AMD ROCm on Linux](local/README.md#flash-on-linux-with-amd-rocm) · [AMD ROCm on Windows](local/README.md#web-ui).
 
 ### Review the result
 
-Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), and optionally set **Max output tokens** (with **Budget safety floor** defaulting to `100% (strict)` so the budget is met by dropping the lowest-confidence spans first). Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. **Passages → words · experimental** adds experimental word and pair deletion. Review the output before reusing it. [Scoring and thresholds](docs/WORD_PRUNING.md).
+Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), choose **Granularity** (`Two-stage (default)`, `Sentences`, or `Paragraphs`), and optionally set **Max output tokens** (with **Budget safety floor** defaulting to `100% (strict)` so the budget is met by dropping the lowest-confidence spans first). Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. **Passages → words · experimental** adds experimental word and pair deletion. Review the output before reusing it. [Scoring and thresholds](docs/WORD_PRUNING.md).
 
 ### Passages on a support email
 
@@ -214,12 +226,13 @@ Providing a goal alone does not change the mode. Both policies retain uncertain 
 
 Pass `protected_ranges=(SourceRange(start, end), ...)` to preserve content unconditionally. Offsets use half-open Python string indices, measured in Unicode code points.
 
-## OpenAI Decisions from the CLI
+## Perplexity & OpenAI Decisions from the CLI
 
-Set `OPENAI_API_KEY` before pruning. The OpenAI adapter uses the official Python SDK with LessIsWise handling retries and response limits. The library also accepts an explicit `api_key`, a full endpoint `url`, and caller-owned HTTPX clients for compatible transports. The CLI uses `--endpoint URL` for compatible endpoints. [OpenAI Decisions documentation](https://developers.openai.com/api/docs/guides/decisions).
+Set `PERPLEXITY_API_KEY` (for `--provider perplexity`, default `pplx-decider-flash-latest`) or `OPENAI_API_KEY` (for `--provider openai`, `gpt-6-luna`) before pruning. Both providers support `--granularity two-stage|sentence|paragraph`, `--max-output-tokens`, and `--endpoint URL` for compatible gateways.
 
 ~~~text
-liw prune input.txt --provider openai --mode task-focused --goal "Diagnose the application failure"
+liw prune input.txt --provider perplexity --policy-profile model-v1 --mode task-focused --goal "Diagnose the application failure"
+liw prune input.txt --provider openai --policy-profile model-v1 --mode task-focused --goal "Diagnose the application failure"
 ~~~
 
 Provider or response failures return the original text with `status="fallback"`. Use `on_provider_error="raise"` in the policy or CLI `--strict` to raise instead. Cancellation propagates.

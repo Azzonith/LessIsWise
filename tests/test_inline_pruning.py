@@ -435,3 +435,119 @@ def test_for_goal_factory_and_builtin_goal_presets():
         )
     assert res.text == "Backup job failed with error E-42."
     assert GOALS["support_ticket"] in provider.requests[0].state
+
+
+def test_paragraph_granularity_scores_whole_blocks_and_defaults_to_large_window():
+    articles = [
+        f"Article {i}\nDistractor topic {i} sentence one. Distractor topic {i} sentence two."
+        for i in range(6)
+    ]
+    articles[1] = "Bridge Entity\nRoger served under President Nixon. Extra bio fluff."
+    articles[5] = "President Nixon\nNixon served from 1969 until 1974. Another extra detail."
+    source = "\n\n".join(articles)
+
+    policy = PruningPolicy.for_goal(granularity="paragraph")
+    assert policy.granularity == "paragraph"
+    assert policy.window_chars == 16_000
+
+    provider = InlineMockProvider(drop_phrases=("Distractor topic",))
+    with Pruner(provider, policy=policy) as pruner:
+        result = pruner.prune(source, goal="Find what years Roger's president served.")
+
+    # Entire 6-article context scored in ONE request with only 6 paragraph questions (not 18).
+    assert len(provider.requests) == 1
+    tagged = [m.group(2) for m in _SPAN_RE.finditer(provider.requests[0].state)]
+    assert len(tagged) == 6
+    assert "Roger served under President Nixon." in result.text
+    assert "Nixon served from 1969 until 1974." in result.text
+    assert "Distractor topic" not in result.text
+
+
+def test_two_stage_granularity_filters_paragraphs_globally_then_refines_sentences():
+    distractors = [
+        f"Distractor {i}\nUnrelated article {i} line one. Unrelated article {i} line two."
+        for i in range(6)
+    ]
+    gold1 = (
+        "Gold Hop One\n"
+        "Brown State Fishing Lake is in Brown County.\n"
+        "Fluff sentence about picnic tables."
+    )
+    gold2 = (
+        "Gold Hop Two\nThe 2010 county population was 9,984.\nFluff sentence about local parade."
+    )
+    source = "\n\n".join([gold1, *distractors[:4], gold2, *distractors[4:]])
+    # Caller-protect one phrase inside a distractor paragraph to verify Stage 1 honors protections.
+    prot_phrase = "Unrelated article 0 line one."
+    prot = SourceRange(source.index(prot_phrase), source.index(prot_phrase) + len(prot_phrase))
+
+    provider = InlineMockProvider(
+        drop_phrases=("Unrelated article", "Fluff sentence"),
+        keep_scores={"9,984": 0.99, "Brown County": 0.95},
+    )
+    policy = PruningPolicy.for_goal(granularity="two_stage", window_chars=300)
+
+    with Pruner(provider, policy=policy) as pruner:
+        result = pruner.prune(
+            source,
+            goal="What is the population of the county containing Brown State Fishing Lake?",
+            protected_ranges=(prot,),
+        )
+
+    # Stage 1 saw ALL 8 paragraphs together in 1 request; Stage 2 refined only surviving paragraphs.
+    assert len(provider.requests) >= 2
+    stage1_spans = [m.group(2) for m in _SPAN_RE.finditer(provider.requests[0].state)]
+    assert len(stage1_spans) == 7  # 8 paragraphs minus 1 caller-protected paragraph
+    assert "Brown State Fishing Lake is in Brown County." in result.text
+    assert "The 2010 county population was 9,984." in result.text
+    assert prot_phrase in result.text
+    assert "Fluff sentence" not in result.text
+    assert "Unrelated article 3" not in result.text
+    cov = result.provenance["coverage"]
+    assert cov["stage1_windows"] == 1
+    assert cov["stage1_paragraphs_dropped"] == 5
+    assert cov["complete"] is True
+
+
+def test_two_stage_short_document_uses_single_sentence_pass():
+    source = "Hello! Server SRV-01 failed at 02:30."
+    provider = InlineMockProvider(drop_phrases=("Hello!",))
+    policy = PruningPolicy.for_goal(granularity="two_stage")
+    with Pruner(provider, policy=policy) as pruner:
+        result = pruner.prune(source, goal="Keep server failures.")
+    assert len(provider.requests) == 1
+    assert result.text == "Server SRV-01 failed at 02:30."
+
+
+def test_oversized_single_paragraph_splits_respecting_window_chars():
+    # Simulate a MeetingBank-style wall-of-text transcript with ZERO blank lines.
+    sentences = [
+        f"Sentence {i}: Good morning council members, let us discuss item {i} in detail today."
+        for i in range(40)
+    ]
+    source = " ".join(sentences)
+    assert "\n" not in source
+    assert len(source) > 3000
+
+    provider = InlineMockProvider(drop_phrases=("Sentence 0:",))
+    policy = PruningPolicy.for_goal(window_chars=600)
+    with Pruner(
+        provider, policy=policy, limits=ExecutionLimits(max_provider_requests=32)
+    ) as pruner:
+        result = pruner.prune(source, goal="Keep substantive council items.")
+
+    # Must split into ~6 windows respecting window_chars=600 instead of 1 giant 40-span window.
+    assert len(provider.requests) >= 4
+    assert all(len(req.questions) // 2 <= 12 for req in provider.requests)
+    assert "Sentence 0:" not in result.text
+    assert "Sentence 39:" in result.text
+    assert result.provenance["coverage"]["complete"] is True
+
+
+def test_granularity_validation_errors():
+    with pytest.raises(ConfigurationError, match="granularity"):
+        PruningPolicy(granularity="invalid")  # type: ignore[arg-type]
+    with pytest.raises(ConfigurationError, match="inline"):
+        PruningPolicy.cleanup(granularity="paragraph", passage_strategy="guarded")
+    with pytest.raises(ValueError, match="passages mode"):
+        PruneRequest(text="Hello!", mode="words", granularity="paragraph")

@@ -19,8 +19,12 @@ from ..api import API_LIMITS, MAX_REQUEST_BYTES, MAX_TEXT_CHARS, BoundedJSONRout
 from ..engine import Pruner
 from ..errors import ConfigurationError, LessIsWiseError, ProviderError, ValidationError
 from ..models import ExecutionLimits, PruneResult, Status
-from ..policy import PassageStrategy, PruningPolicy
-from ..providers import OpenAIDecisionsProvider, OpenAIPassageProvider
+from ..policy import Granularity, PassageStrategy, PruningPolicy
+from ..providers import (
+    OpenAIDecisionsProvider,
+    OpenAIPassageProvider,
+    PerplexityDecisionsProvider,
+)
 from ..providers.base import DecisionProvider
 from ..providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
 
@@ -30,6 +34,7 @@ ASSETS = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
 OPENAI_LABEL = "OpenAI · gpt-6-luna"
+PERPLEXITY_LABEL = "Perplexity · pplx-decider-flash-latest"
 
 
 class WebProvider(DecisionProvider, Protocol):
@@ -55,6 +60,13 @@ type ProviderFactory = Callable[[], WebProvider]
 
 def _openai_provider() -> OpenAIDecisionsProvider:
     return OpenAIDecisionsProvider(api_key=os.getenv("OPENAI_API_KEY"))
+
+
+def _perplexity_provider() -> PerplexityDecisionsProvider:
+    return PerplexityDecisionsProvider(api_key=os.getenv("PERPLEXITY_API_KEY"))
+
+
+_REMOTE_FACTORIES = (_openai_provider, _perplexity_provider)
 
 
 def _context_limit(provider: WebProvider) -> int:
@@ -123,6 +135,14 @@ class WebApplication:
         if default:
             self.default_model = key
 
+    def add_perplexity(self, *, default: bool = False) -> None:
+        key = "perplexity"
+        if key in self.models:
+            raise ConfigurationError("The UI registry ID 'perplexity' is already in use.")
+        self.models[key] = (PERPLEXITY_LABEL, _perplexity_provider)
+        if default:
+            self.default_model = key
+
     def model_options(self) -> dict[str, Any]:
         return {
             "default": self.default_model,
@@ -130,7 +150,7 @@ class WebApplication:
                 {
                     "id": key,
                     "label": label,
-                    **({"remote": True} if factory is _openai_provider else {}),
+                    **({"remote": True} if factory in _REMOTE_FACTORIES else {}),
                 }
                 for key, (label, factory) in self.models.items()
             ],
@@ -165,7 +185,7 @@ class WebApplication:
             if "runtime" in info:
                 result["runtime"] = info["runtime"]
         except ConfigurationError as error:
-            if factory is _openai_provider:
+            if factory in _REMOTE_FACTORIES:
                 result["error"] = str(error)
         except LessIsWiseError:
             pass
@@ -189,6 +209,7 @@ class WebApplication:
         goal: str | None = None,
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
+        granularity: Granularity | None = None,
     ) -> dict[str, Any]:
         if not isinstance(text, str) or not text.strip():
             raise ValidationError("Paste some text to clean.")
@@ -229,6 +250,8 @@ class WebApplication:
             raise ValidationError("max_output_tokens must be a positive integer.")
         if type(min_keep_probability) not in (int, float) or not 0 <= min_keep_probability <= 1:
             raise ValidationError("min_keep_probability must be a number from 0 to 1.")
+        if granularity is not None and granularity not in ("sentence", "paragraph", "two_stage"):
+            raise ValidationError("granularity must be sentence, paragraph, or two_stage.")
         legacy_strategy = (
             block_first
             or mode in ("words", "sentences-fast")
@@ -256,6 +279,7 @@ class WebApplication:
                 and mode == "sentences"
                 and goal is None
                 and max_output_tokens is None
+                and granularity in (None, "sentence")
                 and not (thorough or block_first or guard_batch_tokens is not None)
                 and effective_passage_threshold in (0.55, 0.7)
             ):
@@ -310,6 +334,7 @@ class WebApplication:
                 mode="task_focused" if goal is not None else "preserve_facts",
                 words=mode == "words",
                 thorough=thorough or guard_batch_tokens is not None,
+                granularity=granularity,
                 on_provider_error="raise",
                 remove_boilerplate=remove_boilerplate,
                 remove_contact_details=remove_contact_details,
@@ -345,6 +370,7 @@ class WebApplication:
                 "remove_contact_details": remove_contact_details,
                 "shared_scoring": policy.shared_scoring,
                 "passage_strategy": policy.passage_strategy,
+                "granularity": policy.granularity,
                 "thresholds": {
                     "passage": effective_passage_threshold,
                     "word": word_threshold,
@@ -441,6 +467,7 @@ def flash_application(
         default_model="flash-v1.3",
         limits=limits,
     )
+    application.add_perplexity()
     application.add_openai()
     return application
 
@@ -516,6 +543,7 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
                 goal=payload.get("goal"),
                 max_output_tokens=payload.get("max_output_tokens"),
                 min_keep_probability=payload.get("min_keep_probability", 1.0),
+                granularity=payload.get("granularity"),
             )
             flash = getattr(request.state, "flash", None)
             if flash is not None and payload.get("model") in (None, "flash-v1.3"):

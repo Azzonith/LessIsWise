@@ -25,14 +25,18 @@ from . import __version__
 from .engine import AsyncPruner, Pruner
 from .errors import ConfigurationError, ValidationError
 from .models import ExecutionLimits, PruneResult, PruneStats, SourceMapEntry, SourceRange, Status
-from .policy import PruningPolicy
-from .providers import OpenAIDecisionsProvider, OpenAIPassageProvider
+from .policy import Granularity, PruningPolicy
+from .providers import (
+    OpenAIDecisionsProvider,
+    OpenAIPassageProvider,
+    PerplexityDecisionsProvider,
+)
 from .providers.flash import FlashV13Isolated, FlashV13IsolatedProvider
 
 if TYPE_CHECKING:
     from .metrics import ServiceMetrics
 
-type Backend = Literal["openai", "flash"]
+type Backend = Literal["openai", "perplexity", "flash"]
 MAX_TEXT_CHARS = 100_000
 MAX_REQUEST_BYTES = 1_000_000
 API_LIMITS = ExecutionLimits(max_provider_requests=128, timeout_seconds=60, deadline_seconds=180)
@@ -48,6 +52,7 @@ class PruneRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
     mode: Literal["passages", "words"] = "passages"
+    granularity: Granularity | None = None
     goal: Annotated[
         str | None,
         Field(
@@ -96,6 +101,8 @@ class PruneRequest(BaseModel):
                 raise ValueError("Goal-focused pruning currently supports passages mode.")
         if self.max_output_tokens is not None and self.mode == "words":
             raise ValueError("max_output_tokens requires passages mode.")
+        if self.granularity is not None and self.granularity != "sentence" and self.mode == "words":
+            raise ValueError("granularity other than sentence requires passages mode.")
         if any(not item.start < item.end <= len(self.text) for item in self.protected_ranges):
             raise ValueError("Protected ranges must fit inside the input.")
         return self
@@ -108,6 +115,7 @@ class PruneRequest(BaseModel):
             mode="task_focused" if self.goal is not None else "preserve_facts",
             words=self.mode == "words",
             thorough=self.thorough,
+            granularity=self.granularity,
             remove_boilerplate=self.remove_boilerplate,
             remove_contact_details=self.remove_contact_details,
             max_output_tokens=self.max_output_tokens,
@@ -242,8 +250,35 @@ async def _openai_worker(
                     or payload.mode == "words"
                     or payload.goal is not None
                     or payload.max_output_tokens is not None
+                    or payload.granularity not in (None, "sentence")
                 )
                 pruner = decisions if use_decisions else selection
+                return await pruner.prune(
+                    payload.text,
+                    goal=payload.goal,
+                    policy=payload.policy(),
+                    protected_ranges=payload.ranges(),
+                )
+
+        yield _Worker(provider.model, prune)
+
+
+@asynccontextmanager
+async def _perplexity_worker(
+    limits: ExecutionLimits,
+    telemetry: ServiceMetrics | None,
+    *,
+    model: str | None = None,
+) -> AsyncIterator[_Worker]:
+    provider = (
+        PerplexityDecisionsProvider.from_env(model=model)
+        if model is not None
+        else PerplexityDecisionsProvider.from_env()
+    )
+    async with AsyncPruner(provider, limits=limits) as pruner:
+
+        async def prune(payload: PruneRequest) -> PruneResult:
+            with telemetry.processing() if telemetry is not None else nullcontext():
                 return await pruner.prune(
                     payload.text,
                     goal=payload.goal,
@@ -307,6 +342,7 @@ def create_app(
     backend: Backend,
     checkpoint: Path | None = None,
     device: str = "cuda",
+    model: str | None = None,
     max_in_flight: int | None = None,
     api_token: str | None = None,
     limits: ExecutionLimits = API_LIMITS,
@@ -317,10 +353,12 @@ def create_app(
     metrics_token: str | None = None,
 ) -> FastAPI:
     """Create one pruning service with a backend fixed at process startup."""
-    if backend not in ("openai", "flash"):
-        raise ConfigurationError("Choose the openai or flash backend.")
+    if backend not in ("openai", "perplexity", "flash"):
+        raise ConfigurationError("Choose the openai, perplexity, or flash backend.")
     if (backend == "flash") != (checkpoint is not None):
         raise ConfigurationError("--checkpoint is required for Flash and only applies to Flash.")
+    if model is not None and backend != "perplexity":
+        raise ConfigurationError("--model currently applies only to the perplexity backend.")
     if demo_port is not None and checkpoint is None:
         raise ConfigurationError("The combined browser demo requires the local Flash checkpoint.")
     if max_in_flight is not None and (type(max_in_flight) is not int or max_in_flight < 1):
@@ -340,6 +378,11 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[dict[str, Any]]:
+        if backend == "perplexity":
+            async with _perplexity_worker(limits, telemetry, model=model) as worker:
+                worker.capacity = capacity
+                yield {"worker": worker}
+            return
         if checkpoint is None:
             async with _openai_worker(limits, telemetry) as worker:
                 worker.capacity = capacity
@@ -497,6 +540,7 @@ def serve(
     host: str,
     port: int,
     max_in_flight: int | None,
+    model: str | None = None,
     metrics: bool = False,
 ) -> None:
     if not 1 <= port <= 65535:
@@ -517,6 +561,7 @@ def serve(
         backend=backend,
         checkpoint=checkpoint,
         device=device,
+        model=model,
         max_in_flight=max_in_flight,
         api_token=api_token,
         metrics=metrics,

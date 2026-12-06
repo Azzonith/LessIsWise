@@ -66,9 +66,11 @@ summary span { color:var(--muted); font-weight:400; margin-left:5px; }
 .pipeline-control output { color:var(--accent); font-variant-numeric:tabular-nums; }
 .pipeline-control input[type="text"], .pipeline-control input[type="number"] { border:1px solid var(--line); border-radius:8px; padding:10px 12px; color:var(--ink); background:white; font:inherit; font-size:13px; }
 .pipeline-control input:focus-visible { outline:3px solid #80bca2; outline-offset:2px; }
-.pipeline-goal { flex:1 1 380px; min-width:240px; }
-.pipeline-budget { width:190px; }
-.pipeline-floor { width:210px; }
+.pipeline-goal { flex:1 1 320px; min-width:220px; }
+.pipeline-granularity { width:180px; }
+.pipeline-granularity select { width:100%; max-width:none; padding:10px 12px; border-radius:8px; font-size:13px; }
+.pipeline-budget { width:170px; }
+.pipeline-floor { width:200px; }
 .pipeline-floor input[type="range"] { width:100%; margin:8px 0; accent-color:var(--accent); cursor:pointer; }
 .goal-panel { background:white; border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin:0 0 16px; box-shadow:0 2px 5px #142c190f; }
 .goal-presets { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }

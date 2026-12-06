@@ -15,6 +15,7 @@ const blockSwitch = document.getElementById("block-first");
 const goalInput = document.getElementById("goal");
 const goalModeNote = document.getElementById("goal-mode-note");
 const presetChips = Array.from(document.querySelectorAll(".preset-chip"));
+const granularityPicker = document.getElementById("granularity");
 const maxTokensInput = document.getElementById("max-output-tokens");
 const minKeepSlider = document.getElementById("min-keep-probability");
 const passageThreshold = document.getElementById("passage-threshold");
@@ -47,6 +48,7 @@ function updateBlockControl() {
   goalModeNote.hidden = !hasGoal;
   thoroughSwitch.disabled = busy || modePicker.value === "words" || blockSwitch.checked;
   goalInput.disabled = busy || modePicker.value === "words";
+  granularityPicker.disabled = busy || modePicker.value === "words" || blockSwitch.checked;
   maxTokensInput.disabled = busy || modePicker.value === "words";
   minKeepSlider.disabled = busy || modePicker.value === "words" || !maxTokensInput.value.trim();
   presetChips.forEach(chip => {
@@ -57,6 +59,13 @@ function updateBlockControl() {
 
 function isRemoteModel() {
   return modelPicker.selectedOptions[0]?.dataset.remote === "true";
+}
+
+function remoteProviderName() {
+  const selected = modelPicker.value;
+  if (selected === "perplexity") return "Perplexity";
+  if (selected === "openai") return "OpenAI";
+  return "Remote provider";
 }
 
 function characterCount(value) { return Array.from(value).length.toLocaleString(); }
@@ -134,6 +143,8 @@ async function checkModel() {
   const selected = modelPicker.value;
   const check = ++modelCheck;
   const remote = isRemoteModel();
+  const providerName = remoteProviderName();
+  providerNotice.textContent = `${providerName} receives the full input when you click Clean text.`;
   providerNotice.hidden = !remote;
   remoteReady = false;
   if (remote) {
@@ -152,7 +163,7 @@ async function checkModel() {
     remoteReady = remote && data.ready;
     modelState.className = `model-state ${data.ready ? "ready" : "offline"}`;
     modelState.lastElementChild.textContent = data.ready
-      ? (remote ? "OpenAI key configured" : "Local model ready")
+      ? (remote ? `${providerName} key configured` : "Local model ready")
       : (data.error || "Local model offline");
     modelState.title = data.model || "";
     if (Number.isSafeInteger(data.limits?.input_characters)) {
@@ -161,7 +172,7 @@ async function checkModel() {
     const contextLimit = data.limits?.context_tokens;
     const context = Number.isSafeInteger(contextLimit) ? `${contextLimit.toLocaleString()}-token model context` : "model context";
     document.getElementById("input-help").textContent = remote
-      ? "The counter shows the editor limit. The full input must fit in the selected OpenAI mode."
+      ? `The counter shows the editor limit. The full input must fit in the selected ${providerName} mode.`
       : `The counter shows the editor limit. Each required check must fit in the ${context} alongside the full input.`;
     blockSupported = Boolean(data.supports_block_passages);
     if (!blockSupported) blockSwitch.checked = false;
@@ -247,10 +258,11 @@ function renderDecisions(data, source) {
   if (singlePass && !inlineScoring) explanation = `${audit.stages.passages.count} sentence/clause spans assessed in one scoring pass. A sentence is removed only if every span in it passes the removal threshold. `;
   if (inlineScoring) {
     const cov = data.coverage || audit?.coverage;
-    const winNote = cov && cov.windows_total > 1 ? ` across ${cov.windows_assessed}/${cov.windows_total} paragraph-aligned windows with overlap context` : "";
+    const stageNote = cov && cov.stage1_windows ? ` (${cov.stage1_paragraphs_dropped} distractor paragraphs filtered in stage 1, ${cov.stage2_windows} sentence window${cov.stage2_windows === 1 ? "" : "s"} in stage 2)` : "";
+    const winNote = cov && cov.windows_total > 1 ? ` across ${cov.windows_assessed}/${cov.windows_total} windows${stageNote}` : "";
     const bp = data.budget_pruning || audit?.budget_pruning;
     const budgetNote = bp ? ` Token budget target: ${bp.target_tokens} (${bp.achieved_tokens} achieved, ${bp.extra_spans_dropped} extra spans dropped, safety floor ${(bp.min_keep_probability * 100).toFixed(0)}%${bp.budget_met ? "" : " — safety floor preserved high-confidence facts"}).` : "";
-    explanation = `Inline-marked (<sN>) Decider scoring evaluated ${rows.length} spans${winNote} with a ${(data.thresholds.passage * 100).toFixed(0)}% removal cutoff.${budgetNote} `;
+    explanation = `Inline-marked (<sN>) Decider scoring evaluated ${rows.length} spans (${data.granularity || "sentence"})${winNote} with a ${(data.thresholds.passage * 100).toFixed(0)}% removal cutoff.${budgetNote} `;
   }
   if (blockScoring) explanation = `${audit.block_pruning.block_count} paragraphs/list blocks indexed; ${audit.block_pruning.refined_blocks} mixed or uncertain blocks refined into ${audit.block_pruning.refinement_passages} smaller spans. Small blocks use ${audit.block_pruning.direct_passages} direct span decisions. ${words ? "Word scoring uses only the retained output. " : "Word compression is disabled. "}Changed nonempty output receives the supplied-material review check. `;
   if (audit?.removal_rule === "independent_policy_passes") explanation += `Boilerplate is judged first with its original four roles. Redundant contact details are judged separately on retained passages; removed boilerplate and protected review text are not reconsidered. Each policy requires its own winning removable role above ${(audit.role_threshold * 100).toFixed(0)}%. `;
@@ -359,8 +371,8 @@ blockSwitch.addEventListener("change", () => { updateBlockControl(); showThresho
 function showThresholds() {
   document.getElementById("passage-threshold-value").textContent = `${passageThreshold.value}%`;
   document.getElementById("min-keep-value").textContent = Number(minKeepSlider.value) === 100 ? "100% (strict)" : `${minKeepSlider.value}%`;
-  document.getElementById("passage-threshold-note").textContent = isRemoteModel() && modePicker.value === "sentences" && !thoroughSwitch.checked && !blockSwitch.checked && !goalInput.value.trim() && !maxTokensInput.value.trim()
-    ? "At 55% (with no goal or token budget), OpenAI uses one Responses request. Setting a goal, budget, or custom threshold uses OpenAI Decisions."
+  document.getElementById("passage-threshold-note").textContent = modelPicker.value === "openai" && modePicker.value === "sentences" && !thoroughSwitch.checked && !blockSwitch.checked && !goalInput.value.trim() && !maxTokensInput.value.trim() && granularityPicker.value === "sentence"
+    ? "At 55% (with no goal or token budget), OpenAI uses one Responses request. Setting a goal, budget, granularity, or custom threshold uses OpenAI Decisions."
     : "Lower removes more passages. Higher keeps more.";
   document.getElementById("word-threshold-value").textContent = `${wordThreshold.value}%`;
   document.getElementById("word-threshold-note").textContent = Number(wordThreshold.value) === 100 ? "Keep all words. Passage cleanup still applies." : `Deletion above ${wordThreshold.value}%, content/review below ${100 - Number(wordThreshold.value)}%. Lower allows more edits.`;
@@ -368,6 +380,7 @@ function showThresholds() {
 }
 [passageThreshold, wordThreshold, minKeepSlider].forEach(control => control.addEventListener("input", () => { showThresholds(); clearResult(); }));
 [goalInput, maxTokensInput].forEach(control => control.addEventListener("input", () => { updateBlockControl(); showThresholds(); clearResult(); }));
+granularityPicker.addEventListener("change", () => { showThresholds(); clearResult(); });
 presetChips.forEach(chip => chip.addEventListener("click", () => {
   goalInput.value = chip.dataset.goal || "";
   updateBlockControl();
@@ -393,6 +406,7 @@ cleanButton.addEventListener("click", async () => {
   thoroughSwitch.disabled = true;
   blockSwitch.disabled = true;
   goalInput.disabled = true;
+  granularityPicker.disabled = true;
   maxTokensInput.disabled = true;
   minKeepSlider.disabled = true;
   passageThreshold.disabled = true;
@@ -418,6 +432,9 @@ cleanButton.addEventListener("click", async () => {
       passage_threshold: Number(passageThreshold.value) / 100,
       word_threshold: Number(wordThreshold.value) / 100,
     };
+    if (modePicker.value !== "words" && !blockSwitch.checked) {
+      reqBody.granularity = granularityPicker.value;
+    }
     const goalValue = goalInput.value.trim();
     if (goalValue) reqBody.goal = goalValue;
     const budgetValue = maxTokensInput.value.trim();

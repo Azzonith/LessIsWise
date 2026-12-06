@@ -27,6 +27,14 @@
           <label for="goal">Task goal <span>Describe what to keep or exclude (leave blank for default cleanup)</span></label>
           <input id="goal" type="text" placeholder="e.g. Preserve only details relevant to the support ticket, exclude contact info">
         </div>
+        <div class="pipeline-control pipeline-granularity">
+          <label for="granularity">Granularity <span>Span level</span></label>
+          <select id="granularity" aria-label="Pruning granularity">
+            <option value="two_stage" selected>Two-stage (default)</option>
+            <option value="sentence">Sentences</option>
+            <option value="paragraph">Paragraphs</option>
+          </select>
+        </div>
         <div class="pipeline-control pipeline-budget">
           <label for="max-output-tokens">Max output tokens <span>(optional)</span></label>
           <input id="max-output-tokens" type="number" min="1" step="1" placeholder="e.g. 500">
@@ -72,7 +80,7 @@
         <div class="pane-heading"><label for="input">Input</label><span id="input-count">0 characters</span></div>
         <textarea id="input" aria-describedby="input-help input-limit" spellcheck="false" placeholder="Paste a message, document, or transcript…"></textarea>
         <p id="input-help" class="input-help">The counter shows the editor limit. Each required check must fit in the model context alongside the full input.</p>
-        <p id="provider-notice" class="input-help" hidden>OpenAI receives the full input when you click Clean text.</p>
+        <p id="provider-notice" class="input-help" hidden>The selected remote provider receives the full input when you click Clean text.</p>
         <p id="input-limit" class="input-help error" role="status" hidden></p>
       </div>
       <div class="pane">
