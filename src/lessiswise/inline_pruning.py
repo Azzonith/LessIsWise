@@ -5,16 +5,17 @@ from __future__ import annotations
 import math
 import re
 from bisect import bisect_left, bisect_right
-from collections.abc import Callable, Generator, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .accounting import TokenCounter, count_tokens
-from .errors import ConfigurationError, ResponseError
+from .errors import ConfigurationError, ResponseError, ValidationError
 from .models import (
     DecisionRequest,
     Plan,
     Question,
+    SourceMapEntry,
     SourceRange,
     SpanDecision,
     Unit,
@@ -22,7 +23,7 @@ from .models import (
 )
 from .passage_selection import REVIEW_RULE
 from .planning import estimate_request
-from .policy import DEFAULT_PARAGRAPH_WINDOW_CHARS, PruningPolicy
+from .policy import DEFAULT_PARAGRAPH_WINDOW_CHARS, RAG_MODES, PruningPolicy
 from .providers.base import ProviderInfo
 from .rendering import PassageOutcome, render_deletions, validate_mapping
 from .segmentation import fenced_ranges, sentence_ranges
@@ -34,6 +35,9 @@ INLINE_TWO_STAGE_SEGMENTER = "inline-two-stage-windows-v1"
 INLINE_EXECUTION = "inline-marked-windows-v1"
 INLINE_VERIFIED_EXECUTION = "inline-marked-verified-v1"
 INLINE_TWO_STAGE_EXECUTION = "inline-two-stage-windows-v1"
+ADAPTIVE_EXECUTION = "adaptive-rag-v1"
+SELECTIVE_EXECUTION = "selective-rag-v1"
+SELECTIVE_KEEP_THRESHOLD = 0.80
 PRESERVE_OPTIONS = ("keep", "drop", "contact")
 TASK_OPTIONS = ("keep", "drop")
 DEFAULT_OVERLAP_PARAGRAPHS = 1
@@ -77,6 +81,7 @@ class _Window:
 class _InlinePlan(Plan):
     windows: tuple[_Window, ...] = field(repr=False)
     windows_total: int
+    source_ids: tuple[str, ...] = field(default=(), repr=False)
 
 
 def inline_units(
@@ -181,6 +186,38 @@ def paragraph_units(
         cursor = fence.end
     add_prose(cursor, len(text))
     return tuple(units)
+
+
+def prepare_rag_context(chunks: Iterable[tuple[str, str]]) -> tuple[str, tuple[str, ...]]:
+    """Join (document ID, text) pairs and label each paragraph and fenced code block.
+
+    All offsets in the resulting source map refer to the joined text. A chunk may
+    contain several blocks and different chunks may share the same document ID.
+    """
+    texts: list[str] = []
+    keys: list[str] = []
+    ends: list[int] = []
+    for key, text in chunks:
+        if (
+            not isinstance(key, str)
+            or not key.strip()
+            or not isinstance(text, str)
+            or not text.strip()
+        ):
+            raise ValidationError("Each retrieved chunk needs a nonempty source ID and text.")
+        ends.append((ends[-1] + 2 if ends else 0) + len(text))
+        texts.append(text)
+        keys.append(key)
+    joined = "\n\n".join(texts)
+    source_ids: list[str] = []
+    for unit in paragraph_units(joined, (), protect_fences=False):
+        i = bisect_right(ends, unit.source.start)
+        if unit.source.end > ends[i]:
+            raise ValidationError(
+                "A fenced block crosses retrieved chunks. Close it before joining."
+            )
+        source_ids.append(keys[i])
+    return joined, tuple(source_ids)
 
 
 def _split_oversized_blocks(
@@ -595,17 +632,32 @@ def make_inline_plan(
     policy: PruningPolicy,
     goal: str | None,
     protected_ranges: tuple[SourceRange, ...],
+    source_ids: Sequence[str] | None = None,
 ) -> Plan:
     caps = provider.capabilities
     if not caps.supports_choice_readout:
         raise ConfigurationError("Inline passage pruning requires a categorical decision provider.")
     protected = merge_ranges(protected_ranges, len(text))
     use_two_stage, para_units = _should_use_two_stage(text, protected, policy)
+    if policy.granularity in RAG_MODES:
+        # Even two short chunks can be different hops of the same question.
+        use_two_stage = True
+        para_units = paragraph_units(text, protected, protect_fences=False)
+        if source_ids is None:
+            source_ids = tuple(unit.id for unit in para_units)
+        elif (
+            not isinstance(source_ids, Sequence)
+            or isinstance(source_ids, str)
+            or len(source_ids) != len(para_units)
+            or any(not isinstance(key, str) or not key.strip() for key in source_ids)
+        ):
+            raise ValidationError("Supply one nonempty source ID per paragraph or fenced block.")
     if use_two_stage:
         units = para_units
         plan_policy = replace(
             policy,
             granularity="paragraph",
+            min_sources=None,
             window_chars=_stage1_window_chars(policy),
             max_output_tokens=None,
         )
@@ -619,7 +671,9 @@ def make_inline_plan(
         return Plan(units, protected, (), (), "empty_input")
     if not policy.passage_cleanup or not any(u.eligible for u in units):
         return Plan(units, protected, (), (), "no_candidates")
-    return _window_plan(text, units, protected, provider, plan_policy, goal, use_two_stage)
+    return _window_plan(
+        text, units, protected, provider, plan_policy, goal, use_two_stage, tuple(source_ids or ())
+    )
 
 
 def _window_plan(
@@ -630,6 +684,7 @@ def _window_plan(
     policy: PruningPolicy,
     goal: str | None,
     use_two_stage: bool = False,
+    source_ids: tuple[str, ...] = (),
 ) -> _InlinePlan:
     windows, attempted = _build_windows(text, units, provider, policy, goal)
     guards = (
@@ -649,6 +704,7 @@ def _window_plan(
         deferred_stages=("sentence_refinement",) if use_two_stage else (),
         windows=windows,
         windows_total=attempted,
+        source_ids=source_ids,
     )
 
 
@@ -776,12 +832,16 @@ class _ScoredSpan:
     intent: float | None = None
     retained_by: str | None = None
     removed: bool = False
+    source_id: str | None = None
+    rescued: bool = False
 
     def decision(self, mode: str, budget_removed: bool) -> SpanDecision:
         if self.retained_by:
             reason = self.retained_by
         elif budget_removed:
             reason = "budget_ranked_removal"
+        elif self.rescued:
+            reason = "source_minimum"
         elif not self.removed:
             reason = "model_keep_or_uncertain"
         elif self.stage == "stage1_paragraph":
@@ -830,6 +890,8 @@ class _ScoredSpan:
                 else "removed_passage"
             ),
             **({"budget_removed": True} if decision.reason == "budget_ranked_removal" else {}),
+            **({"source_id": self.source_id} if self.source_id is not None else {}),
+            **({"rescued": True} if self.rescued else {}),
             **({"stage": self.stage} if self.stage else {}),
         }
 
@@ -955,6 +1017,83 @@ def _score_windows(
     return _ScoringPass(tuple(spans), stage_audit, review, skip_reason)
 
 
+def _protections(text: str, plan: Plan, units: tuple[Unit, ...]) -> tuple[SourceRange, ...]:
+    frozen = (u.source for u in units if not u.eligible)
+    return merge_ranges((*plan.protected_ranges, *frozen), len(text))
+
+
+def _render_selection(
+    text: str,
+    units: tuple[Unit, ...],
+    dropped: set[str],
+    protected: tuple[SourceRange, ...],
+) -> tuple[str, tuple[SourceMapEntry, ...], tuple[SourceRange, ...]]:
+    cuts = tuple(u.source for u in units if u.id in dropped)
+    removed = passage_removals(text, cuts, protected)
+    output, mapping = render_deletions(text, removed, protected)
+    return output, mapping, removed
+
+
+def _adaptive_selection(
+    text: str,
+    plan: _InlinePlan,
+    first: _ScoringPass,
+    policy: PruningPolicy,
+    counter: TokenCounter,
+) -> tuple[_ScoringPass, dict[str, Any]]:
+    """Keep normal survivors plus representatives of the top distinct scored sources."""
+    assert policy.max_output_tokens is not None
+    minimum = policy.min_sources if policy.min_sources is not None else 2
+    spans = [
+        replace(span, source_id=key) for span, key in zip(first.spans, plan.source_ids, strict=True)
+    ]
+    present = {s.source_id for s in spans if not s.removed}
+    # Rank across all windows. A tie goes to the first occurrence in the input.
+    ranked = sorted(
+        (i for i, span in enumerate(spans) if span.probabilities),
+        key=lambda i: -spans[i].probabilities["keep"],
+    )
+    chosen: set[str] = set()
+    for i in ranked:
+        if len(chosen) >= minimum:
+            break
+        key = plan.source_ids[i]
+        if key in chosen:
+            continue
+        chosen.add(key)
+        if key not in present:
+            # A rescue is deliberately eligible for sentence and budget pruning.
+            spans[i] = replace(spans[i], removed=False, rescued=True)
+
+    protected = _protections(text, plan, plan.units)
+    dropped = {span.unit.id for span in spans if span.removed}
+    paragraphs, _, _ = _render_selection(text, plan.units, dropped, protected)
+    tokens = count_tokens(counter, paragraphs)
+    return replace(first, spans=tuple(spans)), {
+        "min_sources": minimum,
+        "available_sources": len(set(plan.source_ids)),
+        "selected_source_ids": list(dict.fromkeys(s.source_id for s in spans if not s.removed)),
+        "rescued_source_ids": [s.source_id for s in spans if s.rescued],
+        "paragraph_tokens": tokens,
+        "counter_basis": counter.basis,
+        "exact_counter": counter.exact,
+        "paragraph_fit": tokens <= policy.max_output_tokens,
+    }
+
+
+def _selective_targets(text: str, first: _ScoringPass) -> set[str]:
+    """Spend optional sentence calls on long paragraphs or uncertain multi-sentence ones."""
+    targets: set[str] = set()
+    for span in first.spans:
+        if span.removed or span.retained_by or span.rescued or span.unit.kind != "paragraph":
+            continue
+        source = span.unit.source
+        count = len(inline_units(text[source.start : source.end], ()))
+        if count >= 5 or (count >= 3 and span.probabilities["keep"] < SELECTIVE_KEEP_THRESHOLD):
+            targets.add(span.unit.id)
+    return targets
+
+
 def _refinement_plan(
     text: str,
     plan: _InlinePlan,
@@ -962,6 +1101,7 @@ def _refinement_plan(
     provider: ProviderInfo,
     policy: PruningPolicy,
     goal: str | None,
+    targets: set[str] | None = None,
 ) -> tuple[_InlinePlan, list[tuple[int, int, int]]]:
     """Keep retained paragraphs as context and project protected ranges into that text."""
     parts: list[str] = []
@@ -978,8 +1118,10 @@ def _refinement_plan(
         part = text[source.start : source.end]
         segments.append((cursor, source.start, len(part)))
         parts.append(part)
-        if span.retained_by and span.unit.eligible:
-            # A veto or an unassessed window protects the whole paragraph.
+        if (targets is not None and span.unit.id not in targets) or (
+            span.retained_by and span.unit.eligible
+        ):
+            # Keep excluded paragraphs as read-only context for the assessed sentences.
             protected.append(SourceRange(cursor, cursor + len(part)))
         elif "caller_protected" in span.unit.protections:
             for item in plan.protected_ranges:
@@ -999,18 +1141,33 @@ def _merge_stages(
     first: _ScoringPass,
     second: _ScoringPass,
     segments: list[tuple[int, int, int]],
+    targets: set[str] | None = None,
 ) -> tuple[_ScoredSpan, ...]:
-    # Preserve the paragraph-level evidence for vetoes as well as approved cuts.
-    fixed = [s for s in first.spans if s.removed or (s.retained_by and s.unit.eligible)]
-    protected_starts = [s.unit.source.start for s in fixed]
-    merged = fixed.copy()
+    parent_starts = [s.unit.source.start for s in first.spans]
+    children: dict[str, list[_ScoredSpan]] = {}
     for span in second.spans:
         source = _map_to_original(span.unit.source, segments)
-        idx = bisect_right(protected_starts, source.start) - 1
-        if idx >= 0 and source.end <= fixed[idx].unit.source.end:
+        parent = first.spans[bisect_right(parent_starts, source.start) - 1]
+        if targets is not None and parent.unit.id not in targets:
             continue
-        merged.append(replace(span, unit=replace(span.unit, source=source)))
-    return tuple(sorted(merged, key=lambda span: span.unit.source.start))
+        children.setdefault(parent.unit.id, []).append(
+            replace(span, unit=replace(span.unit, source=source), source_id=parent.source_id)
+        )
+    merged = []
+    for parent in first.spans:
+        parts = children.get(parent.unit.id)
+        if not parts or (parent.retained_by and parent.unit.eligible):
+            merged.append(parent)
+        elif targets is not None and not any(
+            not s.removed and s.probabilities.get("keep", 0) >= SELECTIVE_KEEP_THRESHOLD
+            for s in parts
+        ):
+            # When already within budget, require positive relevance evidence as well
+            # as a high drop score. Never erase a selected paragraph on this path.
+            merged.append(replace(parent, retained_by="no_confident_sentence"))
+        else:
+            merged.extend(parts)
+    return tuple(merged)
 
 
 def inline_program(
@@ -1028,6 +1185,19 @@ def inline_program(
     first = yield from _score_windows(
         plan, policy, provider, check_fine_budget, "stage1_paragraph" if two_stage else None
     )
+    adaptive = None
+    counter = token_counter or _FALLBACK_COUNTER
+    if policy.granularity in RAG_MODES:
+        first, adaptive = _adaptive_selection(text, plan, first, policy, counter)
+    paragraph_fit = adaptive is not None and adaptive["paragraph_fit"]
+    targets = None
+    if adaptive is not None and policy.granularity == "selective":
+        if paragraph_fit and not first.verification_skip_reason:
+            targets = _selective_targets(text, first)
+            adaptive["target_paragraph_ids"] = sorted(targets)
+        adaptive["refinement_trigger"] = (
+            "overflow" if not paragraph_fit else "selective" if targets else "none"
+        )
     spans = first.spans
     stages = [first.stage_audit]
     coverage: dict[str, Any] = {
@@ -1047,9 +1217,17 @@ def inline_program(
             stage1_paragraphs_kept=len(spans) - dropped_count,
             stage1_paragraphs_dropped=dropped_count,
         )
-        if not verification_skip and not (first.review and first.review["protected_document"]):
-            fine_policy = replace(policy, granularity="sentence", delete_threshold=threshold)
-            fine, segments = _refinement_plan(text, plan, first, provider, fine_policy, goal)
+        if (
+            (not paragraph_fit or targets)
+            and not verification_skip
+            and not (first.review and first.review["protected_document"])
+        ):
+            fine_policy = replace(
+                policy, granularity="sentence", min_sources=None, delete_threshold=threshold
+            )
+            fine, segments = _refinement_plan(
+                text, plan, first, provider, fine_policy, goal, targets
+            )
             coverage["windows_total"] += fine.windows_total
             if fine.windows:
                 refinement_skip = check_fine_budget(fine)
@@ -1061,7 +1239,7 @@ def inline_program(
                     verification_skip = second.verification_skip_reason
                     coverage["stage2_windows"] = len(fine.windows)
                     coverage["windows_assessed"] += len(fine.windows)
-                    spans = _merge_stages(first, second, segments)
+                    spans = _merge_stages(first, second, segments, targets)
             elif fine.windows_total:
                 refinement_skip = "context_limit"
 
@@ -1075,11 +1253,10 @@ def inline_program(
         and not refinement_skip
     )
     units = tuple(s.unit for s in spans)
-    extra_protected = tuple(u.source for u in units if not u.eligible)
-    effective_protected = merge_ranges((*plan.protected_ranges, *extra_protected), len(text))
+    effective_protected = _protections(text, plan, units)
     dropped = {s.unit.id for s in spans if s.removed}
     budget_dropped: set[str] = set()
-    if policy.max_output_tokens is not None:
+    if policy.max_output_tokens is not None and not paragraph_fit:
         # A preservation veto is binding, even under pressure to meet the budget.
         # If verification could not run, do not introduce new, unchecked removals.
         keep_probs = {
@@ -1095,17 +1272,38 @@ def inline_program(
             effective_protected,
             policy.max_output_tokens,
             policy.min_keep_probability,
-            token_counter or _FALLBACK_COUNTER,
+            counter,
         )
         dropped.update(budget_dropped)
-    removed = passage_removals(
-        text,
-        tuple(u.source for u in units if u.id in dropped),
-        effective_protected,
-    )
-    output, mapping = render_deletions(text, removed, effective_protected)
+    output, mapping, removed = _render_selection(text, units, dropped, effective_protected)
+    if (
+        targets
+        and coverage["stage2_windows"]
+        and adaptive is not None
+        and count_tokens(counter, output) > adaptive["paragraph_tokens"]
+    ):
+        # A tokenizer can split the new boundary into more tokens after a deletion.
+        # Restore the known fitting paragraphs, including their decisions and source map.
+        adaptive["refinement_rollback_reason"] = "token_expansion"
+        spans = first.spans
+        units = plan.units
+        dropped = {s.unit.id for s in spans if s.removed}
+        output, mapping, removed = _render_selection(
+            text, units, dropped, _protections(text, plan, units)
+        )
     validate_mapping(text, output, mapping, plan.protected_ranges)
     decisions = tuple(s.decision(policy.mode, s.unit.id in budget_dropped) for s in spans)
+    if adaptive is not None:
+        selected = adaptive["selected_source_ids"]
+        before_budget = {s.source_id for s in spans if not s.removed}
+        retained = {s.source_id for s in spans if s.unit.id not in dropped}
+        adaptive.update(
+            refined=bool(coverage["stage2_windows"]),
+            retained_source_ids=[k for k in selected if k in retained],
+            lost_to_refinement=[k for k in selected if k not in before_budget],
+            lost_to_budget=[k for k in selected if k in before_budget and k not in retained],
+        )
+        coverage["adaptive"] = adaptive
     rows = [s.audit_row(d) for s, d in zip(spans, decisions, strict=True)]
     audit: dict[str, Any] = {
         "passage_renderer": PASSAGE_RENDERER_VERSION,
@@ -1117,7 +1315,11 @@ def inline_program(
             else INLINE_SEGMENTER
         ),
         "passage_execution": (
-            INLINE_TWO_STAGE_EXECUTION
+            SELECTIVE_EXECUTION
+            if policy.granularity == "selective"
+            else ADAPTIVE_EXECUTION
+            if adaptive is not None
+            else INLINE_TWO_STAGE_EXECUTION
             if two_stage
             else INLINE_VERIFIED_EXECUTION
             if policy.verify_removals

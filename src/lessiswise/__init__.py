@@ -9,10 +9,11 @@ from .errors import (
     ResponseError,
     ValidationError,
 )
+from .inline_pruning import prepare_rag_context
 from .models import ExecutionLimits, PriceSchedule, PruneResult, SourceRange, Status
 from .policy import GOALS, PruningPolicy
 
-__version__ = "0.1.1"
+__version__ = "0.2.1"
 
 __all__ = [
     "AsyncPruner",
@@ -32,4 +33,5 @@ __all__ = [
     "TiktokenCounter",
     "TokenCounter",
     "ValidationError",
+    "prepare_rag_context",
 ]

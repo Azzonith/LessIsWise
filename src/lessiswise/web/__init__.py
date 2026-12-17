@@ -20,7 +20,7 @@ from ..api import API_LIMITS, MAX_REQUEST_BYTES, MAX_TEXT_CHARS, BoundedJSONRout
 from ..engine import Pruner
 from ..errors import ConfigurationError, LessIsWiseError, ProviderError, ValidationError
 from ..models import ExecutionLimits, PruneResult, Status
-from ..policy import Granularity, PassageStrategy, PruningPolicy
+from ..policy import RAG_MODES, Granularity, PassageStrategy, PruningPolicy
 from ..providers import (
     OpenAIDecisionsProvider,
     OpenAIPassageProvider,
@@ -213,6 +213,8 @@ class WebApplication:
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
         granularity: Granularity | None = None,
+        min_sources: int | None = None,
+        source_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         if not isinstance(text, str) or not text.strip():
             raise ValidationError("Paste some text to clean.")
@@ -253,14 +255,28 @@ class WebApplication:
             raise ValidationError("max_output_tokens must be a positive integer.")
         if type(min_keep_probability) not in (int, float) or not 0 <= min_keep_probability <= 1:
             raise ValidationError("min_keep_probability must be a number from 0 to 1.")
-        if granularity is not None and granularity not in ("sentence", "paragraph", "two_stage"):
-            raise ValidationError("granularity must be sentence, paragraph, or two_stage.")
+        if granularity is not None and granularity not in (
+            "sentence",
+            "paragraph",
+            "two_stage",
+            *RAG_MODES,
+        ):
+            raise ValidationError("Unknown pruning granularity.")
         legacy_strategy = (
             block_first
             or mode == "sentences-fast"
             or guard_batch_tokens is not None
             or not self.shared_scoring
         )
+        if granularity in RAG_MODES:
+            if goal is None or max_output_tokens is None or legacy_strategy:
+                raise ValidationError(
+                    "RAG pruning requires a goal, token target and inline scoring."
+                )
+            if min_sources is not None and (type(min_sources) is not int or min_sources < 0):
+                raise ValidationError("min_sources must be a nonnegative integer.")
+        elif min_sources is not None or source_ids is not None:
+            raise ValidationError("Source options require adaptive or selective pruning.")
         effective_passage_threshold = (
             (0.7 if legacy_strategy else 0.55)
             if passage_threshold is _DEFAULT_THRESHOLD
@@ -336,6 +352,7 @@ class WebApplication:
                 mode="task_focused" if goal is not None else "preserve_facts",
                 thorough=thorough or guard_batch_tokens is not None,
                 granularity=granularity,
+                min_sources=min_sources,
                 on_provider_error="raise",
                 remove_boilerplate=remove_boilerplate,
                 remove_contact_details=remove_contact_details,
@@ -346,7 +363,7 @@ class WebApplication:
                 min_keep_probability=min_keep_probability,
             )
             with Pruner(provider, policy=policy, limits=self.limits, target=self.target) as pruner:
-                result = pruner.prune(text, goal=goal)
+                result = pruner.prune(text, goal=goal, source_ids=source_ids)
             report = result.to_dict(include_text=False)
             passage_audit = result.provenance.get("passage_pruning")
             input_usage = [item.input_tokens for item in result.stats.usage]
@@ -540,6 +557,8 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
                 max_output_tokens=payload.get("max_output_tokens"),
                 min_keep_probability=payload.get("min_keep_probability", 1.0),
                 granularity=payload.get("granularity"),
+                min_sources=payload.get("min_sources"),
+                source_ids=payload.get("source_ids"),
             )
             flash = getattr(request.state, "flash", None)
             if flash is not None and payload.get("model") in (None, "flash-v1.3"):

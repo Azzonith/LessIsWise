@@ -13,7 +13,14 @@ from __future__ import annotations
 import asyncio
 from decimal import Decimal
 
-from lessiswise import AsyncPruner, PriceSchedule, PruningPolicy, TargetProfile, TiktokenCounter
+from lessiswise import (
+    AsyncPruner,
+    PriceSchedule,
+    PruningPolicy,
+    TargetProfile,
+    TiktokenCounter,
+    prepare_rag_context,
+)
 from lessiswise.providers import PerplexityDecisionsProvider
 
 RETRIEVED_CHUNKS = [
@@ -32,17 +39,18 @@ RETRIEVED_CHUNKS = [
 
 async def main() -> None:
     question = "Why is token refresh returning HTTP 503 and how do we mitigate it?"
-    context = "\n\n".join(RETRIEVED_CHUNKS)
+    # Reuse an ID when two chunks come from the same retrieved document.
+    ids = ("catering", "auth-runbook", "holidays", "redis-guide")
+    context, source_ids = prepare_rag_context(zip(ids, RETRIEVED_CHUNKS, strict=True))
 
-    # Use granularity="paragraph" for maximum speed & recall on chunked RAG retrieval,
-    # or the default granularity="two_stage" for deeper sentence-level compression.
     provider = PerplexityDecisionsProvider.from_env(pricing=PriceSchedule(Decimal("0.01")))
-    policy = PruningPolicy.for_goal(granularity="paragraph")
+    policy = PruningPolicy.for_goal(granularity="adaptive", min_sources=2)
     target = TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.50"))
 
     async with AsyncPruner(provider, policy=policy, target=target) as pruner:
         result = await pruner.prune(
             context,
+            source_ids=source_ids,
             goal=f"Keep only facts needed to answer: {question}",
             max_output_tokens=200,
         )
@@ -52,6 +60,9 @@ async def main() -> None:
     print("\n=== Metrics ===")
     print(f"Status:            {result.status}")
     print(f"Char reduction:    {result.stats.character_reduction:.1%}")
+    if adaptive := result.provenance.get("coverage", {}).get("adaptive"):
+        print("Retained sources", adaptive["retained_source_ids"])
+        print("Rescued at paragraph selection", adaptive["rescued_source_ids"])
     print(f"Source map spans:  {len(result.source_map)}")
     print(f"Pruner cost (USD): ${result.cost.pruning_usd}")
     print(f"Est. net saving:   ${result.cost.estimated_net_input_saving_usd}")

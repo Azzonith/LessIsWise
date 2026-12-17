@@ -3,7 +3,7 @@
 import asyncio
 import math
 import time
-from collections.abc import Generator, Iterator, Mapping
+from collections.abc import Generator, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any, Self
@@ -94,6 +94,7 @@ class _Engine:
         goal: str | None = None,
         policy: PruningPolicy | None = None,
         protected_ranges: tuple[SourceRange, ...] = (),
+        source_ids: Sequence[str] | None = None,
     ) -> Plan:
         if self._closed:
             raise ConfigurationError("This pruner is closed.")
@@ -103,6 +104,7 @@ class _Engine:
             policy or self.policy,
             goal=goal,
             protected_ranges=protected_ranges,
+            source_ids=source_ids,
         )
         plan = replace(
             plan,
@@ -134,13 +136,20 @@ class _Engine:
         goal: str | None,
         policy: PruningPolicy | None,
         protected_ranges: tuple[SourceRange, ...],
+        source_ids: Sequence[str] | None,
         max_output_tokens: int | None = None,
     ) -> _Run:
         started = time.monotonic()
         selected = policy or self.policy
         if max_output_tokens is not None:
             selected = replace(selected, max_output_tokens=max_output_tokens)
-        plan = self.plan(text, goal=goal, policy=selected, protected_ranges=protected_ranges)
+        plan = self.plan(
+            text,
+            goal=goal,
+            policy=selected,
+            protected_ranges=protected_ranges,
+            source_ids=source_ids,
+        )
         return _Run(text, goal, selected, plan, started)
 
     def _remaining(self, run: _Run) -> float:
@@ -308,6 +317,11 @@ class _Engine:
                         "retained verbatim"
                     )
         if passage_audit is not None and status == Status.FALLBACK:
+            if isinstance(coverage_info, dict) and "adaptive" in coverage_info:
+                # The attempted selections are no longer the source set of the returned text.
+                coverage_info = dict(coverage_info)
+                coverage_info.pop("adaptive")
+                passage_audit = {**passage_audit, "coverage": coverage_info}
             passage_audit = {
                 **passage_audit,
                 "output_rolled_back": True,
@@ -504,9 +518,12 @@ class Pruner(_Engine):
         goal: str | None = None,
         policy: PruningPolicy | None = None,
         protected_ranges: tuple[SourceRange, ...] = (),
+        source_ids: Sequence[str] | None = None,
         max_output_tokens: int | None = None,
     ) -> PruneResult:
-        run = self._start(text, goal, policy, protected_ranges, max_output_tokens=max_output_tokens)
+        run = self._start(
+            text, goal, policy, protected_ranges, source_ids, max_output_tokens=max_output_tokens
+        )
         if run.plan.skip_reason:
             return self._result(run, Status.SKIPPED, run.plan.skip_reason)
         try:
@@ -607,9 +624,12 @@ class AsyncPruner(_Engine):
         goal: str | None = None,
         policy: PruningPolicy | None = None,
         protected_ranges: tuple[SourceRange, ...] = (),
+        source_ids: Sequence[str] | None = None,
         max_output_tokens: int | None = None,
     ) -> PruneResult:
-        run = self._start(text, goal, policy, protected_ranges, max_output_tokens=max_output_tokens)
+        run = self._start(
+            text, goal, policy, protected_ranges, source_ids, max_output_tokens=max_output_tokens
+        )
         if run.plan.skip_reason:
             return self._result(run, Status.SKIPPED, run.plan.skip_reason)
         try:

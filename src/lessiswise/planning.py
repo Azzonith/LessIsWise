@@ -2,6 +2,7 @@
 
 import json
 import math
+from collections.abc import Sequence
 from dataclasses import replace
 
 from .errors import ConfigurationError, ValidationError
@@ -13,7 +14,7 @@ from .models import (
     merge_ranges,
     text_hash,
 )
-from .policy import MESSAGE_CONTENT_RULE, PruningPolicy
+from .policy import MESSAGE_CONTENT_RULE, RAG_MODES, PruningPolicy
 from .providers.base import PolicyProfileValidator, ProviderInfo, RequestTokenEstimator
 from .segmentation import SEGMENTER_VERSION, segment
 
@@ -52,6 +53,7 @@ def make_plan(
     *,
     goal: str | None = None,
     protected_ranges: tuple[SourceRange, ...] = (),
+    source_ids: Sequence[str] | None = None,
 ) -> Plan:
     if not isinstance(text, str):
         raise TypeError("text must be a Python str.")
@@ -59,6 +61,11 @@ def make_plan(
         raise ValidationError("goal must be a nonempty string when supplied.")
     if policy.mode == "task_focused" and goal is None:
         raise ConfigurationError("task_focused mode requires a goal.")
+    if policy.granularity in RAG_MODES:
+        if policy.max_output_tokens is None:
+            raise ConfigurationError("RAG pruning requires max_output_tokens.")
+    elif source_ids is not None:
+        raise ValidationError("source_ids requires adaptive or selective pruning.")
     if provider.capabilities.supports_passage_selection and (
         policy.passage_strategy not in ("inline", "single-pass")
         or policy.mode != "preserve_facts"
@@ -72,7 +79,7 @@ def make_plan(
     if policy.uses_passage_roles:
         from .staged_pruning import make_staged_plan
 
-        return make_staged_plan(text, provider, policy, goal, protected_ranges)
+        return make_staged_plan(text, provider, policy, goal, protected_ranges, source_ids)
     if policy.profile != "experimental-v1":
         if not isinstance(provider, PolicyProfileValidator):
             raise ConfigurationError("This pruning profile requires a compatible provider.")

@@ -53,7 +53,8 @@ GOALS: dict[str, str] = {
 }
 
 type PassageStrategy = Literal["inline", "guarded", "single-pass", "keep-veto", "block-first"]
-type Granularity = Literal["sentence", "paragraph", "two_stage"]
+type Granularity = Literal["sentence", "paragraph", "two_stage", "adaptive", "selective"]
+RAG_MODES = ("adaptive", "selective")
 DEFAULT_SENTENCE_WINDOW_CHARS = 3500
 DEFAULT_PARAGRAPH_WINDOW_CHARS = 16_000
 _UNSET_WINDOW = object()
@@ -72,6 +73,7 @@ class _CleanupOptions(TypedDict, total=False):
 
 
 class _PolicyOptions(_CleanupOptions, total=False):
+    min_sources: int | None
     passage_strategy: PassageStrategy
     granularity: Granularity
     max_passage_candidates: int
@@ -99,6 +101,7 @@ class PruningPolicy:
     max_output_tokens: int | None = None
     min_keep_probability: float = 1.0
     window_chars: int | None = DEFAULT_SENTENCE_WINDOW_CHARS
+    min_sources: int | None = None
 
     def __post_init__(self) -> None:
         if self.passage_strategy not in (
@@ -116,12 +119,19 @@ class PruningPolicy:
             raise ConfigurationError(
                 f"{self.passage_strategy} cleanup requires the passage-only profile."
             )
-        if self.granularity not in ("sentence", "paragraph", "two_stage"):
-            raise ConfigurationError("granularity must be sentence, paragraph, or two_stage.")
+        if self.granularity not in ("sentence", "paragraph", "two_stage", *RAG_MODES):
+            raise ConfigurationError("Unknown pruning granularity.")
+        if self.granularity in RAG_MODES:
+            if self.mode != "task_focused":
+                raise ConfigurationError("RAG pruning requires a task-focused goal.")
+            if self.min_sources is not None and (
+                type(self.min_sources) is not int or self.min_sources < 0
+            ):
+                raise ConfigurationError("min_sources must be a nonnegative integer.")
+        elif self.min_sources is not None:
+            raise ConfigurationError("min_sources requires adaptive or selective pruning.")
         if self.granularity != "sentence" and self.passage_strategy != "inline":
-            raise ConfigurationError(
-                "paragraph and two_stage granularity require the inline passage strategy."
-            )
+            raise ConfigurationError("This granularity requires the inline passage strategy.")
         if type(self.verify_removals) is not bool:
             raise ConfigurationError("verify_removals must be a boolean.")
         if self.verify_removals and self.passage_strategy != "inline":
@@ -217,6 +227,7 @@ class PruningPolicy:
         passage_threshold: float = 0.55,
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
+        min_sources: int | None = None,
         window_chars: int | None = _UNSET_WINDOW,  # type: ignore[assignment]
         preserve_tone: bool = False,
         on_provider_error: Literal["keep", "raise"] = "keep",
@@ -225,6 +236,9 @@ class PruningPolicy:
 
         Defaults to ``granularity="two_stage"`` (single sentence pass on short docs; global
         paragraph filter followed by sentence refinement on long multi-paragraph documents).
+        With adaptive pruning, keep two ranked sources by default and refine only
+        when the rendered paragraphs exceed the requested output token budget.
+        Selective mode also checks potentially mixed paragraphs when they fit.
         """
         return cls.cleanup(
             mode="task_focused",
@@ -234,6 +248,7 @@ class PruningPolicy:
             passage_threshold=passage_threshold,
             max_output_tokens=max_output_tokens,
             min_keep_probability=min_keep_probability,
+            min_sources=min_sources,
             window_chars=window_chars,
             preserve_tone=preserve_tone,
             on_provider_error=on_provider_error,
@@ -250,6 +265,7 @@ class PruningPolicy:
         passage_threshold: float | None = None,
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
+        min_sources: int | None = None,
         window_chars: int | None = _UNSET_WINDOW,  # type: ignore[assignment]
         **options: Unpack[_CleanupOptions],
     ) -> Self:
@@ -301,6 +317,7 @@ class PruningPolicy:
             granularity=resolved_granularity,
             max_output_tokens=max_output_tokens,
             min_keep_probability=min_keep_probability,
+            min_sources=min_sources,
             window_chars=resolved_window_chars,
             **options,
         )

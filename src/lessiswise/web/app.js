@@ -75,6 +75,7 @@ const blockSwitch = document.getElementById("block-first");
 const goalInput = document.getElementById("goal");
 const goalModeNote = document.getElementById("goal-mode-note");
 const presetChips = Array.from(document.querySelectorAll(".preset-chip"));
+const minSourcesInput = document.getElementById("min-sources");
 const granularityPicker = document.getElementById("granularity");
 const maxTokensInput = document.getElementById("max-output-tokens");
 const minKeepSlider = document.getElementById("min-keep-probability");
@@ -98,7 +99,13 @@ let inputTooLong = false;
 
 function updateBlockControl() {
   const hasGoal = Boolean(goalInput.value.trim());
-  const hasGoalOrBudget = Boolean(hasGoal || maxTokensInput.value.trim());
+  const adaptive = ["adaptive", "selective"].includes(granularityPicker.value);
+  document.getElementById("refinement-help").textContent = granularityPicker.value === "selective"
+    ? "Long or less certain paragraphs may receive sentence checks even when they fit."
+    : "Sentence pruning runs only if the paragraphs exceed the target.";
+  document.getElementById("adaptive-settings").hidden = !adaptive;
+  minSourcesInput.disabled = busy || !adaptive;
+  const hasGoalOrBudget = Boolean(adaptive || hasGoal || maxTokensInput.value.trim());
   blockSwitch.disabled = busy || !blockSupported || hasGoalOrBudget;
   if (hasGoalOrBudget) blockSwitch.checked = false;
   boilerplateSwitch.disabled = busy || hasGoal;
@@ -321,6 +328,16 @@ function renderDecisions(data, source) {
     const budgetNote = bp ? ` ${describeBudget(bp)} using ${bp.counter_basis}. Budget fitting removed ${bp.extra_spans_dropped} additional spans.` : "";
     explanation = `Inline-marked (<sN>) Decider scoring evaluated ${rows.length} spans (${data.granularity || "sentence"})${winNote} with a ${(data.thresholds.passage * 100).toFixed(0)}% removal cutoff.${budgetNote} `;
   }
+  const adaptive = data.coverage?.adaptive;
+  if (adaptive) {
+    if (adaptive.refinement_trigger === "selective") {
+      explanation += `The paragraphs fit the budget. The policy selected ${adaptive.target_paragraph_ids.length} for additional sentence checks. `;
+    }
+    if (adaptive.refinement_rollback_reason === "token_expansion") {
+      explanation += "Sentence removal increased the token count, so the original paragraph selection was kept. ";
+    }
+    explanation += `The source minimum restored ${adaptive.rescued_source_ids.length} sources. Sentence refinement removed ${adaptive.lost_to_refinement.length} sources and budget fitting removed ${adaptive.lost_to_budget.length}. `;
+  }
   if (blockScoring) explanation = `${audit.block_pruning.block_count} paragraphs/list blocks indexed; ${audit.block_pruning.refined_blocks} mixed or uncertain blocks refined into ${audit.block_pruning.refinement_passages} smaller spans. Small blocks use ${audit.block_pruning.direct_passages} direct span decisions. Changed nonempty output receives the supplied-material review check. `;
   if (audit?.removal_rule === "independent_policy_passes") explanation += `Boilerplate is judged first with its original four roles. Redundant contact details are judged separately on retained passages; removed boilerplate and protected review text are not reconsidered. Each policy requires its own winning removable role above ${(audit.role_threshold * 100).toFixed(0)}%. `;
   else if (audit?.removal_rule === "joint_action_probability") explanation += `All enabled cleanup policies are judged together. Probabilities of mutually exclusive roles that imply the same enabled removal action are added; they do not compete against each other at the removal threshold. Redundant contacts share the ancillary category; there is no separate contact phase. `;
@@ -375,6 +392,7 @@ function renderDecisions(data, source) {
       if (dropScore != null) meta.append(makeProbBar("Drop", dropScore, "prob-fill-remove"));
       const details = [];
       if (row.stage) details.push(row.stage.replaceAll("_", " "));
+      if (row.rescued) details.push("restored for source minimum");
       if (row.budget_removed) details.push("ranked for token budget");
       if (row.retention_reason) details.push(row.retention_reason.replaceAll("_", " "));
       if (row.information_probability != null) details.push(`useful info: ${(row.information_probability * 100).toFixed(1)}%`);
@@ -484,7 +502,8 @@ function showThresholds() {
 }
 [passageThreshold, minKeepSlider].forEach(control => control.addEventListener("input", () => { showThresholds(); clearResult(); }));
 [goalInput, maxTokensInput].forEach(control => control.addEventListener("input", () => { updateBlockControl(); showThresholds(); clearResult(); }));
-granularityPicker.addEventListener("change", () => { showThresholds(); clearResult(); });
+granularityPicker.addEventListener("change", () => { updateBlockControl(); showThresholds(); clearResult(); });
+minSourcesInput.addEventListener("input", clearResult);
 presetChips.forEach(chip => chip.addEventListener("click", () => {
   goalInput.value = chip.dataset.goal || "";
   updateBlockControl();
@@ -503,6 +522,7 @@ cleanButton.addEventListener("click", async () => {
   blockSwitch.disabled = true;
   goalInput.disabled = true;
   granularityPicker.disabled = true;
+  minSourcesInput.disabled = true;
   maxTokensInput.disabled = true;
   minKeepSlider.disabled = true;
   passageThreshold.disabled = true;
@@ -532,6 +552,14 @@ cleanButton.addEventListener("click", async () => {
     const goalValue = goalInput.value.trim();
     if (goalValue) reqBody.goal = goalValue;
     const budgetValue = maxTokensInput.value.trim();
+    if (["adaptive", "selective"].includes(reqBody.granularity)) {
+      if (!goalValue || !budgetValue) throw new Error("RAG pruning needs a task goal and a token target.");
+      const minimum = Number(minSourcesInput.value);
+      if (!minSourcesInput.value || !Number.isSafeInteger(minimum) || minimum < 0) {
+        throw new Error("Minimum sources must be a whole number of zero or more.");
+      }
+      reqBody.min_sources = minimum;
+    }
     if (budgetValue) {
       const parsedBudget = Number(budgetValue);
       if (!Number.isInteger(parsedBudget) || parsedBudget < 1) {
@@ -579,9 +607,11 @@ cleanButton.addEventListener("click", async () => {
       message(`Removed ${removed} of ${data.decisions.length} passages. Review the result.`);
     }
     const covBadge = data.coverage && data.coverage.windows_total > 1 ? ` · ${data.coverage.windows_assessed}/${data.coverage.windows_total} windows` : "";
+    const rag = data.coverage?.adaptive;
+    const sourceBadge = rag ? ` · ${rag.retained_source_ids.length}/${rag.available_sources} sources · ${rag.refined ? "sentence refinement" : "paragraphs only"}` : "";
     const budgetBadge = data.budget_pruning ? ` · ${describeBudget(data.budget_pruning)}` : "";
     const redPct = Math.max(0, Math.min(100, data.stats.character_reduction * 100));
-    metrics.textContent = `${redPct.toFixed(1)}% fewer characters · ${data.stats.elapsed_seconds.toFixed(2)}s${covBadge}${budgetBadge}`;
+    metrics.textContent = `${redPct.toFixed(1)}% fewer characters · ${data.stats.elapsed_seconds.toFixed(2)}s${covBadge}${sourceBadge}${budgetBadge}`;
     kpiReduction.textContent = `${redPct.toFixed(1)}%`;
     kpiReductionBar.style.width = `${redPct.toFixed(1)}%`;
     kpiChars.textContent = `${data.stats.output_chars.toLocaleString()} / ${data.stats.input_chars.toLocaleString()}`;

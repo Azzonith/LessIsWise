@@ -26,7 +26,7 @@ from .accounting import TargetProfile
 from .engine import AsyncPruner, Pruner
 from .errors import ConfigurationError, ValidationError
 from .models import ExecutionLimits, PruneResult, PruneStats, SourceMapEntry, SourceRange, Status
-from .policy import Granularity, PruningPolicy
+from .policy import RAG_MODES, Granularity, PruningPolicy
 from .providers import (
     OpenAIDecisionsProvider,
     OpenAIPassageProvider,
@@ -54,6 +54,16 @@ class PruneRequest(BaseModel):
     text: Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
     mode: Literal["passages"] = "passages"
     granularity: Granularity | None = None
+    min_sources: Annotated[
+        StrictInt | None,
+        Field(ge=0, description="RAG source minimum before refinement (default 2)."),
+    ] = None
+    source_ids: Annotated[
+        tuple[str, ...] | None,
+        Field(
+            description="One ID per paragraph or fenced block. Repeat IDs for the same document."
+        ),
+    ] = None
     goal: Annotated[
         str | None,
         Field(
@@ -101,6 +111,13 @@ class PruneRequest(BaseModel):
             if not self.goal.strip():
                 raise ValueError("Goal must contain non-whitespace characters.")
             self.goal.encode("utf-8")
+        if self.granularity in RAG_MODES:
+            if self.goal is None or self.max_output_tokens is None:
+                raise ValueError("RAG pruning requires a goal and max_output_tokens.")
+            for key in self.source_ids or ():
+                key.encode("utf-8")
+        elif self.source_ids is not None or self.min_sources is not None:
+            raise ValueError("Source options require adaptive or selective pruning.")
         if any(not item.start < item.end <= len(self.text) for item in self.protected_ranges):
             raise ValueError("Protected ranges must fit inside the input.")
         return self
@@ -113,6 +130,7 @@ class PruneRequest(BaseModel):
             mode="task_focused" if self.goal is not None else "preserve_facts",
             thorough=self.thorough,
             granularity=self.granularity,
+            min_sources=self.min_sources,
             remove_boilerplate=self.remove_boilerplate,
             remove_contact_details=self.remove_contact_details,
             max_output_tokens=self.max_output_tokens,
@@ -254,6 +272,7 @@ async def _openai_worker(
                     goal=payload.goal,
                     policy=payload.policy(),
                     protected_ranges=payload.ranges(),
+                    source_ids=payload.source_ids,
                 )
 
         yield _Worker(provider.model, prune)
@@ -281,6 +300,7 @@ async def _perplexity_worker(
                     goal=payload.goal,
                     policy=payload.policy(),
                     protected_ranges=payload.ranges(),
+                    source_ids=payload.source_ids,
                 )
 
         yield _Worker(provider.model, prune)
@@ -314,6 +334,7 @@ async def _flash_worker(
                         goal=payload.goal,
                         policy=payload.policy(),
                         protected_ranges=payload.ranges(),
+                        source_ids=payload.source_ids,
                     )
 
             async def prune(payload: PruneRequest) -> PruneResult:

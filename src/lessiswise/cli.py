@@ -22,6 +22,7 @@ from . import (
     ValidationError,
     __version__,
 )
+from .policy import RAG_MODES, Granularity
 from .providers import FixtureProvider, OpenAIDecisionsProvider, PerplexityDecisionsProvider
 
 
@@ -128,7 +129,7 @@ def parser() -> argparse.ArgumentParser:
         )
         sub.add_argument(
             "--granularity",
-            choices=("sentence", "paragraph", "two-stage"),
+            choices=("sentence", "paragraph", "two-stage", *RAG_MODES),
             default=None,
             help=(
                 "Span granularity for inline pruning "
@@ -137,6 +138,17 @@ def parser() -> argparse.ArgumentParser:
         )
         sub.add_argument(
             "--strict", action="store_true", help="Raise provider failures instead of keeping"
+        )
+        sub.add_argument(
+            "--min-sources",
+            type=int,
+            help="Minimum ranked sources before RAG refinement (default 2, 0 disables)",
+        )
+        sub.add_argument(
+            "--source-id",
+            action="append",
+            dest="source_ids",
+            help="For RAG, repeat once per paragraph or fenced block in input order",
         )
         sub.add_argument("--max-requests", type=int, default=16)
         sub.add_argument("--max-attempts", type=int, default=2)
@@ -257,11 +269,18 @@ def main(argv: list[str] | None = None) -> int:
             _validate_destinations(args)
         if target is None and args.target_input_price is not None:
             raise ConfigurationError("--target-input-price requires --encoding.")
+        if args.granularity in RAG_MODES:
+            if args.policy_profile != "model-v1" or args.mode != "task-focused":
+                raise ConfigurationError(
+                    "RAG pruning requires --policy-profile model-v1 --mode task-focused."
+                )
+        elif args.min_sources is not None or args.source_ids is not None:
+            raise ConfigurationError("Source options require --granularity adaptive or selective.")
         if args.policy_profile == "model-v1":
             selected_mode: Literal["preserve_facts", "task_focused"] = (
                 "task_focused" if args.mode == "task-focused" else "preserve_facts"
             )
-            granularity_val: Literal["sentence", "paragraph", "two_stage"] | None = (
+            granularity_val: Granularity | None = (
                 "two_stage" if args.granularity == "two-stage" else args.granularity
             )
             if (
@@ -275,6 +294,7 @@ def main(argv: list[str] | None = None) -> int:
                     "mode": selected_mode,
                     "thorough": args.thorough,
                     "granularity": granularity_val,
+                    "min_sources": args.min_sources,
                     "passage_threshold": args.delete_threshold,
                     "on_provider_error": "raise" if args.strict else "keep",
                     "preserve_tone": args.preserve_tone,
@@ -327,7 +347,12 @@ def main(argv: list[str] | None = None) -> int:
         )
         with Pruner(_provider(args), policy=policy, limits=limits, target=target) as pruner:
             if args.command == "plan":
-                plan = pruner.plan(text, goal=args.goal, protected_ranges=tuple(args.protect))
+                plan = pruner.plan(
+                    text,
+                    goal=args.goal,
+                    protected_ranges=tuple(args.protect),
+                    source_ids=args.source_ids,
+                )
                 sys.stdout.write(
                     json.dumps(
                         plan.to_dict(include_state=args.include_state),
@@ -337,7 +362,12 @@ def main(argv: list[str] | None = None) -> int:
                     + "\n"
                 )
                 return 0
-            result = pruner.prune(text, goal=args.goal, protected_ranges=tuple(args.protect))
+            result = pruner.prune(
+                text,
+                goal=args.goal,
+                protected_ranges=tuple(args.protect),
+                source_ids=args.source_ids,
+            )
         report = json.dumps(result.to_dict(include_text=False), indent=2, ensure_ascii=True) + "\n"
         if args.output is None:
             sys.stdout.write(result.text)

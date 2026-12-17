@@ -71,7 +71,10 @@ class InlineMockProvider:
         self, request: DecisionRequest, *, timeout: float, max_response_bytes: int
     ) -> DecisionResponse:
         self.requests.append(request)
-        spans = {int(m.group(1)): m.group(2) for m in _SPAN_RE.finditer(request.state)}
+        # The rubric also contains literal example tags. Match only marked document text
+        # so an untagged overlap from a previous window cannot change the first score.
+        document = re.split(r"\n(?:Document|Message):\n", request.state, maxsplit=1)[-1]
+        spans = {int(m.group(1)): m.group(2) for m in _SPAN_RE.finditer(document)}
         answers: dict[str, float] = {}
         by_unit: dict[str, list[Any]] = {}
         for q in request.questions:

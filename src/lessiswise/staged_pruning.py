@@ -3,7 +3,7 @@
 import json
 import math
 import re
-from collections.abc import Callable, Generator, Mapping
+from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -658,6 +658,7 @@ def make_staged_plan(
     policy: PruningPolicy,
     goal: str | None,
     protected_ranges: tuple[SourceRange, ...],
+    source_ids: Sequence[str] | None = None,
 ) -> Plan:
     caps = provider.capabilities
     if not (caps.supports_choice_readout or caps.supports_passage_selection):
@@ -668,7 +669,7 @@ def make_staged_plan(
     if policy.passage_strategy == "inline" and not caps.supports_passage_selection:
         from .inline_pruning import make_inline_plan
 
-        return make_inline_plan(text, provider, policy, goal, protected)
+        return make_inline_plan(text, provider, policy, goal, protected, source_ids)
     if policy.passage_strategy == "block-first":
         from .block_pruning import make_block_plan
 

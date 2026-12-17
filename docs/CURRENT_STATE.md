@@ -4,6 +4,10 @@ Updated 2026-12-17.
 
 LessIsWise removes dispensable text and retains the facts, requests and conditions needed to understand or act on the message. The output is assembled from source slices and carries a Unicode source map. The model judges meaning. Python handles boundaries, candidate ranges, explicit protections, budgets and rendering.
 
+Version 0.2.1 includes opt-in `adaptive` RAG pruning with a goal and output token target. It keeps normal paragraph survivors plus representatives of the top distinct scored sources, then checks the rendered token count before spending calls on sentence refinement. The default of two sources applies before refinement and budget fitting. Use `coverage.adaptive` to see whether either stage lost a source. The [comparison with v0.1.1](../benchmarks/ADAPTIVE_RAG.md) found better evidence retention and fewer pruner calls alongside increased reader input and slightly lower answer scores.
+
+The experimental `selective` mode also refines long or less certain paragraphs when the selection fits. Optional refinement preserves rescued paragraphs and requires a confident surviving sentence in each paragraph it cuts. In the [500-question evaluation](../benchmarks/SELECTIVE_RAG.md) at 384 document tokens, precision rose from 35.70% to 45.54% compared with adaptive mode. Recall fell from 97.36% to 95.88%. The reader used 12.8% fewer prompt tokens while the pruner made 46% more calls. Answer F1 increased by 0.59 points on this sample, with only eight changes in individual F1 scores. Both modes remain opt-in.
+
 ## Web UI
 
 The Windows launcher starts one **Perplexity Flash v1.3 · BF16 isolated** process at `http://127.0.0.1:8088`. The local profile selects the checkpoint, ROCm environment and GPU. The runtime uses the fused depthwise convolution and shares the source within each scoring request. Flash recomputes state for a dependent round with a different question set. See the [local setup and controls](../local/README.md#web-ui) and [Flash evaluation](PPLX_FLASH_EVALUATION.md).

@@ -2,6 +2,14 @@
 
 All notable changes to LessIsWise are documented in this file.
 
+## [0.2.1] - 2026-12-17
+
+- Add two opt-in modes for multi-hop RAG in Python, HTTP, the CLI and the web demo. The default goal policy remains `two_stage`.
+- Use `granularity="adaptive"` to keep representatives of the top two distinct scored sources by default. It runs sentence refinement only when the selected paragraphs exceed the token target.
+- Use experimental `granularity="selective"` to check long or less certain paragraphs even when they fit. This optional pass preserves rescued and protected paragraphs, requires a confident kept sentence in each paragraph it trims and restores the paragraph selection if the token count grows.
+- Add `prepare_rag_context`, per-call `source_ids` and configurable `min_sources`. The source minimum applies before refinement and budget fitting. The audit reports the refinement trigger, targeted paragraphs, restored sources and any later source losses.
+- Add regression tests, an [adaptive pruning evaluation](benchmarks/ADAPTIVE_RAG.md) and a [500-question benchmark](benchmarks/SELECTIVE_RAG.md) comparing evidence precision, recall, reader quality and model usage against v0.1.1 and the unreleased v0.2.0 snapshot.
+
 ## [0.1.1] - 2026-12-17
 
 - Recheck estimated cost, remaining requests and deadlines before sentence refinement and verification. When a limit prevents refinement, return the validated paragraph result with an explanation in coverage and warnings. Provider failures still follow the configured error policy.
