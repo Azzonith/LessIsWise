@@ -11,6 +11,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", type=Path, required=True)
     parser.add_argument("--device", help="Override the PyTorch device in the profile")
+    parser.add_argument("--encoding", default=os.getenv("LESSISWISE_ENCODING"))
     args = parser.parse_args()
     profile = json.loads(args.profile.read_text(encoding="utf-8-sig"))
     runtime = profile["runtime"]
@@ -23,6 +24,7 @@ def main() -> None:
     import torch
     import uvicorn
 
+    from lessiswise import TargetProfile, TiktokenCounter
     from lessiswise.api import create_app
 
     device = args.device or runtime["device"]
@@ -39,6 +41,7 @@ def main() -> None:
         api_token=os.getenv("LESSISWISE_API_TOKEN"),
         demo_port=server["port"],
         guard_batch_tokens=runtime.get("guard_batch_tokens"),
+        target=TargetProfile(TiktokenCounter(args.encoding)) if args.encoding else None,
     )
     uvicorn.run(app, host=server["host"], port=server["port"], workers=1, access_log=False)
 

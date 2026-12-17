@@ -15,6 +15,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
+from ..accounting import TargetProfile
 from ..api import API_LIMITS, MAX_REQUEST_BYTES, MAX_TEXT_CHARS, BoundedJSONRoute
 from ..engine import Pruner
 from ..errors import ConfigurationError, LessIsWiseError, ProviderError, ValidationError
@@ -109,6 +110,7 @@ class WebApplication:
         default_model: str = "default",
         limits: ExecutionLimits = API_LIMITS,
         shared_scoring: bool = True,
+        target: TargetProfile | None = None,
     ) -> None:
         self.provider_factory = provider_factory or _openai_provider
         if models is None and provider_factory is None:
@@ -124,6 +126,7 @@ class WebApplication:
         self.default_model = default_model
         self.limits = limits
         self.shared_scoring = shared_scoring
+        self.target = target
         self._running = threading.Lock()
 
     def add_openai(self, *, default: bool = False) -> None:
@@ -169,6 +172,8 @@ class WebApplication:
             "ready": False,
             "model": provider.model,
             "selected": key,
+            "budget_counter": self.target.counter.basis if self.target else None,
+            "exact_counter": bool(self.target and self.target.counter.exact),
             "supports_fast_passages": supports_fast,
             "supports_block_passages": supports_fast
             and provider.capabilities.supports_choice_readout,
@@ -340,7 +345,7 @@ class WebApplication:
                 max_output_tokens=max_output_tokens,
                 min_keep_probability=min_keep_probability,
             )
-            with Pruner(provider, policy=policy, limits=self.limits) as pruner:
+            with Pruner(provider, policy=policy, limits=self.limits, target=self.target) as pruner:
                 result = pruner.prune(text, goal=goal)
             report = result.to_dict(include_text=False)
             passage_audit = result.provenance.get("passage_pruning")
@@ -427,6 +432,7 @@ def flash_application(
     device: str,
     guard_batch_tokens: int | None,
     limits: ExecutionLimits,
+    target: TargetProfile | None = None,
 ) -> WebApplication:
     torch = import_module("torch")
     runtime_info = {
@@ -456,6 +462,7 @@ def flash_application(
         },
         default_model="flash-v1.3",
         limits=limits,
+        target=target,
     )
     application.add_perplexity()
     application.add_openai()
@@ -577,11 +584,11 @@ def create_demo_app(application: WebApplication, *, port: int) -> FastAPI:
     return app
 
 
-def serve(*, port: int = 8088) -> None:
+def serve(*, port: int = 8088, target: TargetProfile | None = None) -> None:
     if not 1 <= port <= 65535:
         raise ConfigurationError("Choose a web port between 1 and 65535.")
     uvicorn.run(
-        create_demo_app(WebApplication(), port=port),
+        create_demo_app(WebApplication(target=target), port=port),
         host="127.0.0.1",
         port=port,
         access_log=False,

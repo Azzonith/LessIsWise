@@ -12,7 +12,7 @@ from .errors import (
 from .models import ExecutionLimits, PriceSchedule, PruneResult, SourceRange, Status
 from .policy import GOALS, PruningPolicy
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "AsyncPruner",

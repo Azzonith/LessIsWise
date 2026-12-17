@@ -30,7 +30,7 @@ from .passage_selection import (
 )
 from .passage_selection import selection_instructions, selection_request
 from .passage_spans import SPAN_SEGMENTER, deletion_groups, partition_passages
-from .planning import request_tokens
+from .planning import estimate_request
 from .policy import CONTACT_DETAILS_RULE, PruningPolicy
 from .providers.base import ProviderInfo, RequestTokenEstimator
 from .rendering import PassageOutcome, identity_map, render_deletions, validate_mapping
@@ -61,14 +61,6 @@ def _edit_request(
         ),
         tuple(questions),
         shared_edit_context=policy.shared_scoring,
-    )
-
-
-def _estimate_request(provider: ProviderInfo, request: DecisionRequest) -> int:
-    return (
-        provider.estimate_request_tokens(request)
-        if isinstance(provider, RequestTokenEstimator)
-        else request_tokens(request, provider.capabilities.framing_tokens)
     )
 
 
@@ -106,7 +98,7 @@ def edit_requests(
             if len(group) > caps.max_questions:
                 raise ConfigurationError("Categorical readouts must fit together in one request.")
             single = _edit_request(text, [entry], group, goal, policy)
-            if _estimate_request(provider, single) > min(
+            if estimate_request(provider, single) > min(
                 caps.max_context_tokens, caps.max_request_tokens
             ):
                 raise ConfigurationError("context_limit")
@@ -117,7 +109,7 @@ def edit_requests(
                 text, proposed_entries, pending_questions + group, goal, policy
             )
             estimate = (
-                _estimate_request(provider, proposed)
+                estimate_request(provider, proposed)
                 if len(proposed.questions) <= caps.max_questions
                 else caps.max_request_tokens + 1
             )
@@ -131,7 +123,7 @@ def edit_requests(
             ):
                 request = _edit_request(text, pending_entries, pending_questions, goal, policy)
                 requests.append(request)
-                estimates.append(_estimate_request(provider, request))
+                estimates.append(estimate_request(provider, request))
                 pending_entries, pending_questions = [entry], group
             else:
                 pending_entries, pending_questions = (
@@ -141,7 +133,7 @@ def edit_requests(
     if pending_questions:
         request = _edit_request(text, pending_entries, pending_questions, goal, policy)
         requests.append(request)
-        estimates.append(_estimate_request(provider, request))
+        estimates.append(estimate_request(provider, request))
     return tuple(requests), tuple(estimates)
 
 
@@ -701,11 +693,7 @@ def make_staged_plan(
         if len(candidates) + 1 > caps.max_questions:
             return Plan(units, protected, (), (), "passage_candidate_limit")
         request = selection_request(text, candidates, policy, goal)
-        estimate = (
-            provider.estimate_request_tokens(request)
-            if isinstance(provider, RequestTokenEstimator)
-            else request_tokens(request, caps.framing_tokens)
-        )
+        estimate = estimate_request(provider, request)
         if estimate > min(caps.max_request_tokens, caps.max_context_tokens):
             return Plan(units, protected, (), (), "context_limit")
         return Plan(units, protected, (request,), (estimate,))

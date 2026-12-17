@@ -21,11 +21,11 @@ class TokenCounter(Protocol):
 @dataclass(frozen=True, slots=True)
 class TargetProfile:
     counter: TokenCounter
-    input_per_million: Decimal
+    input_per_million: Decimal | None = None
     scenario: str = "uncached"
 
     def __post_init__(self) -> None:
-        if (
+        if self.input_per_million is not None and (
             not isinstance(self.input_per_million, Decimal)
             or not self.input_per_million.is_finite()
             or self.input_per_million < 0

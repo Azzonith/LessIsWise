@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_
 from starlette.types import Message
 
 from . import __version__
+from .accounting import TargetProfile
 from .engine import AsyncPruner, Pruner
 from .errors import ConfigurationError, ValidationError
 from .models import ExecutionLimits, PruneResult, PruneStats, SourceMapEntry, SourceRange, Status
@@ -67,7 +68,10 @@ class PruneRequest(BaseModel):
         Field(
             default=None,
             ge=1,
-            description="Optional target token budget; drops lowest-value spans first.",
+            description=(
+                "Output token target. Check budget_pruning.exact_counter and budget_met. "
+                "Without a configured tokenizer the count is estimated."
+            ),
         ),
     ] = None
     min_keep_probability: Annotated[
@@ -77,7 +81,7 @@ class PruneRequest(BaseModel):
             ge=0.0,
             le=1.0,
             description=(
-                "Safety floor for max_output_tokens (default 1.0 strict budget; lower e.g. "
+                "Safety floor for max_output_tokens (default 1.0, lower e.g. "
                 "to 0.95 so spans at or above that keep probability are never dropped for budget)."
             ),
         ),
@@ -227,13 +231,13 @@ class _FlashExecutor:
 
 @asynccontextmanager
 async def _openai_worker(
-    limits: ExecutionLimits, telemetry: "ServiceMetrics | None"
+    limits: ExecutionLimits, telemetry: "ServiceMetrics | None", target: TargetProfile | None
 ) -> AsyncIterator[_Worker]:
     provider = OpenAIDecisionsProvider.from_env(model="gpt-6-luna")
     passages = OpenAIPassageProvider.from_env(model=provider.model)
     async with (
-        AsyncPruner(provider, limits=limits) as decisions,
-        AsyncPruner(passages, limits=limits) as selection,
+        AsyncPruner(provider, limits=limits, target=target) as decisions,
+        AsyncPruner(passages, limits=limits, target=target) as selection,
     ):
 
         async def prune(payload: PruneRequest) -> PruneResult:
@@ -259,6 +263,7 @@ async def _openai_worker(
 async def _perplexity_worker(
     limits: ExecutionLimits,
     telemetry: "ServiceMetrics | None",
+    target: TargetProfile | None,
     *,
     model: str | None = None,
 ) -> AsyncIterator[_Worker]:
@@ -267,7 +272,7 @@ async def _perplexity_worker(
         if model is not None
         else PerplexityDecisionsProvider.from_env()
     )
-    async with AsyncPruner(provider, limits=limits) as pruner:
+    async with AsyncPruner(provider, limits=limits, target=target) as pruner:
 
         async def prune(payload: PruneRequest) -> PruneResult:
             with telemetry.processing() if telemetry is not None else nullcontext():
@@ -288,6 +293,7 @@ async def _flash_worker(
     limits: ExecutionLimits,
     guard_batch_tokens: int | None,
     telemetry: "ServiceMetrics | None",
+    target: TargetProfile | None,
 ) -> AsyncIterator[tuple[_Worker, _FlashExecutor]]:
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="lessiswise-flash") as executor:
@@ -302,7 +308,7 @@ async def _flash_worker(
                     runtime,
                     guard_batch_tokens=guard_batch_tokens,
                 )
-                with Pruner(provider, limits=limits) as pruner:
+                with Pruner(provider, limits=limits, target=target) as pruner:
                     return pruner.prune(
                         payload.text,
                         goal=payload.goal,
@@ -336,6 +342,7 @@ def create_app(
     max_in_flight: int | None = None,
     api_token: str | None = None,
     limits: ExecutionLimits = API_LIMITS,
+    target: TargetProfile | None = None,
     demo_port: int | None = None,
     guard_batch_tokens: int | None = 8192,
     metrics: bool = False,
@@ -368,16 +375,18 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[dict[str, Any]]:
         if backend == "perplexity":
-            async with _perplexity_worker(limits, telemetry, model=model) as worker:
+            async with _perplexity_worker(limits, telemetry, target, model=model) as worker:
                 worker.capacity = capacity
                 yield {"worker": worker}
             return
         if checkpoint is None:
-            async with _openai_worker(limits, telemetry) as worker:
+            async with _openai_worker(limits, telemetry, target) as worker:
                 worker.capacity = capacity
                 yield {"worker": worker}
             return
-        async with _flash_worker(checkpoint, device, limits, guard_batch_tokens, telemetry) as (
+        async with _flash_worker(
+            checkpoint, device, limits, guard_batch_tokens, telemetry, target
+        ) as (
             worker,
             flash,
         ):
@@ -393,6 +402,7 @@ def create_app(
                         device,
                         guard_batch_tokens,
                         limits,
+                        target,
                     ),
                     measure=False,
                 )
@@ -531,6 +541,7 @@ def serve(
     max_in_flight: int | None,
     model: str | None = None,
     metrics: bool = False,
+    target: TargetProfile | None = None,
 ) -> None:
     if not 1 <= port <= 65535:
         raise ConfigurationError("Choose an API port between 1 and 65535.")
@@ -555,5 +566,6 @@ def serve(
         api_token=api_token,
         metrics=metrics,
         metrics_token=metrics_token,
+        target=target,
     )
     uvicorn.run(app, host=host, port=port, workers=1)

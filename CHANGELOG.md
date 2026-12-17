@@ -2,6 +2,14 @@
 
 All notable changes to LessIsWise are documented in this file.
 
+## [0.1.1] - 2026-12-17
+
+- Recheck estimated cost, remaining requests and deadlines before sentence refinement and verification. When a limit prevents refinement, return the validated paragraph result with an explanation in coverage and warnings. Provider failures still follow the configured error policy.
+- Preserve information, author-intent and review vetoes through refinement and token fitting. Try restoring shorter budget cuts when a long cut leaves unused space. Report the token count of the actual returned text, including skipped and rolled-back results.
+- Enable boilerplate removal by default in `PruningPolicy.cleanup()`. Pass `remove_boilerplate=False` to opt out. Combining thorough checks with paragraph or two-stage granularity now selects verified inline scoring.
+- Support a target tokenizer without a price. Configure `liw serve` or `liw web` with `--encoding` or `LESSISWISE_ENCODING`. The API and web demo distinguish measured and estimated budget results.
+- Index span boundaries when planning windows, reuse the initial layout during execution and share the decision code between single-pass and two-stage inline pruning.
+
 ## [0.1.0] - 2026-12-06
 
 ### Highlights

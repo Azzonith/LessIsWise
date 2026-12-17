@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from decimal import Decimal, InvalidOperation
 from importlib.util import find_spec
@@ -61,6 +62,12 @@ def parser() -> argparse.ArgumentParser:
     api.add_argument("--port", type=int, default=8000)
     api.add_argument("--max-in-flight", type=int, help="Maximum active and queued cleanups")
     api.add_argument("--metrics", action="store_true", help="Expose Prometheus metrics at /metrics")
+    for service in (api, web):
+        service.add_argument(
+            "--encoding",
+            default=os.getenv("LESSISWISE_ENCODING"),
+            help="Target tiktoken encoding for output budgets (default: LESSISWISE_ENCODING)",
+        )
     for command in ("prune", "plan"):
         sub = commands.add_parser(command)
         sub.add_argument("input", help="UTF-8 file path, or - for stdin")
@@ -86,7 +93,7 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument("--retain-threshold", type=float)
         sub.add_argument(
             "--remove-boilerplate",
-            action="store_true",
+            action=argparse.BooleanOptionalAction,
             help="Remove model-classified routine ancillary passages (model-v1)",
         )
         sub.add_argument(
@@ -108,7 +115,7 @@ def parser() -> argparse.ArgumentParser:
             "--min-keep-probability",
             type=float,
             default=1.0,
-            help="Safety floor for --max-output-tokens (default 1.0 strict budget)",
+            help="Keep spans scoring at or above this value during budget fitting (default 1.0)",
         )
         sub.add_argument(
             "--window-chars",
@@ -141,7 +148,7 @@ def parser() -> argparse.ArgumentParser:
         )
         sub.add_argument("--provider-cached-price", type=_decimal)
         sub.add_argument("--provider-cache-write-price", type=_decimal)
-        sub.add_argument("--encoding", help="Explicit tiktoken encoding; requires target price")
+        sub.add_argument("--encoding", help="Explicit tiktoken encoding for output token counts")
         sub.add_argument(
             "--target-input-price", type=_decimal, help="USD per million target tokens"
         )
@@ -213,10 +220,15 @@ def main(argv: list[str] | None = None) -> int:
             find_spec("fastapi") is None or find_spec("uvicorn") is None
         ):
             raise ConfigurationError("Install lessiswise[api] to serve the API or browser demo.")
+        target = (
+            TargetProfile(TiktokenCounter(args.encoding), getattr(args, "target_input_price", None))
+            if args.encoding is not None
+            else None
+        )
         if args.command == "web":
             from .web import serve
 
-            serve(port=args.port)
+            serve(port=args.port, **({"target": target} if target is not None else {}))
             return 0
         if args.command == "serve":
             from .api import serve as serve_api
@@ -232,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
             }
             if args.model is not None:
                 serve_kwargs["model"] = args.model
+            if target is not None:
+                serve_kwargs["target"] = target
             serve_api(**serve_kwargs)
             return 0
         if args.input == "-":
@@ -241,13 +255,8 @@ def main(argv: list[str] | None = None) -> int:
                 text = source.read()
         if args.command == "prune":
             _validate_destinations(args)
-        target = None
-        if (args.encoding is None) != (args.target_input_price is None):
-            raise ConfigurationError(
-                "--encoding and --target-input-price must be supplied together."
-            )
-        if args.encoding is not None:
-            target = TargetProfile(TiktokenCounter(args.encoding), args.target_input_price)
+        if target is None and args.target_input_price is not None:
+            raise ConfigurationError("--target-input-price requires --encoding.")
         if args.policy_profile == "model-v1":
             selected_mode: Literal["preserve_facts", "task_focused"] = (
                 "task_focused" if args.mode == "task-focused" else "preserve_facts"
@@ -269,11 +278,12 @@ def main(argv: list[str] | None = None) -> int:
                     "passage_threshold": args.delete_threshold,
                     "on_provider_error": "raise" if args.strict else "keep",
                     "preserve_tone": args.preserve_tone,
-                    "remove_boilerplate": args.remove_boilerplate,
                     "remove_contact_details": args.remove_contact_details,
                     "max_output_tokens": args.max_output_tokens,
                     "min_keep_probability": args.min_keep_probability,
                 }
+                if args.remove_boilerplate is not None:
+                    cleanup_kwargs["remove_boilerplate"] = args.remove_boilerplate
                 if args.window_chars is not None:
                     cleanup_kwargs["window_chars"] = args.window_chars
                 policy = PruningPolicy.cleanup(**cleanup_kwargs)
@@ -287,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
                     else 0.5,
                     on_provider_error="raise" if args.strict else "keep",
                     preserve_tone=args.preserve_tone,
-                    remove_boilerplate=args.remove_boilerplate,
+                    remove_boilerplate=bool(args.remove_boilerplate),
                     remove_contact_details=args.remove_contact_details,
                 )
         else:

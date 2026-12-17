@@ -257,11 +257,17 @@ class PruningPolicy:
         if type(thorough) is not bool:
             raise ConfigurationError("thorough must be a boolean.")
         options.setdefault("shared_scoring", True)
+        options.setdefault("remove_boilerplate", mode == "preserve_facts")
         if passage_strategy is None:
             passage_strategy = (
                 "guarded"
                 if not options["shared_scoring"]
-                or (thorough and mode == "preserve_facts" and max_output_tokens is None)
+                or (
+                    thorough
+                    and mode == "preserve_facts"
+                    and max_output_tokens is None
+                    and granularity in (None, "sentence")
+                )
                 else "inline"
             )
         threshold = (

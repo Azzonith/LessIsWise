@@ -4,20 +4,20 @@ LessIsWise is a traceable, extractive text pruner for LLM pipelines (RAG, agents
 
 Three core pipeline capabilities:
 
-1. **Goal-conditioned extractive pruning (`PruningPolicy.for_goal()`)** — pass any natural-language `goal="..."` (or a built-in preset from `GOALS`) and the Decider scores spans in binary `keep`/`drop` passes. Defaults to **`granularity="two_stage"`** (single sentence pass on short docs; global 16K-char paragraph filter → conservative `0.98`-floor sentence refinement on long multi-paragraph docs — **97.6% answer recall**, **92.6% supporting-fact recall**, **90.0% reduction** on HotpotQA), or select **`granularity="paragraph"`** for maximum RAG speed/coherence (**97.6% answer recall**, **95.9% supporting-fact recall**, **83.5% reduction**, **1.23× tokens**), or **`granularity="sentence"`**.
-2. **Probability-ranked budget fitting (`max_output_tokens`)** — uses the Decider's continuous keep probabilities to drop the lowest-value spans first until the output fits a token budget, while honoring a `min_keep_probability` safety floor so critical facts are never dropped.
+1. **Goal-conditioned extractive pruning (`PruningPolicy.for_goal()`)** — pass any natural-language `goal="..."` (or a built-in preset from `GOALS`) and the Decider scores spans in binary `keep`/`drop` passes. Defaults to **`granularity="two_stage"`** (single sentence pass on short docs; global 16K-char paragraph filter → conservative `0.98`-floor sentence refinement on long multi-paragraph docs — **97.6% answer recall**, **92.6% supporting-fact recall**, **90.0% character reduction** on HotpotQA with local Flash v1.3), or select **`granularity="paragraph"`** for maximum RAG speed/coherence (**97.6% answer recall**, **95.9% supporting-fact recall**, **83.5% character reduction**, **1.23× tokens** on local Flash v1.3), or **`granularity="sentence"`**.
+2. **Probability-ranked budget fitting (`max_output_tokens`)** removes low-scoring spans first, then tries to restore shorter spans that fit. Caller protections and verification vetoes take precedence over the budget. Inspect `budget_pruning` for the actual result.
 3. **Default verbatim cleanup (`PruningPolicy.cleanup()`)** — removes routine greetings, disclaimers, boilerplate, and unrelated asides when no specific task goal is provided.
 
 ### End-to-End Benchmark: HotpotQA Multi-Hop RAG (50 Queries, Qwen3.5-4B Reader)
 
-| Variant | Reader Tokens | Token Cut | Downstream EM | Downstream F1 | E2E Median Latency | Pruner Cost (50 q) |
+| Variant | Reader Tokens | Token Cut | Downstream EM | Downstream F1 | Estimated Total Latency | Pruner Cost (50 q) |
 |---|---:|---:|---:|---:|---:|---:|
 | **Unpruned** | 80,231 | — | 66.0% | 74.27% | 583 ms | \$0.00 |
 | **LessIsWise `paragraph`** *(Perplexity Cloud Flash)* | **18,506** | **-76.9%** | **66.0%** | **76.34% (+2.1)** | **456 ms (-22%)** | **\$0.00097** |
 | **LessIsWise `two_stage`** *(Perplexity Cloud Flash)* | **13,628** | **-83.0%** | 62.0% | **75.00% (+0.7)** | **568 ms (-3%)** | **\$0.00131** |
 | **LLMLingua-2** (`rate=0.25`, CPU) | 25,630 | -68.1% | 26.0% | 38.34% (-35.9) | 1,899 ms | local CPU |
 
-See the full methodology and local Flash parity numbers in [benchmarks/HOTPOTQA_QA_BENCHMARK.md](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/HOTPOTQA_QA_BENCHMARK.md).
+Latency estimates add the separate pruner and reader medians. See the full methodology and local Flash numbers in [benchmarks/HOTPOTQA_QA_BENCHMARK.md](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/HOTPOTQA_QA_BENCHMARK.md).
 
 [See the browser demo in action](#passages-on-a-support-email).
 
@@ -91,12 +91,14 @@ curl http://127.0.0.1:8000/v1/prune \
   -d '{"text":"Hello! The VPN connection drops after five minutes."}'
 ~~~
 
-- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default), `goal` (enables `task_focused` extractive pruning for that goal), `granularity` (`two_stage` by default when `goal` is set, `sentence`, or `paragraph`), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `1.0` strict budget; lower e.g. to `0.95` to protect high-confidence spans), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
-- Regular no-goal OpenAI Passages uses one Responses request. Supplying `"goal"`, `"max_output_tokens"`, or `"thorough": true` routes to OpenAI Decisions with continuous span probabilities and concurrent windowing. Flash uses the inline-marked Decider protocol by default (and supports `goal`, `max_output_tokens`, and automatic windowing locally).
+- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default), `goal` (enables `task_focused` extractive pruning for that goal), `granularity` (`two_stage` by default when `goal` is set, `sentence`, or `paragraph`), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `1.0`, lower to `0.95` to protect more high-confidence spans during fitting), `thorough` (default `false`), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
+- Regular no-goal OpenAI Passages uses one Responses request. Supplying `"goal"`, `"max_output_tokens"`, `"thorough": true`, or a paragraph or two-stage granularity routes to OpenAI Decisions with continuous span probabilities and concurrent windowing. Flash uses the inline-marked Decider protocol by default (and supports `goal`, `max_output_tokens`, and automatic windowing locally).
 - The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, optional `coverage` and `budget_pruning` metadata, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
 - Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. OpenAI passage selection provides keep/remove decisions with empty probability maps.
 - `GET /healthz` reports the loaded backend. OpenAI readiness checks configuration at startup. Upstream access is exercised on a prune request. The schema and interactive reference are served at `/openapi.json` and `/docs`.
 - `--max-in-flight` bounds active and queued requests. The defaults are eight concurrent OpenAI requests or four Flash requests total, with one active Flash cleanup at a time. When the service is full, it returns HTTP 503 with `Retry-After`.
+
+For exact output counts, install `lessiswise[api,tokens]` and run `liw serve --backend perplexity --encoding o200k_base` with the encoding matching your reader. The same option works with `liw web`. Alternatively, set `LESSISWISE_ENCODING` before starting the service or Flash demo. Python applications can pass `target=TargetProfile(TiktokenCounter("o200k_base"))` to `create_app` or a pruner without specifying a token price. The CLI accepts `--encoding` on its own.
 
 The server binds to `127.0.0.1:8000` by default. For cross-machine calls, direct clients to a TLS-enabled ingress. You can set `LESSISWISE_API_TOKEN` to require `Authorization: Bearer <token>` on pruning requests. That token is separate from the server's OpenAI key.
 
@@ -148,7 +150,7 @@ Install the checkpoint and choose the GPU setup for your platform. The browser d
 
 ### Review the result
 
-Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), choose **Granularity** (`Two-stage (default)`, `Paragraphs (RAG · 16K)`, or `Sentences`), and optionally set **Max output tokens** (with **Safety floor** defaulting to `100% (strict)` so the budget is met by dropping the lowest-confidence spans first). Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. Review high-stakes output before reusing it.
+Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), choose **Granularity** (`Two-stage (default)`, `Paragraphs (RAG · 16K)`, or `Sentences`), and optionally set **Target tokens**. The **Safety floor** defaults to `100%`. The demo labels estimates when no tokenizer is configured. Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. Review high-stakes output before reusing it.
 
 ### Passages on a support email
 
@@ -231,6 +233,8 @@ print(result.stats.character_reduction)
 report = result.to_dict(include_text=False)
 ~~~
 
+`PruningPolicy.cleanup()` removes routine boilerplate by default. Pass `remove_boilerplate=False` to disable it. Passing `thorough=True` with `paragraph` or `two_stage` selects inline verification, including checks before whole-paragraph removal. Without a goal or token budget, thorough sentence cleanup uses the guarded strategy.
+
 Use `AsyncPruner` with `async with` and `await pruner.prune(...)` for asynchronous applications. Caller-injected HTTPX clients remain caller-owned. Sync calls do not start an asyncio event loop.
 
 The general policy supports two modes:
@@ -257,7 +261,11 @@ Synchronous `Pruner` runs windows and batches sequentially (and Flash always run
 
 ## Counts and costs
 
-Without a target tokenizer, LessIsWise reports character reduction and provider usage. It does not infer target tokens from characters.
+Without a target tokenizer, token counts in `stats` stay unavailable. Budget fitting then estimates one token per four UTF-8 bytes, rounded up. This can undercount identifiers and other dense text. With `max_output_tokens`, inspect `result.provenance["budget_pruning"]` in Python or `budget_pruning` in the API response. The `budget_status` field reports `met` or `exceeded` for exact counters and `estimated_fit` or `estimated_over` otherwise. Check both `exact_counter` and `budget_met` before relying on a fit. The target covers only the returned text.
+
+Budget fitting tries up to 64 restorations in descending keep-score order and recounts the rendered text for each trial. Only passages removed for budget reasons may return. Protected or unassessed content, verified retention and the keep-probability floor can leave the result above the target.
+
+If the remaining request, time or estimated cost allowance cannot cover a deferred stage, `coverage.complete` is false. Check `coverage.refinement_skip_reason` or `coverage.verification_skip_reason` and the warnings. The engine retains the paragraph result when refinement cannot start and retains passages whose removal could not be verified.
 
 The `tokens` extra provides `TiktokenCounter`. For example, `TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.00"))` measures that explicit encoding and estimates savings at a caller-chosen price. Select an encoding matching your target model; this example does not assert a model-to-encoding mapping.
 

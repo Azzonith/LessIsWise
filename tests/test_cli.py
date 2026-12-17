@@ -6,6 +6,46 @@ from lessiswise.cli import main
 from lessiswise.models import text_hash
 
 
+def test_encoding_without_price_flows_to_both_services_and_cli(monkeypatch, tmp_path, capsys):
+    class Counter:
+        exact = True
+
+        def __init__(self, encoding):
+            self.basis = encoding
+
+        def count(self, text):
+            return len(text)
+
+    calls = []
+    monkeypatch.setattr("lessiswise.cli.TiktokenCounter", Counter)
+    monkeypatch.setattr("lessiswise.api.serve", lambda **kwargs: calls.append(kwargs))
+    monkeypatch.setattr("lessiswise.web.serve", lambda **kwargs: calls.append(kwargs))
+    monkeypatch.setenv("LESSISWISE_ENCODING", "server-default")
+    assert main(["serve", "--backend", "perplexity", "--encoding", "override"]) == 0
+    assert main(["web"]) == 0
+    assert [c["target"].counter.basis for c in calls] == ["override", "server-default"]
+    assert all(c["target"].input_per_million is None for c in calls)
+    source, _ = prepare(tmp_path)
+    assert (
+        main(
+            [
+                "plan",
+                str(source),
+                "--provider",
+                "perplexity",
+                "--encoding",
+                "counter",
+                "--policy-profile",
+                "model-v1",
+                "--max-output-tokens",
+                "5",
+            ]
+        )
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out)["requests"]
+
+
 def prepare(tmp_path, text="Hello! My name is George."):
     source = tmp_path / "source.txt"
     source.write_text(text, encoding="utf-8", newline="")

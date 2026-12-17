@@ -56,11 +56,11 @@
           </select>
         </div>
         <div class="pipeline-control pipeline-budget">
-          <label for="max-output-tokens">Max output tokens <span>optional</span></label>
+          <label for="max-output-tokens">Target tokens <span id="budget-basis">optional</span></label>
           <input id="max-output-tokens" type="number" min="1" step="1" placeholder="e.g. 500">
         </div>
         <div class="pipeline-control pipeline-floor">
-          <label for="min-keep-probability">Safety floor <output id="min-keep-value" for="min-keep-probability">100% (strict)</output></label>
+          <label for="min-keep-probability">Safety floor <output id="min-keep-value" for="min-keep-probability">100%</output></label>
           <input id="min-keep-probability" type="range" min="50" max="100" step="1" value="100">
         </div>
       </div>

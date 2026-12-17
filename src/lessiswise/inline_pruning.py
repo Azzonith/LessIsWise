@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Generator, Mapping
-from dataclasses import dataclass, replace
+from bisect import bisect_left, bisect_right
+from collections.abc import Callable, Generator, Mapping
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .accounting import TokenCounter, count_tokens
@@ -20,10 +21,10 @@ from .models import (
     merge_ranges,
 )
 from .passage_selection import REVIEW_RULE
-from .planning import request_tokens
+from .planning import estimate_request
 from .policy import DEFAULT_PARAGRAPH_WINDOW_CHARS, PruningPolicy
-from .providers.base import ProviderInfo, RequestTokenEstimator
-from .rendering import PassageOutcome, identity_map, render_deletions, validate_mapping
+from .providers.base import ProviderInfo
+from .rendering import PassageOutcome, render_deletions, validate_mapping
 from .segmentation import fenced_ranges, sentence_ranges
 from .staged_pruning import PASSAGE_RENDERER_VERSION, passage_removals
 
@@ -38,6 +39,8 @@ TASK_OPTIONS = ("keep", "drop")
 DEFAULT_OVERLAP_PARAGRAPHS = 1
 MAX_OVERLAP_CHARS = 1000
 STAGE2_MIN_DELETE_THRESHOLD = 0.98
+# Each trial renders and tokenizes the full result. Bound work on dense documents.
+MAX_REFILL_TRIALS = 64
 _LITERAL_MARKER = re.compile(r"<(?=/?s[0-9]+>)")
 _PARAGRAPH_BREAK = re.compile(r"\r?\n[ \t]*\r?\n")
 
@@ -68,6 +71,12 @@ class _Window:
     state: str
     request: DecisionRequest
     estimated_tokens: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _InlinePlan(Plan):
+    windows: tuple[_Window, ...] = field(repr=False)
+    windows_total: int
 
 
 def inline_units(
@@ -177,6 +186,8 @@ def paragraph_units(
 def _split_oversized_blocks(
     blocks: list[SourceRange],
     eligible: tuple[Unit, ...],
+    starts: tuple[int, ...],
+    ends: tuple[int, ...],
     window_chars: int,
     max_spans: int,
 ) -> list[SourceRange]:
@@ -186,7 +197,7 @@ def _split_oversized_blocks(
         if blk.end - blk.start <= window_chars:
             expanded.append(blk)
             continue
-        inside = [u for u in eligible if blk.start <= u.source.start and u.source.end <= blk.end]
+        inside = eligible[bisect_left(starts, blk.start) : bisect_right(ends, blk.end)]
         if len(inside) <= 1:
             expanded.append(blk)
             continue
@@ -382,12 +393,6 @@ def _verify_request(
     return DecisionRequest(window.state, tuple(questions), shared_edit_context=False)
 
 
-def _estimate(provider: ProviderInfo, request: DecisionRequest) -> int:
-    if isinstance(provider, RequestTokenEstimator):
-        return provider.estimate_request_tokens(request)
-    return request_tokens(request, provider.capabilities.framing_tokens)
-
-
 def _layout_blocks(text: str) -> list[SourceRange]:
     """Paragraph blocks separated by blank lines, keeping fenced code blocks intact."""
     fences = fenced_ranges(text)
@@ -428,10 +433,12 @@ def _build_windows(
     token_limit = min(caps.max_context_tokens, caps.max_request_tokens)
     options_per_span = len(_options_for(policy))
     review_slot = 1 if policy.mode == "preserve_facts" else 0
-    max_spans = max(1, min(80, (caps.max_questions - review_slot) // options_per_span))
+    max_spans = min(80, (caps.max_questions - review_slot) // options_per_span)
     eligible = tuple(u for u in units if u.eligible)
     if not eligible:
         return (), 0
+    if max_spans < 1:
+        return (), 1
 
     def try_fit(
         index: int,
@@ -451,7 +458,7 @@ def _build_windows(
                 state, numbered, req = _window_request(
                     text, index, c_start, c_end, own_start, own_end, win_units, policy, goal
                 )
-                est = _estimate(provider, req)
+                est = estimate_request(provider, req)
                 if est <= token_limit:
                     return [
                         _Window(
@@ -489,14 +496,18 @@ def _build_windows(
         state, numbered, req = _window_request(
             text, 0, 0, len(text), 0, len(text), eligible, policy, goal
         )
-        est = _estimate(provider, req)
+        est = estimate_request(provider, req)
         if est <= token_limit:
             return (_Window(0, 0, len(text), 0, len(text), numbered, state, req, est),), 1
         if policy.window_chars is None:
             return (), 1
 
     window_chars = policy.window_chars or 3500
-    blocks = _split_oversized_blocks(_layout_blocks(text), eligible, window_chars, max_spans)
+    starts = tuple(u.source.start for u in eligible)
+    ends = tuple(u.source.end for u in eligible)
+    blocks = _split_oversized_blocks(
+        _layout_blocks(text), eligible, starts, ends, window_chars, max_spans
+    )
     if not blocks:
         return (), 0
 
@@ -505,9 +516,7 @@ def _build_windows(
     g_start_idx = 0
     g_span_count = 0
     for idx, blk in enumerate(blocks):
-        blk_eligible = sum(
-            1 for u in eligible if blk.start <= u.source.start and u.source.end <= blk.end
-        )
+        blk_eligible = max(0, bisect_right(ends, blk.end) - bisect_left(starts, blk.start))
         cur_chars = blk.end - blocks[g_start_idx].start
         if idx > g_start_idx and (
             cur_chars > window_chars or g_span_count + blk_eligible > max_spans
@@ -524,9 +533,7 @@ def _build_windows(
     for first_idx, last_idx in block_groups:
         own_start = blocks[first_idx].start
         own_end = blocks[last_idx].end
-        owned = tuple(
-            u for u in eligible if own_start <= u.source.start and u.source.end <= own_end
-        )
+        owned = eligible[bisect_left(starts, own_start) : bisect_right(ends, own_end)]
         if not owned:
             continue
         prev_block = blocks[max(0, first_idx - DEFAULT_OVERLAP_PARAGRAPHS)]
@@ -575,7 +582,7 @@ def _build_windows(
                         num,
                         st,
                         rq,
-                        _estimate(provider, rq),
+                        estimate_request(provider, rq),
                     )
                 assessed.append(item)
                 total_attempted += 1
@@ -600,7 +607,6 @@ def make_inline_plan(
             policy,
             granularity="paragraph",
             window_chars=_stage1_window_chars(policy),
-            verify_removals=False,
             max_output_tokens=None,
         )
     elif policy.granularity == "paragraph":
@@ -613,27 +619,36 @@ def make_inline_plan(
         return Plan(units, protected, (), (), "empty_input")
     if not policy.passage_cleanup or not any(u.eligible for u in units):
         return Plan(units, protected, (), (), "no_candidates")
-    windows, attempted = _build_windows(text, units, provider, plan_policy, goal)
-    if not windows:
-        return Plan(units, protected, (), (), "context_limit")
-    requests = tuple(w.request for w in windows)
-    estimates = tuple(w.estimated_tokens for w in windows)
-    reserved_requests = len(windows) if plan_policy.verify_removals else 0
-    reserved_input = (
-        sum(_estimate(provider, _verify_request(w, w.numbered, plan_policy)) for w in windows)
-        if plan_policy.verify_removals
-        else 0
+    return _window_plan(text, units, protected, provider, plan_policy, goal, use_two_stage)
+
+
+def _window_plan(
+    text: str,
+    units: tuple[Unit, ...],
+    protected: tuple[SourceRange, ...],
+    provider: ProviderInfo,
+    policy: PruningPolicy,
+    goal: str | None,
+    use_two_stage: bool = False,
+) -> _InlinePlan:
+    windows, attempted = _build_windows(text, units, provider, policy, goal)
+    guards = (
+        tuple(_verify_request(w, w.numbered, policy) for w in windows)
+        if policy.verify_removals
+        else ()
     )
-    reserved_output = 0
-    return Plan(
+    return _InlinePlan(
         units,
         protected,
-        requests,
-        estimates,
-        reserved_requests=reserved_requests,
-        reserved_input_tokens=reserved_input,
-        reserved_output_tokens=reserved_output,
+        tuple(w.request for w in windows),
+        tuple(w.estimated_tokens for w in windows),
+        skip_reason=None if windows else "context_limit",
+        reserved_requests=len(guards),
+        reserved_input_tokens=sum(estimate_request(provider, req) for req in guards),
+        reserved_output_tokens=sum(len(req.questions) * 64 for req in guards),
         deferred_stages=("sentence_refinement",) if use_two_stage else (),
+        windows=windows,
+        windows_total=attempted,
     )
 
 
@@ -642,12 +657,11 @@ def _apply_budget_pruning(
     units: tuple[Unit, ...],
     base_dropped: set[str],
     keep_probs: Mapping[str, float],
-    protected_units: set[str],
     effective_protected: tuple[SourceRange, ...],
     max_output_tokens: int,
     min_keep_probability: float,
     counter: TokenCounter,
-) -> tuple[set[str], set[str], dict[str, Any]]:
+) -> set[str]:
     """Drop lowest keep-probability eligible spans until output fits max_output_tokens."""
 
     def render_tokens(drop_ids: set[str]) -> int:
@@ -658,44 +672,19 @@ def _apply_budget_pruning(
 
     initial_tokens = render_tokens(base_dropped)
     if initial_tokens <= max_output_tokens:
-        return (
-            set(base_dropped),
-            set(),
-            {
-                "target_tokens": max_output_tokens,
-                "achieved_tokens": initial_tokens,
-                "budget_met": True,
-                "min_keep_probability": min_keep_probability,
-                "extra_spans_dropped": 0,
-                "counter_basis": counter.basis,
-                "exact_counter": counter.exact,
-            },
-        )
+        return set()
 
     candidates = [
         (keep_probs[u.id], idx, u.id)
         for idx, u in enumerate(units)
         if u.eligible
         and u.id not in base_dropped
-        and u.id not in protected_units
         and u.id in keep_probs
         and keep_probs[u.id] < min_keep_probability
     ]
     candidates.sort(key=lambda item: (item[0], item[1]))
     if not candidates:
-        return (
-            set(base_dropped),
-            set(),
-            {
-                "target_tokens": max_output_tokens,
-                "achieved_tokens": initial_tokens,
-                "budget_met": False,
-                "min_keep_probability": min_keep_probability,
-                "extra_spans_dropped": 0,
-                "counter_basis": counter.basis,
-                "exact_counter": counter.exact,
-            },
-        )
+        return set()
 
     # Binary search for the smallest prefix of candidates that meets max_output_tokens.
     lo, hi = 1, len(candidates)
@@ -720,28 +709,56 @@ def _apply_budget_pruning(
 
     extra_dropped = {item[2] for item in candidates[:best_k]}
     final_dropped = base_dropped | extra_dropped
-    return (
-        final_dropped,
-        extra_dropped,
-        {
-            "target_tokens": max_output_tokens,
-            "achieved_tokens": best_tokens,
-            "budget_met": best_tokens <= max_output_tokens,
-            "min_keep_probability": min_keep_probability,
-            "extra_spans_dropped": len(extra_dropped),
-            "counter_basis": counter.basis,
-            "exact_counter": counter.exact,
-        },
-    )
+    # A long span at the cutoff can leave enough space for several shorter ones.
+    # Only reconsider budget cuts. Whitespace joins and subword tokenization make
+    # the cost of restoring a span dependent on its neighbours.
+    for _, _, unit_id in reversed(candidates[max(0, best_k - MAX_REFILL_TRIALS) : best_k]):
+        if best_tokens >= max_output_tokens:
+            break
+        trial_tokens = render_tokens(final_dropped - {unit_id})
+        if trial_tokens <= max_output_tokens:
+            extra_dropped.remove(unit_id)
+            final_dropped.remove(unit_id)
+            best_tokens = trial_tokens
+    return extra_dropped
+
+
+def budget_report(
+    output: str,
+    policy: PruningPolicy,
+    counter: TokenCounter | None,
+    output_tokens: int | None,
+    decisions: tuple[SpanDecision, ...],
+) -> dict[str, Any]:
+    """Report the final returned text, including skipped and rolled-back results."""
+    assert policy.max_output_tokens is not None
+    counter = counter or _FALLBACK_COUNTER
+    achieved = count_tokens(counter, output) if output_tokens is None else output_tokens
+    met = achieved <= policy.max_output_tokens
+    return {
+        "target_tokens": policy.max_output_tokens,
+        "achieved_tokens": achieved,
+        "budget_met": met,
+        "budget_status": (
+            ("met" if met else "exceeded")
+            if counter.exact
+            else ("estimated_fit" if met else "estimated_over")
+        ),
+        "min_keep_probability": policy.min_keep_probability,
+        "extra_spans_dropped": sum(d.reason == "budget_ranked_removal" for d in decisions),
+        "counter_basis": counter.basis,
+        "exact_counter": counter.exact,
+    }
 
 
 def _map_to_original(
     local: SourceRange,
     segments: list[tuple[int, int, int]],
 ) -> SourceRange:
-    for kept_start, orig_start, length in segments:
-        kept_end = kept_start + length
-        if kept_start <= local.start and local.end <= kept_end:
+    idx = bisect_right(segments, local.start, key=lambda segment: segment[0]) - 1
+    if idx >= 0:
+        kept_start, orig_start, length = segments[idx]
+        if local.end <= kept_start + length:
             return SourceRange(
                 orig_start + (local.start - kept_start),
                 orig_start + (local.end - kept_start),
@@ -749,460 +766,251 @@ def _map_to_original(
     raise ResponseError("Failed to map Stage 2 span back to original document offsets.")
 
 
-def _two_stage_inline_program(
+@dataclass(frozen=True, slots=True)
+class _ScoredSpan:
+    unit: Unit
+    stage: str | None
+    probabilities: dict[str, float] = field(default_factory=dict)
+    removal_probability: float = 0.0
+    information: float | None = None
+    intent: float | None = None
+    retained_by: str | None = None
+    removed: bool = False
+
+    def decision(self, mode: str, budget_removed: bool) -> SpanDecision:
+        if self.retained_by:
+            reason = self.retained_by
+        elif budget_removed:
+            reason = "budget_ranked_removal"
+        elif not self.removed:
+            reason = "model_keep_or_uncertain"
+        elif self.stage == "stage1_paragraph":
+            reason = "stage1_paragraph_removed"
+        else:
+            reason = "irrelevant_to_goal" if mode == "task_focused" else "inline_passage_removed"
+        scores: dict[str, float] = {}
+        if self.probabilities:
+            scores = {"keep": self.probabilities["keep"], "filler": self.removal_probability}
+            scores.update(self.probabilities)
+        if self.information is not None:
+            scores["information"] = self.information
+        if self.intent is not None:
+            scores["author_intent"] = self.intent
+        return SpanDecision(
+            self.unit.id,
+            self.unit.source,
+            not (self.removed or budget_removed),
+            reason,
+            tuple(scores.items()),
+        )
+
+    def audit_row(self, decision: SpanDecision) -> dict[str, Any]:
+        role = "keep" if decision.keep else "remove"
+        if not self.unit.eligible:
+            role = self.unit.protections[0]
+        elif decision.reason == "window_unassessed":
+            role = "unassessed"
+        return {
+            "id": self.unit.id,
+            "start": self.unit.source.start,
+            "end": self.unit.source.end,
+            "role": role,
+            "probabilities": self.probabilities,
+            "information_probability": self.information,
+            "author_intent_probability": self.intent,
+            "preservation_checks": "checked" if self.information is not None else "not_scored",
+            "removal_probability": self.removal_probability,
+            "removed": not decision.keep,
+            "retention_reason": self.retained_by,
+            "word_editing": (
+                "protected_review_task"
+                if decision.reason == "protected_review_task"
+                else "eligible"
+                if decision.keep
+                else "removed_passage"
+            ),
+            **({"budget_removed": True} if decision.reason == "budget_ranked_removal" else {}),
+            **({"stage": self.stage} if self.stage else {}),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class _ScoringPass:
+    spans: tuple[_ScoredSpan, ...]
+    stage_audit: dict[str, Any]
+    review: dict[str, Any] | None
+    verification_skip_reason: str | None
+
+
+type _BudgetCheck = Callable[[Plan], str | None]
+
+
+def _score_windows(
+    plan: _InlinePlan,
+    policy: PruningPolicy,
+    provider: ProviderInfo,
+    check_budget: _BudgetCheck,
+    stage: str | None,
+) -> Generator[tuple[DecisionRequest, ...], Mapping[str, float], _ScoringPass]:
+    """Score one pass and attach every preservation veto to the span it protects."""
+    scores = yield plan.requests
+    options = _options_for(policy)
+    removable = _removable_options(policy)
+    review = None
+    protected_windows: set[int] = set()
+    if policy.mode == "preserve_facts":
+        for w in plan.windows:
+            if scores[f"w{w.index}.document_review.context_required"] >= 0.5:
+                protected_windows.add(w.index)
+        # Window zero of the original document can protect the entire source.
+        protect_document = stage != "stage2_sentence" and 0 in protected_windows
+        if protect_document:
+            protected_windows = {w.index for w in plan.windows}
+        review = {
+            "probability": scores["w0.document_review.context_required"],
+            "threshold": 0.5,
+            "protected_document": protect_document,
+            "protected_windows": sorted(protected_windows),
+        }
+
+    assessed: dict[str, _ScoredSpan] = {}
+    guards: list[DecisionRequest] = []
+    for w in plan.windows:
+        proposed = []
+        for number, unit in w.numbered:
+            probs = {label: scores[f"{unit.id}.{label}"] for label in options}
+            if not math.isclose(sum(probs.values()), 1.0, abs_tol=1e-5):
+                raise ResponseError("Action probabilities must form one distribution.")
+            probability = sum(probs[label] for label in removable)
+            protected = w.index in protected_windows
+            remove = not protected and probability > policy.delete_threshold
+            assessed[unit.id] = _ScoredSpan(
+                unit,
+                stage,
+                probs,
+                probability,
+                retained_by="protected_review_task" if protected else None,
+                removed=remove,
+            )
+            if remove and policy.verify_removals:
+                proposed.append((number, unit))
+        if proposed:
+            guards.append(_verify_request(w, tuple(proposed), policy))
+
+    guard_scores: Mapping[str, float] = {}
+    skip_reason = None
+    if guards:
+        guard_plan = Plan(
+            plan.units,
+            plan.protected_ranges,
+            tuple(guards),
+            tuple(estimate_request(provider, req) for req in guards),
+        )
+        caps = provider.capabilities
+        if max(guard_plan.estimated_input_tokens) > min(
+            caps.max_request_tokens, caps.max_context_tokens
+        ):
+            skip_reason = "context_limit"
+        else:
+            skip_reason = check_budget(guard_plan)
+        if skip_reason is None:
+            guard_scores = yield guard_plan.requests
+
+    spans = []
+    for unit in plan.units:
+        if not unit.eligible or unit.id not in assessed:
+            reason = unit.protections[0] if not unit.eligible else "window_unassessed"
+            spans.append(_ScoredSpan(unit, stage, retained_by=reason))
+            continue
+        span = assessed[unit.id]
+        if span.removed and policy.verify_removals:
+            info = guard_scores.get(f"{unit.id}.information")
+            intent = guard_scores.get(f"{unit.id}.author_intent")
+            veto = None
+            if skip_reason:
+                veto = "verification_skipped"
+            elif policy.mode == "preserve_facts" and (intent is None or intent >= 0.5):
+                veto = "author_intent"
+            elif info is None or info >= policy.passage_information_threshold:
+                veto = "concrete_information"
+            span = replace(
+                span, information=info, intent=intent, retained_by=veto, removed=veto is None
+            )
+        spans.append(span)
+
+    slots = len(assessed) + (len(plan.windows) if review else 0)
+    stage_audit = {
+        "name": {
+            "stage1_paragraph": "stage1_paragraphs",
+            "stage2_sentence": "stage2_sentences",
+        }.get(stage or "", "inline_windows"),
+        "count": len(assessed),
+        "windows": len(plan.windows),
+        "classification_scores": slots,
+        "preservation_scores": len(guard_scores),
+        "scores": slots + len(guard_scores),
+        "guarded_passages": sum(s.information is not None for s in spans),
+        "role_names": options,
+    }
+    return _ScoringPass(tuple(spans), stage_audit, review, skip_reason)
+
+
+def _refinement_plan(
     text: str,
-    plan: Plan,
+    plan: _InlinePlan,
+    first: _ScoringPass,
     provider: ProviderInfo,
     policy: PruningPolicy,
     goal: str | None,
-    *,
-    max_output_tokens: int | None = None,
-    token_counter: TokenCounter | None = None,
-) -> Generator[DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], PassageOutcome]:
-    stage1_policy = replace(
-        policy,
-        granularity="paragraph",
-        window_chars=_stage1_window_chars(policy),
-        verify_removals=False,
-        max_output_tokens=None,
-    )
-    para_windows, total_para_windows = _build_windows(
-        text, plan.units, provider, stage1_policy, goal
-    )
-    if not para_windows:
-        mapping = identity_map(text)
-        empty_decisions = tuple(
-            SpanDecision(u.id, u.source, True, "context_limit") for u in plan.units
-        )
-        return empty_decisions, (text, mapping), {"strategy": policy.prompt_version}
-
-    # Stage 1: global paragraph-level filtering.
-    stage1_scores: dict[str, float] = dict((yield tuple(w.request for w in para_windows)))
-    review_extra = 1 if policy.mode == "preserve_facts" else 0
-    stage1_slots = sum(len(w.numbered) + review_extra for w in para_windows)
-
-    review_probs: dict[int, float] = {}
-    doc_review_protected = False
-    protected_para_windows: set[int] = set()
-    if policy.mode == "preserve_facts":
-        for w in para_windows:
-            prob = stage1_scores[f"w{w.index}.document_review.context_required"]
-            review_probs[w.index] = prob
-            if prob >= 0.5:
-                protected_para_windows.add(w.index)
-                if w.index == 0:
-                    doc_review_protected = True
-        if doc_review_protected:
-            protected_para_windows = {w.index for w in para_windows}
-
-    options = _options_for(policy)
-    removable = _removable_options(policy)
-    para_probs: dict[str, dict[str, float]] = {}
-    para_keep_probs: dict[str, float] = {}
-    para_rem_probs: dict[str, float] = {}
-    assessed_para_ids: set[str] = set()
-    review_protected_paras: set[str] = set()
-
-    for w in para_windows:
-        if w.index in protected_para_windows:
-            review_protected_paras.update(u.id for _, u in w.numbered)
-        for _, unit in w.numbered:
-            assessed_para_ids.add(unit.id)
-            probs = {label: stage1_scores[f"{unit.id}.{label}"] for label in options}
-            if not math.isclose(sum(probs.values()), 1.0, abs_tol=1e-5):
-                raise ResponseError("Action probabilities must form one distribution.")
-            para_probs[unit.id] = probs
-            para_keep_probs[unit.id] = probs["keep"]
-            para_rem_probs[unit.id] = sum(probs[label] for label in removable)
-
-    stage1_dropped_units: list[Unit] = []
-    kept_paras: list[Unit] = []
-    for unit in plan.units:
-        if (
-            unit.eligible
-            and unit.id in assessed_para_ids
-            and unit.id not in review_protected_paras
-            and para_rem_probs[unit.id] > policy.delete_threshold
-        ):
-            stage1_dropped_units.append(unit)
-        else:
-            kept_paras.append(unit)
-
-    # Build compact Stage 2 text from surviving paragraphs while preserving original coordinates.
-    kept_parts: list[str] = []
+) -> tuple[_InlinePlan, list[tuple[int, int, int]]]:
+    """Keep retained paragraphs as context and project protected ranges into that text."""
+    parts: list[str] = []
     segments: list[tuple[int, int, int]] = []
+    protected: list[SourceRange] = []
     cursor = 0
-    for idx, p_unit in enumerate(kept_paras):
-        if idx > 0:
-            kept_parts.append("\n\n")
+    for span in first.spans:
+        if span.removed:
+            continue
+        if parts:
+            parts.append("\n\n")
             cursor += 2
-        slice_text = text[p_unit.source.start : p_unit.source.end]
-        segments.append((cursor, p_unit.source.start, len(slice_text)))
-        kept_parts.append(slice_text)
-        cursor += len(slice_text)
-    kept_text = "".join(kept_parts)
-
-    kept_protected_list: list[SourceRange] = []
-    for p_range in plan.protected_ranges:
-        for kept_start, orig_start, length in segments:
-            orig_end = orig_start + length
-            ov_start = max(p_range.start, orig_start)
-            ov_end = min(p_range.end, orig_end)
-            if ov_start < ov_end:
-                kept_protected_list.append(
-                    SourceRange(
-                        kept_start + (ov_start - orig_start),
-                        kept_start + (ov_end - orig_start),
+        source = span.unit.source
+        part = text[source.start : source.end]
+        segments.append((cursor, source.start, len(part)))
+        parts.append(part)
+        if span.retained_by and span.unit.eligible:
+            # A veto or an unassessed window protects the whole paragraph.
+            protected.append(SourceRange(cursor, cursor + len(part)))
+        elif "caller_protected" in span.unit.protections:
+            for item in plan.protected_ranges:
+                start, end = max(item.start, source.start), min(item.end, source.end)
+                if start < end:
+                    protected.append(
+                        SourceRange(cursor + start - source.start, cursor + end - source.start)
                     )
-                )
-    kept_protected = merge_ranges(tuple(kept_protected_list), len(kept_text))
+        cursor += len(part)
+    retained = "".join(parts)
+    local_ranges = merge_ranges(tuple(protected), len(retained))
+    units = inline_units(retained, local_ranges, protect_fences=policy.mode == "preserve_facts")
+    return _window_plan(retained, units, local_ranges, provider, policy, goal), segments
 
-    stage2_threshold = max(policy.delete_threshold, STAGE2_MIN_DELETE_THRESHOLD)
-    stage2_policy = replace(policy, granularity="sentence", delete_threshold=stage2_threshold)
-    stage2_local_units = (
-        inline_units(kept_text, kept_protected, protect_fences=policy.mode == "preserve_facts")
-        if kept_text.strip() and not doc_review_protected
-        else ()
-    )
-    stage2_windows: tuple[_Window, ...] = ()
-    total_stage2_windows = 0
-    stage2_scores: dict[str, float] = {}
-    stage2_slots = 0
-    stage2_verify_slots = 0
-    stage2_proposed: dict[int, tuple[tuple[int, Unit], ...]] = {}
-    stage2_unit_probs: dict[str, dict[str, float]] = {}
-    stage2_keep_probs: dict[str, float] = {}
-    stage2_rem_probs: dict[str, float] = {}
-    stage2_assessed_ids: set[str] = set()
-    stage2_review_protected: set[str] = set()
 
-    if any(u.eligible for u in stage2_local_units):
-        stage2_windows, total_stage2_windows = _build_windows(
-            kept_text, stage2_local_units, provider, stage2_policy, goal
-        )
-    if stage2_windows:
-        stage2_scores = dict((yield tuple(w.request for w in stage2_windows)))
-        stage2_slots = sum(len(w.numbered) + review_extra for w in stage2_windows)
-        protected_s2_windows: set[int] = set()
-        if policy.mode == "preserve_facts":
-            for w in stage2_windows:
-                prob = stage2_scores[f"w{w.index}.document_review.context_required"]
-                if prob >= 0.5:
-                    protected_s2_windows.add(w.index)
-        for w in stage2_windows:
-            if w.index in protected_s2_windows:
-                stage2_review_protected.update(u.id for _, u in w.numbered)
-            proposed: list[tuple[int, Unit]] = []
-            for number, unit in w.numbered:
-                stage2_assessed_ids.add(unit.id)
-                probs = {label: stage2_scores[f"{unit.id}.{label}"] for label in options}
-                if not math.isclose(sum(probs.values()), 1.0, abs_tol=1e-5):
-                    raise ResponseError("Action probabilities must form one distribution.")
-                stage2_unit_probs[unit.id] = probs
-                stage2_keep_probs[unit.id] = probs["keep"]
-                rem_prob = sum(probs[label] for label in removable)
-                stage2_rem_probs[unit.id] = rem_prob
-                if w.index not in protected_s2_windows and rem_prob > stage2_threshold:
-                    proposed.append((number, unit))
-            if proposed:
-                stage2_proposed[w.index] = tuple(proposed)
-        if policy.verify_removals and stage2_proposed:
-            verify_reqs = tuple(
-                _verify_request(w, stage2_proposed[w.index], stage2_policy)
-                for w in stage2_windows
-                if w.index in stage2_proposed
-            )
-            stage2_verify_slots = sum(len(r.questions) for r in verify_reqs)
-            stage2_scores.update((yield verify_reqs))
-
-    # Map Stage 2 sentence units back into original document coordinates and merge with Stage 1.
-    mapped_stage2_units: list[Unit] = [
-        Unit(
-            u.id,
-            _map_to_original(u.source, segments),
-            u.block,
-            u.kind,
-            u.protections,
-        )
-        for u in stage2_local_units
-    ]
-    if doc_review_protected or not mapped_stage2_units:
-        combined_units: tuple[Unit, ...] = plan.units
-        use_stage2_units = False
-    else:
-        combined_units = tuple(
-            sorted((*stage1_dropped_units, *mapped_stage2_units), key=lambda u: u.source.start)
-        )
-        use_stage2_units = True
-
-    dropped: set[str] = {u.id for u in stage1_dropped_units}
-    keep_probs: dict[str, float] = {}
-    protected_unit_ids: set[str] = set()
-    rows: list[dict[str, Any]] = []
-    stage1_dropped_ids = set(dropped)
-
-    for unit in combined_units:
-        if unit.id in stage1_dropped_ids:
-            probs = para_probs[unit.id]
-            rem_prob = para_rem_probs[unit.id]
-            keep_probs[unit.id] = para_keep_probs[unit.id]
-            rows.append(
-                {
-                    "id": unit.id,
-                    "start": unit.source.start,
-                    "end": unit.source.end,
-                    "role": "remove",
-                    "probabilities": probs,
-                    "removal_probability": rem_prob,
-                    "removed": True,
-                    "stage": "stage1_paragraph",
-                    "word_editing": "removed_passage",
-                }
-            )
+def _merge_stages(
+    first: _ScoringPass,
+    second: _ScoringPass,
+    segments: list[tuple[int, int, int]],
+) -> tuple[_ScoredSpan, ...]:
+    # Preserve the paragraph-level evidence for vetoes as well as approved cuts.
+    fixed = [s for s in first.spans if s.removed or (s.retained_by and s.unit.eligible)]
+    protected_starts = [s.unit.source.start for s in fixed]
+    merged = fixed.copy()
+    for span in second.spans:
+        source = _map_to_original(span.unit.source, segments)
+        idx = bisect_right(protected_starts, source.start) - 1
+        if idx >= 0 and source.end <= fixed[idx].unit.source.end:
             continue
-        if not unit.eligible:
-            rows.append(
-                {
-                    "id": unit.id,
-                    "start": unit.source.start,
-                    "end": unit.source.end,
-                    "role": unit.protections[0],
-                    "probabilities": {},
-                    "removal_probability": 0.0,
-                    "removed": False,
-                    "word_editing": "eligible",
-                }
-            )
-            continue
-        if not use_stage2_units:
-            probs = para_probs.get(unit.id, {})
-            keep_probs[unit.id] = para_keep_probs.get(unit.id, 1.0)
-            if unit.id in review_protected_paras:
-                protected_unit_ids.add(unit.id)
-            rows.append(
-                {
-                    "id": unit.id,
-                    "start": unit.source.start,
-                    "end": unit.source.end,
-                    "role": "keep",
-                    "probabilities": probs,
-                    "removal_probability": para_rem_probs.get(unit.id, 0.0),
-                    "removed": False,
-                    "word_editing": (
-                        "protected_review_task" if unit.id in review_protected_paras else "eligible"
-                    ),
-                }
-            )
-            continue
-        if unit.id not in stage2_assessed_ids:
-            rows.append(
-                {
-                    "id": unit.id,
-                    "start": unit.source.start,
-                    "end": unit.source.end,
-                    "role": "unassessed",
-                    "probabilities": {},
-                    "removal_probability": 0.0,
-                    "removed": False,
-                    "word_editing": "eligible",
-                }
-            )
-            continue
-        probs = stage2_unit_probs[unit.id]
-        rem_prob = stage2_rem_probs[unit.id]
-        keep_probs[unit.id] = stage2_keep_probs[unit.id]
-        info_prob = stage2_scores.get(f"{unit.id}.information")
-        intent_prob = stage2_scores.get(f"{unit.id}.author_intent")
-        is_review_protected = unit.id in stage2_review_protected
-        if is_review_protected:
-            protected_unit_ids.add(unit.id)
-        drop = False
-        retention_reason: str | None = None
-        if not is_review_protected and rem_prob > stage2_threshold:
-            if not policy.verify_removals:
-                drop = True
-            else:
-                info_ok = info_prob is not None and info_prob < policy.passage_information_threshold
-                intent_ok = (
-                    True
-                    if policy.mode == "task_focused"
-                    else (intent_prob is not None and intent_prob < 0.5)
-                )
-                if info_ok and intent_ok:
-                    drop = True
-                elif not intent_ok:
-                    retention_reason = "author_intent"
-                else:
-                    retention_reason = "concrete_information"
-        if drop:
-            dropped.add(unit.id)
-        rows.append(
-            {
-                "id": unit.id,
-                "start": unit.source.start,
-                "end": unit.source.end,
-                "role": "remove" if drop else "keep",
-                "probabilities": probs,
-                "information_probability": info_prob,
-                "author_intent_probability": intent_prob,
-                "preservation_checks": "checked" if info_prob is not None else "not_scored",
-                "removal_probability": rem_prob,
-                "removed": drop,
-                "retention_reason": retention_reason,
-                "stage": "stage2_sentence",
-                "word_editing": (
-                    "protected_review_task"
-                    if is_review_protected
-                    else "removed_passage"
-                    if drop
-                    else "eligible"
-                ),
-            }
-        )
-
-    extra_protected = tuple(u.source for u in combined_units if not u.eligible)
-    effective_protected = merge_ranges((*plan.protected_ranges, *extra_protected), len(text))
-
-    effective_budget = (
-        max_output_tokens if max_output_tokens is not None else policy.max_output_tokens
-    )
-    budget_audit: dict[str, Any] | None = None
-    budget_dropped: set[str] = set()
-    if effective_budget is not None and not doc_review_protected:
-        counter = token_counter or _FALLBACK_COUNTER
-        dropped, budget_dropped, budget_audit = _apply_budget_pruning(
-            text,
-            combined_units,
-            dropped,
-            keep_probs,
-            protected_unit_ids,
-            effective_protected,
-            effective_budget,
-            policy.min_keep_probability,
-            counter,
-        )
-        if budget_dropped:
-            for row in rows:
-                if row["id"] in budget_dropped:
-                    row["role"] = "remove"
-                    row["removed"] = True
-                    row["word_editing"] = "removed_passage"
-                    row["budget_removed"] = True
-
-    removed = passage_removals(
-        text,
-        tuple(u.source for u in combined_units if u.id in dropped),
-        effective_protected,
-    )
-    output, mapping = render_deletions(text, removed, effective_protected)
-    validate_mapping(text, output, mapping, plan.protected_ranges)
-
-    decisions: list[SpanDecision] = []
-    for unit, row in zip(combined_units, rows, strict=True):
-        keep = unit.id not in dropped
-        if not unit.eligible:
-            reason = unit.protections[0]
-        elif unit.id in stage1_dropped_ids:
-            reason = "stage1_paragraph_removed"
-        elif use_stage2_units and unit.id not in stage2_assessed_ids:
-            reason = "window_unassessed"
-        elif unit.id in protected_unit_ids:
-            reason = "protected_review_task"
-        elif unit.id in budget_dropped:
-            reason = "budget_ranked_removal"
-        elif not keep:
-            reason = (
-                "irrelevant_to_goal" if policy.mode == "task_focused" else "inline_passage_removed"
-            )
-        else:
-            reason = row.get("retention_reason") or "model_keep_or_uncertain"
-        prob_items: list[tuple[str, float]] = []
-        if row["probabilities"]:
-            prob_items.append(("keep", row["probabilities"]["keep"]))
-            prob_items.append(("filler", row["removal_probability"]))
-            for label in ("drop", "contact"):
-                if label in row["probabilities"]:
-                    prob_items.append((label, row["probabilities"][label]))
-            if row.get("information_probability") is not None:
-                prob_items.append(("information", row["information_probability"]))
-            if row.get("author_intent_probability") is not None:
-                prob_items.append(("author_intent", row["author_intent_probability"]))
-        decisions.append(SpanDecision(unit.id, unit.source, keep, reason, tuple(prob_items)))
-
-    assessed_chars = sum(w.own_end - w.own_start for w in para_windows)
-    coverage = {
-        "windows_total": total_para_windows + total_stage2_windows,
-        "windows_assessed": len(para_windows) + len(stage2_windows),
-        "stage1_windows": len(para_windows),
-        "stage2_windows": len(stage2_windows),
-        "stage1_paragraphs_kept": len(kept_paras),
-        "stage1_paragraphs_dropped": len(stage1_dropped_units),
-        "assessed_chars": assessed_chars,
-        "total_chars": len(text),
-        "complete": (
-            len(para_windows) == total_para_windows and len(stage2_windows) == total_stage2_windows
-        ),
-    }
-    audit: dict[str, Any] = {
-        "passage_renderer": PASSAGE_RENDERER_VERSION,
-        "passage_segmenter": INLINE_TWO_STAGE_SEGMENTER,
-        "passage_execution": INLINE_TWO_STAGE_EXECUTION,
-        "strategy": policy.prompt_version,
-        "prompt_version": policy.prompt_version,
-        "granularity": "two_stage",
-        "word_count": len(combined_units),
-        "role_passages": rows,
-        "role_names": options,
-        "removable_roles": removable,
-        "removal_rule": (
-            "inline_verified_probability" if policy.verify_removals else "inline_probability"
-        ),
-        "review_task_check": (
-            {
-                "probability": review_probs.get(0, max(review_probs.values(), default=0.0)),
-                "threshold": 0.5,
-                "protected_document": doc_review_protected,
-                "protected_windows": sorted(protected_para_windows),
-            }
-            if policy.mode == "preserve_facts"
-            else None
-        ),
-        "stage1_threshold": policy.delete_threshold,
-        "stage2_threshold": stage2_threshold,
-        "coverage": coverage,
-        "budget_pruning": budget_audit,
-        "scope_removals": [{"start": r.start, "end": r.end} for r in removed],
-        "role_stages": [
-            {
-                "name": "stage1_paragraphs",
-                "count": len(assessed_para_ids),
-                "windows": len(para_windows),
-                "classification_scores": stage1_slots,
-                "preservation_scores": 0,
-                "scores": stage1_slots,
-                "role_names": options,
-            },
-            {
-                "name": "stage2_sentences",
-                "count": len(stage2_assessed_ids),
-                "windows": len(stage2_windows),
-                "classification_scores": stage2_slots,
-                "preservation_scores": stage2_verify_slots,
-                "scores": stage2_slots + stage2_verify_slots,
-                "guarded_passages": sum(len(v) for v in stage2_proposed.values()),
-                "role_names": options,
-            },
-        ],
-        "scored_questions": stage1_slots + stage2_slots + stage2_verify_slots,
-        "final_material_check": None,
-        "candidates": [],
-        "approved_edits": [],
-        "checks": [],
-        "candidate_count": 0,
-        "validation_limit_reached": False,
-        "skip_reason": None,
-    }
-    return tuple(decisions), (output, mapping), audit
+        merged.append(replace(span, unit=replace(span.unit, source=source)))
+    return tuple(sorted(merged, key=lambda span: span.unit.source.start))
 
 
 def inline_program(
@@ -1212,299 +1020,133 @@ def inline_program(
     policy: PruningPolicy,
     goal: str | None,
     *,
-    max_output_tokens: int | None = None,
+    check_fine_budget: _BudgetCheck,
     token_counter: TokenCounter | None = None,
 ) -> Generator[DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], PassageOutcome]:
-    if "sentence_refinement" in plan.deferred_stages:
-        return (
-            yield from _two_stage_inline_program(
-                text,
-                plan,
-                provider,
-                policy,
-                goal,
-                max_output_tokens=max_output_tokens,
-                token_counter=token_counter,
-            )
-        )
-    windows, total_windows = _build_windows(text, plan.units, provider, policy, goal)
-    if not windows:
-        mapping = identity_map(text)
-        empty_decisions = tuple(
-            SpanDecision(u.id, u.source, True, "context_limit") for u in plan.units
-        )
-        return empty_decisions, (text, mapping), {"strategy": policy.prompt_version}
-
-    # Wave 1: classify every window (sequential on Flash, concurrent on async remote providers).
-    wave1 = tuple(w.request for w in windows)
-    scores: dict[str, float] = dict((yield wave1))
-    review_extra = 1 if policy.mode == "preserve_facts" else 0
-    classification_slots = sum(len(w.numbered) + review_extra for w in windows)
-
-    # Check document-review protection per window (window 0 protects the entire document).
-    review_probs: dict[int, float] = {}
-    doc_review_protected = False
-    protected_windows: set[int] = set()
-    if policy.mode == "preserve_facts":
-        for w in windows:
-            prob = scores[f"w{w.index}.document_review.context_required"]
-            review_probs[w.index] = prob
-            if prob >= 0.5:
-                protected_windows.add(w.index)
-                if w.index == 0:
-                    doc_review_protected = True
-        if doc_review_protected:
-            protected_windows = {w.index for w in windows}
-
-    options = _options_for(policy)
-    removable = _removable_options(policy)
-
-    # Validate probability distributions and identify proposed removals per window.
-    unit_probs: dict[str, dict[str, float]] = {}
-    keep_probs: dict[str, float] = {}
-    removal_probs: dict[str, float] = {}
-    proposed_by_window: dict[int, tuple[tuple[int, Unit], ...]] = {}
-    assessed_unit_ids: set[str] = set()
-    review_protected_units: set[str] = set()
-
-    for w in windows:
-        if w.index in protected_windows:
-            review_protected_units.update(u.id for _, u in w.numbered)
-        proposed: list[tuple[int, Unit]] = []
-        for number, unit in w.numbered:
-            assessed_unit_ids.add(unit.id)
-            probs = {label: scores[f"{unit.id}.{label}"] for label in options}
-            if not math.isclose(sum(probs.values()), 1.0, abs_tol=1e-5):
-                raise ResponseError("Action probabilities must form one distribution.")
-            unit_probs[unit.id] = probs
-            keep_probs[unit.id] = probs["keep"]
-            rem_prob = sum(probs[label] for label in removable)
-            removal_probs[unit.id] = rem_prob
-            if w.index not in protected_windows and rem_prob > policy.delete_threshold:
-                proposed.append((number, unit))
-        if proposed:
-            proposed_by_window[w.index] = tuple(proposed)
-
-    # Wave 2 (optional thorough verification): compact guards ONLY on proposed removals.
-    verification_slots = 0
-    if policy.verify_removals and proposed_by_window:
-        verify_reqs = tuple(
-            _verify_request(w, proposed_by_window[w.index], policy)
-            for w in windows
-            if w.index in proposed_by_window
-        )
-        verification_slots = sum(len(r.questions) for r in verify_reqs)
-        scores.update((yield verify_reqs))
-
-    # Determine base dropped units.
-    dropped: set[str] = set()
-    rows: list[dict[str, Any]] = []
-    for unit in plan.units:
-        if not unit.eligible:
-            rows.append(
-                {
-                    "id": unit.id,
-                    "start": unit.source.start,
-                    "end": unit.source.end,
-                    "role": unit.protections[0],
-                    "probabilities": {},
-                    "removal_probability": 0.0,
-                    "removed": False,
-                    "word_editing": "eligible",
-                }
-            )
-            continue
-        if unit.id not in assessed_unit_ids:
-            rows.append(
-                {
-                    "id": unit.id,
-                    "start": unit.source.start,
-                    "end": unit.source.end,
-                    "role": "unassessed",
-                    "probabilities": {},
-                    "removal_probability": 0.0,
-                    "removed": False,
-                    "word_editing": "eligible",
-                }
-            )
-            continue
-        probs = unit_probs[unit.id]
-        rem_prob = removal_probs[unit.id]
-        info_prob = scores.get(f"{unit.id}.information")
-        intent_prob = scores.get(f"{unit.id}.author_intent")
-        is_review_protected = unit.id in review_protected_units
-        drop = False
-        retention_reason: str | None = None
-        if not is_review_protected and rem_prob > policy.delete_threshold:
-            if not policy.verify_removals:
-                drop = True
-            else:
-                info_ok = info_prob is not None and info_prob < policy.passage_information_threshold
-                intent_ok = (
-                    True
-                    if policy.mode == "task_focused"
-                    else (intent_prob is not None and intent_prob < 0.5)
-                )
-                if info_ok and intent_ok:
-                    drop = True
-                elif not intent_ok:
-                    retention_reason = "author_intent"
-                else:
-                    retention_reason = "concrete_information"
-        if drop:
-            dropped.add(unit.id)
-        rows.append(
-            {
-                "id": unit.id,
-                "start": unit.source.start,
-                "end": unit.source.end,
-                "role": "remove" if drop else "keep",
-                "probabilities": probs,
-                "information_probability": info_prob,
-                "author_intent_probability": intent_prob,
-                "preservation_checks": "checked" if info_prob is not None else "not_scored",
-                "removal_probability": rem_prob,
-                "removed": drop,
-                "retention_reason": retention_reason,
-                "word_editing": (
-                    "protected_review_task"
-                    if is_review_protected
-                    else "removed_passage"
-                    if drop
-                    else "eligible"
-                ),
-            }
-        )
-
-    # Effective protected ranges include fenced blocks when preserve_facts protects them.
-    extra_protected = tuple(u.source for u in plan.units if not u.eligible)
-    effective_protected = merge_ranges((*plan.protected_ranges, *extra_protected), len(text))
-
-    # Optional probability-ranked budget pruning (max_output_tokens).
-    effective_budget = (
-        max_output_tokens if max_output_tokens is not None else policy.max_output_tokens
+    assert isinstance(plan, _InlinePlan)
+    two_stage = "sentence_refinement" in plan.deferred_stages
+    first = yield from _score_windows(
+        plan, policy, provider, check_fine_budget, "stage1_paragraph" if two_stage else None
     )
-    budget_audit: dict[str, Any] | None = None
+    spans = first.spans
+    stages = [first.stage_audit]
+    coverage: dict[str, Any] = {
+        "windows_total": plan.windows_total,
+        "windows_assessed": len(plan.windows),
+        "assessed_chars": sum(w.own_end - w.own_start for w in plan.windows),
+        "total_chars": len(text),
+    }
+    verification_skip = first.verification_skip_reason
+    refinement_skip = None
+    threshold = max(policy.delete_threshold, STAGE2_MIN_DELETE_THRESHOLD)
+    if two_stage:
+        dropped_count = sum(s.removed for s in spans)
+        coverage.update(
+            stage1_windows=len(plan.windows),
+            stage2_windows=0,
+            stage1_paragraphs_kept=len(spans) - dropped_count,
+            stage1_paragraphs_dropped=dropped_count,
+        )
+        if not verification_skip and not (first.review and first.review["protected_document"]):
+            fine_policy = replace(policy, granularity="sentence", delete_threshold=threshold)
+            fine, segments = _refinement_plan(text, plan, first, provider, fine_policy, goal)
+            coverage["windows_total"] += fine.windows_total
+            if fine.windows:
+                refinement_skip = check_fine_budget(fine)
+                if refinement_skip is None:
+                    second = yield from _score_windows(
+                        fine, fine_policy, provider, check_fine_budget, "stage2_sentence"
+                    )
+                    stages.append(second.stage_audit)
+                    verification_skip = second.verification_skip_reason
+                    coverage["stage2_windows"] = len(fine.windows)
+                    coverage["windows_assessed"] += len(fine.windows)
+                    spans = _merge_stages(first, second, segments)
+            elif fine.windows_total:
+                refinement_skip = "context_limit"
+
+    if refinement_skip:
+        coverage["refinement_skip_reason"] = refinement_skip
+    if verification_skip:
+        coverage["verification_skip_reason"] = verification_skip
+    coverage["complete"] = (
+        coverage["windows_assessed"] == coverage["windows_total"]
+        and not verification_skip
+        and not refinement_skip
+    )
+    units = tuple(s.unit for s in spans)
+    extra_protected = tuple(u.source for u in units if not u.eligible)
+    effective_protected = merge_ranges((*plan.protected_ranges, *extra_protected), len(text))
+    dropped = {s.unit.id for s in spans if s.removed}
     budget_dropped: set[str] = set()
-    if effective_budget is not None and not doc_review_protected:
-        counter = token_counter or _FALLBACK_COUNTER
-        dropped, budget_dropped, budget_audit = _apply_budget_pruning(
+    if policy.max_output_tokens is not None:
+        # A preservation veto is binding, even under pressure to meet the budget.
+        # If verification could not run, do not introduce new, unchecked removals.
+        keep_probs = {
+            s.unit.id: s.probabilities["keep"]
+            for s in spans
+            if s.probabilities and not s.retained_by and not verification_skip
+        }
+        budget_dropped = _apply_budget_pruning(
             text,
-            plan.units,
+            units,
             dropped,
             keep_probs,
-            review_protected_units,
             effective_protected,
-            effective_budget,
+            policy.max_output_tokens,
             policy.min_keep_probability,
-            counter,
+            token_counter or _FALLBACK_COUNTER,
         )
-        if budget_dropped:
-            for row in rows:
-                if row["id"] in budget_dropped:
-                    row["role"] = "remove"
-                    row["removed"] = True
-                    row["word_editing"] = "removed_passage"
-                    row["budget_removed"] = True
-
+        dropped.update(budget_dropped)
     removed = passage_removals(
         text,
-        tuple(u.source for u in plan.units if u.id in dropped),
+        tuple(u.source for u in units if u.id in dropped),
         effective_protected,
     )
     output, mapping = render_deletions(text, removed, effective_protected)
     validate_mapping(text, output, mapping, plan.protected_ranges)
-
-    # Build final SpanDecisions with rich probability maps.
-    decisions: list[SpanDecision] = []
-    for unit, row in zip(plan.units, rows, strict=True):
-        keep = unit.id not in dropped
-        if not unit.eligible:
-            reason = unit.protections[0]
-        elif unit.id not in assessed_unit_ids:
-            reason = "window_unassessed"
-        elif unit.id in review_protected_units:
-            reason = "protected_review_task"
-        elif unit.id in budget_dropped:
-            reason = "budget_ranked_removal"
-        elif not keep:
-            reason = (
-                "irrelevant_to_goal" if policy.mode == "task_focused" else "inline_passage_removed"
-            )
-        else:
-            reason = row.get("retention_reason") or "model_keep_or_uncertain"
-
-        prob_items: list[tuple[str, float]] = []
-        if row["probabilities"]:
-            prob_items.append(("keep", row["probabilities"]["keep"]))
-            prob_items.append(("filler", row["removal_probability"]))
-            for label in ("drop", "contact"):
-                if label in row["probabilities"]:
-                    prob_items.append((label, row["probabilities"][label]))
-            if row.get("information_probability") is not None:
-                prob_items.append(("information", row["information_probability"]))
-            if row.get("author_intent_probability") is not None:
-                prob_items.append(("author_intent", row["author_intent_probability"]))
-        decisions.append(SpanDecision(unit.id, unit.source, keep, reason, tuple(prob_items)))
-
-    assessed_chars = sum(w.own_end - w.own_start for w in windows)
-    coverage = {
-        "windows_total": total_windows,
-        "windows_assessed": len(windows),
-        "assessed_chars": assessed_chars,
-        "total_chars": len(text),
-        "complete": len(windows) == total_windows,
-    }
+    decisions = tuple(s.decision(policy.mode, s.unit.id in budget_dropped) for s in spans)
+    rows = [s.audit_row(d) for s, d in zip(spans, decisions, strict=True)]
     audit: dict[str, Any] = {
         "passage_renderer": PASSAGE_RENDERER_VERSION,
         "passage_segmenter": (
-            INLINE_PARAGRAPH_SEGMENTER if policy.granularity == "paragraph" else INLINE_SEGMENTER
+            INLINE_TWO_STAGE_SEGMENTER
+            if two_stage
+            else INLINE_PARAGRAPH_SEGMENTER
+            if policy.granularity == "paragraph"
+            else INLINE_SEGMENTER
         ),
         "passage_execution": (
-            INLINE_VERIFIED_EXECUTION if policy.verify_removals else INLINE_EXECUTION
+            INLINE_TWO_STAGE_EXECUTION
+            if two_stage
+            else INLINE_VERIFIED_EXECUTION
+            if policy.verify_removals
+            else INLINE_EXECUTION
         ),
         "strategy": policy.prompt_version,
         "prompt_version": policy.prompt_version,
         "granularity": policy.granularity,
-        "word_count": len(plan.units),
+        "word_count": len(units),
         "role_passages": rows,
-        "role_names": options,
-        "removable_roles": removable,
+        "role_names": _options_for(policy),
+        "removable_roles": _removable_options(policy),
         "removal_rule": (
             "inline_verified_probability" if policy.verify_removals else "inline_probability"
         ),
-        "review_task_check": (
-            {
-                "probability": review_probs.get(0, max(review_probs.values(), default=0.0)),
-                "threshold": 0.5,
-                "protected_document": doc_review_protected,
-                "protected_windows": sorted(protected_windows),
-            }
-            if policy.mode == "preserve_facts"
-            else None
-        ),
+        "review_task_check": first.review,
         "coverage": coverage,
-        "budget_pruning": budget_audit,
+        "budget_pruning": None,
         "scope_removals": [{"start": r.start, "end": r.end} for r in removed],
-        "role_stages": [
-            {
-                "name": "inline_windows",
-                "count": len(assessed_unit_ids),
-                "windows": len(windows),
-                "classification_scores": classification_slots,
-                "preservation_scores": verification_slots,
-                "scores": classification_slots + verification_slots,
-                "guarded_passages": sum(len(v) for v in proposed_by_window.values()),
-                "role_names": options,
-            }
-        ],
-        "scored_questions": classification_slots + verification_slots,
+        "role_stages": stages,
+        "scored_questions": sum(stage["scores"] for stage in stages),
         "final_material_check": None,
         "candidates": [],
         "approved_edits": [],
         "checks": [],
         "candidate_count": 0,
         "validation_limit_reached": False,
-        "skip_reason": None,
+        "skip_reason": verification_skip or refinement_skip,
     }
-    return tuple(decisions), (output, mapping), audit
+    if two_stage:
+        audit.update(stage1_threshold=policy.delete_threshold, stage2_threshold=threshold)
+    return decisions, (output, mapping), audit

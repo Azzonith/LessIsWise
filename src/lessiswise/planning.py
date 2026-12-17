@@ -39,6 +39,12 @@ def request_tokens(request: DecisionRequest, framing: int = 256) -> int:
     return estimated_tokens(request.state) + estimated_tokens(questions) + framing
 
 
+def estimate_request(provider: ProviderInfo, request: DecisionRequest) -> int:
+    if isinstance(provider, RequestTokenEstimator):
+        return provider.estimate_request_tokens(request)
+    return request_tokens(request, provider.capabilities.framing_tokens)
+
+
 def make_plan(
     text: str,
     provider: ProviderInfo,
@@ -123,26 +129,21 @@ def make_plan(
     )
     caps = provider.capabilities
 
-    def estimate(request: DecisionRequest) -> int:
-        if isinstance(provider, RequestTokenEstimator):
-            return provider.estimate_request_tokens(request)
-        return request_tokens(request, caps.framing_tokens)
-
     requests: list[DecisionRequest] = []
     pending: list[Question] = []
     for unit in candidates:
         for question in policy.questions(unit):
             single = DecisionRequest(state, (question,))
-            if estimate(single) > caps.max_context_tokens:
+            if estimate_request(provider, single) > caps.max_context_tokens:
                 return Plan(units, protected, (), (), "context_limit")
             proposed = DecisionRequest(state, tuple([*pending, question]))
             if pending and (
                 len(proposed.questions) > caps.max_questions
-                or estimate(proposed) > caps.max_request_tokens
+                or estimate_request(provider, proposed) > caps.max_request_tokens
             ):
                 requests.append(DecisionRequest(state, tuple(pending)))
                 pending = []
-            if estimate(single) > caps.max_request_tokens:
+            if estimate_request(provider, single) > caps.max_request_tokens:
                 return Plan(units, protected, (), (), "context_limit")
             pending.append(question)
     if pending:
@@ -151,5 +152,5 @@ def make_plan(
         units,
         protected,
         tuple(requests),
-        tuple(estimate(request) for request in requests),
+        tuple(estimate_request(provider, request) for request in requests),
     )

@@ -10,7 +10,7 @@ from typing import Any, Self
 
 from .accounting import TargetProfile, count_tokens, usage_cost
 from .errors import ConfigurationError, InvariantError, ProviderError, ResponseError
-from .inline_pruning import INLINE_SEGMENTER, inline_program
+from .inline_pruning import INLINE_SEGMENTER, budget_report, inline_program
 from .models import (
     CostReport,
     DecisionRequest,
@@ -28,7 +28,7 @@ from .models import (
 )
 from .passage_selection import PROMPT_VERSION as SELECTION_PROMPT_VERSION
 from .passage_spans import SPAN_SEGMENTER
-from .planning import make_plan
+from .planning import estimate_request, make_plan
 from .policy import PruningPolicy
 from .providers.base import AsyncDecisionProvider, DecisionProvider, ProviderInfo
 from .rendering import PassageOutcome, identity_map, render
@@ -43,13 +43,13 @@ class _Run:
     policy: PruningPolicy
     plan: Plan
     started: float
-    max_output_tokens: int | None = None
     attempts: int = 0
     provider_seconds: float = 0
     responses: list[DecisionResponse] = field(default_factory=list)
     usage: list[ProviderUsage] = field(default_factory=list)
     answers: dict[str, float] = field(default_factory=dict)
     billing_unknown: bool = False
+    estimated_spend_usd: Decimal = Decimal(0)
     passage_outcome: PassageOutcome | None = None
 
 
@@ -68,22 +68,24 @@ class _Engine:
         self.target = target
         self._closed = False
 
-    def _estimated_cost(self, plan: Plan) -> Decimal | None:
-        if not plan.requests and not plan.reserved_requests:
-            return Decimal(0)
+    def _token_cost(self, inputs: int, outputs: int) -> Decimal:
         prices = self._info.pricing
-        if prices is None:
-            return None
+        assert prices is not None
         rate = max(
             prices.input_per_million,
             prices.cached_input_per_million or Decimal(0),
             prices.cache_write_per_million or Decimal(0),
         )
-        total = (sum(plan.estimated_input_tokens) + plan.reserved_input_tokens) * rate
-        total += (
-            sum(len(r.questions) * 64 for r in plan.requests) + plan.reserved_output_tokens
-        ) * prices.output_per_million
-        return total * self.limits.max_attempts_per_batch / Decimal(1_000_000)
+        return (inputs * rate + outputs * prices.output_per_million) / Decimal(1_000_000)
+
+    def _estimated_cost(self, plan: Plan) -> Decimal | None:
+        if not plan.requests and not plan.reserved_requests:
+            return Decimal(0)
+        if self._info.pricing is None:
+            return None
+        inputs = sum(plan.estimated_input_tokens) + plan.reserved_input_tokens
+        outputs = sum(len(r.questions) * 64 for r in plan.requests) + plan.reserved_output_tokens
+        return self._token_cost(inputs, outputs) * self.limits.max_attempts_per_batch
 
     def plan(
         self,
@@ -116,7 +118,7 @@ class _Engine:
                 return replace(plan, skip_reason="pricing_required_for_cost_limit")
             if estimate > self.limits.max_estimated_cost_usd:
                 return replace(plan, skip_reason="estimated_cost_limit")
-        if self.target and estimate is not None:
+        if self.target and self.target.input_per_million is not None and estimate is not None:
             maximum_saving = (
                 count_tokens(self.target.counter, text)
                 * self.target.input_per_million
@@ -139,9 +141,7 @@ class _Engine:
         if max_output_tokens is not None:
             selected = replace(selected, max_output_tokens=max_output_tokens)
         plan = self.plan(text, goal=goal, policy=selected, protected_ranges=protected_ranges)
-        return _Run(
-            text, goal, selected, plan, started, max_output_tokens=selected.max_output_tokens
-        )
+        return _Run(text, goal, selected, plan, started)
 
     def _remaining(self, run: _Run) -> float:
         remaining = self.limits.deadline_seconds - (time.monotonic() - run.started)
@@ -151,8 +151,27 @@ class _Engine:
             raise ProviderError("request_budget", billing_unknown=False)
         return remaining
 
-    @staticmethod
-    def _accept(run: _Run, request: DecisionRequest, response: DecisionResponse) -> None:
+    def _record_usage(
+        self, run: _Run, request: DecisionRequest, usage: ProviderUsage | None
+    ) -> None:
+        if usage is not None:
+            run.usage.append(usage)
+        if self._info.pricing is None or not run.policy.uses_passage_roles:
+            return
+        # A deferred stage must pay for prior attempts, never unused reservations.
+        # Keep estimates separate from reported usage and the final billing report.
+        usage = usage or ProviderUsage()
+        cost = usage_cost(usage, self._info.pricing)
+        if cost is None:
+            inputs = usage.input_tokens
+            outputs = usage.output_tokens
+            cost = self._token_cost(
+                inputs if inputs is not None else estimate_request(self._info, request),
+                outputs if outputs is not None else len(request.questions) * 64,
+            )
+        run.estimated_spend_usd += cost
+
+    def _accept(self, run: _Run, request: DecisionRequest, response: DecisionResponse) -> None:
         try:
             expected = {question.name for question in request.questions}
             if set(response.answers) != expected:
@@ -170,20 +189,16 @@ class _Engine:
             error.usage = response.usage
             raise
         run.responses.append(response)
-        run.usage.append(response.usage)
+        self._record_usage(run, request, response.usage)
         run.answers.update(response.answers)
 
-    @staticmethod
-    def _record_failure(run: _Run, error: ProviderError | ResponseError) -> None:
-        if isinstance(error, ResponseError):
-            if error.usage is not None:
-                run.usage.append(error.usage)
-            else:
-                run.billing_unknown = True
-        else:
-            if error.usage is not None:
-                run.usage.append(error.usage)
-            run.billing_unknown |= error.billing_unknown
+    def _record_failure(
+        self, run: _Run, request: DecisionRequest, error: ProviderError | ResponseError
+    ) -> None:
+        unknown = error.billing_unknown if isinstance(error, ProviderError) else error.usage is None
+        run.billing_unknown |= unknown
+        if error.usage is not None or unknown:
+            self._record_usage(run, request, error.usage)
 
     def _delay(self, run: _Run, error: ProviderError, attempt: int) -> float:
         if not error.retryable or attempt + 1 >= self.limits.max_attempts_per_batch:
@@ -236,6 +251,7 @@ class _Engine:
         net_saving = None
         if (
             self.target is not None
+            and self.target.input_per_million is not None
             and total is not None
             and input_tokens is not None
             and output_tokens is not None
@@ -259,19 +275,38 @@ class _Engine:
         if self.target and not self.target.counter.exact:
             warnings.append("estimated_tokens: token non-expansion is not guaranteed")
         passage_audit = run.passage_outcome[2] if run.passage_outcome else None
-        if passage_audit is not None:
-            budget_info = passage_audit.get("budget_pruning")
-            if isinstance(budget_info, dict) and not budget_info.get("exact_counter", True):
+        budget_info = None
+        if run.policy.max_output_tokens is not None:
+            budget_info = budget_report(
+                output,
+                run.policy,
+                self.target.counter if self.target else None,
+                output_tokens,
+                decisions or (),
+            )
+            if passage_audit is not None:
+                passage_audit = {**passage_audit, "budget_pruning": budget_info}
+            if not budget_info["exact_counter"]:
                 warnings.append(
                     "budget_tokens_estimated: configure TargetProfile(TiktokenCounter(...)) "
                     "for exact token budgets"
                 )
+            if not budget_info["budget_met"]:
+                warnings.append("budget_exceeded: retained text exceeds the output token target")
+        if passage_audit is not None:
             coverage_info = passage_audit.get("coverage")
             if isinstance(coverage_info, dict) and not coverage_info.get("complete", True):
-                warnings.append(
-                    "partial_coverage: some windows exceeded context limits and were "
-                    "retained verbatim"
-                )
+                if reason_skipped := coverage_info.get("refinement_skip_reason"):
+                    warnings.append(
+                        f"partial_coverage: sentence refinement skipped ({reason_skipped})"
+                    )
+                elif reason_skipped := coverage_info.get("verification_skip_reason"):
+                    warnings.append(f"partial_coverage: verification skipped ({reason_skipped})")
+                else:
+                    warnings.append(
+                        "partial_coverage: some windows exceeded context limits and were "
+                        "retained verbatim"
+                    )
         if passage_audit is not None and status == Status.FALLBACK:
             passage_audit = {
                 **passage_audit,
@@ -281,7 +316,8 @@ class _Engine:
                 **(
                     {
                         "role_passages": [
-                            {**item, "removed": False} for item in passage_audit["role_passages"]
+                            {**item, "removed": False, "budget_removed": False}
+                            for item in passage_audit["role_passages"]
                         ]
                     }
                     if "role_passages" in passage_audit
@@ -329,7 +365,7 @@ class _Engine:
                     else run.policy.prompt_version
                 ),
                 "segmenter_version": (
-                    INLINE_SEGMENTER
+                    (passage_audit or {}).get("passage_segmenter", INLINE_SEGMENTER)
                     if run.policy.passage_strategy == "inline"
                     and not self._info.capabilities.supports_passage_selection
                     else SPAN_SEGMENTER
@@ -343,11 +379,7 @@ class _Engine:
                     if passage_audit is not None and passage_audit.get("coverage") is not None
                     else {}
                 ),
-                **(
-                    {"budget_pruning": passage_audit["budget_pruning"]}
-                    if passage_audit is not None and passage_audit.get("budget_pruning") is not None
-                    else {}
-                ),
+                **({"budget_pruning": budget_info} if budget_info is not None else {}),
                 **({"passage_pruning": passage_audit} if passage_audit is not None else {}),
                 "provider": self._info.name,
                 "requested_model": self._info.model,
@@ -366,25 +398,21 @@ class _Engine:
 
     def _check_fine_budget(self, run: _Run, plan: Plan) -> str | None:
         """Recheck the actual retained-text stage before any fine inference."""
+        if time.monotonic() - run.started >= self.limits.deadline_seconds:
+            return "deadline"
         if (
             run.attempts + len(plan.requests) + plan.reserved_requests
             > self.limits.max_provider_requests
         ):
             return "request_budget"
         future = self._estimated_cost(plan)
-        spent = [usage_cost(item, self._info.pricing) for item in run.usage]
-        known_spent = (
-            sum((value for value in spent if value is not None), Decimal(0))
-            if all(value is not None for value in spent)
-            else self._estimated_cost(run.plan)
-        )
-        estimate = known_spent + future if known_spent is not None and future is not None else None
+        estimate = run.estimated_spend_usd + future if future is not None else None
         if self.limits.max_estimated_cost_usd is not None:
             if estimate is None:
                 return "pricing_required_for_cost_limit"
             if estimate > self.limits.max_estimated_cost_usd:
                 return "estimated_cost_limit"
-        if self.target and estimate is not None:
+        if self.target and self.target.input_per_million is not None and estimate is not None:
             maximum_saving = (
                 count_tokens(self.target.counter, run.text)
                 * self.target.input_per_million
@@ -413,7 +441,7 @@ class _Engine:
                 self._info,
                 run.policy,
                 run.goal,
-                max_output_tokens=run.max_output_tokens,
+                check_fine_budget=lambda plan: self._check_fine_budget(run, plan),
                 token_counter=self.target.counter if self.target is not None else None,
             )
         else:
@@ -496,10 +524,10 @@ class Pruner(_Engine):
                             )
                             self._accept(run, request, response)
                         except ProviderError as error:
-                            self._record_failure(run, error)
+                            self._record_failure(run, request, error)
                             delay = self._delay(run, error, attempt)
                         except ResponseError as error:
-                            self._record_failure(run, error)
+                            self._record_failure(run, request, error)
                             raise
                         else:
                             if time.monotonic() - run.started > self.limits.deadline_seconds:
@@ -558,13 +586,13 @@ class AsyncPruner(_Engine):
                 self._accept(run, request, response)
             except TimeoutError:
                 error = ProviderError("deadline")
-                self._record_failure(run, error)
+                self._record_failure(run, request, error)
                 raise error from None
             except ProviderError as error:
-                self._record_failure(run, error)
+                self._record_failure(run, request, error)
                 delay = self._delay(run, error, attempt)
             except ResponseError as error:
-                self._record_failure(run, error)
+                self._record_failure(run, request, error)
                 raise
             else:
                 return

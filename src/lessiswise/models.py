@@ -230,7 +230,9 @@ class Plan:
     deferred_stages: tuple[str, ...] = ()
 
     def to_dict(self, *, include_state: bool = False) -> dict[str, Any]:
-        result: dict[str, Any] = to_jsonable(self)
+        # Execution plans may also cache windows containing raw provider state.
+        # Only the public plan fields belong in a serializable report.
+        result: dict[str, Any] = {f.name: to_jsonable(getattr(self, f.name)) for f in fields(Plan)}
         if not include_state:
             for request in result["requests"]:
                 del request["state"]

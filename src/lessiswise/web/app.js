@@ -189,6 +189,11 @@ function message(text, error = false) {
   statusText.textContent = text;
   statusText.className = error ? "error" : "";
 }
+function describeBudget(bp) {
+  const count = `${bp.achieved_tokens}/${bp.target_tokens}`;
+  if (!bp.exact_counter) return `${count} est. tokens · ${bp.budget_met ? "estimated fit" : "over target"}`;
+  return `${count} tokens · ${bp.budget_met ? "met" : "over target"}`;
+}
 function describeLimit({stage, reason, maximum}) {
   const max = maximum.toLocaleString();
   const stageName = {passages: "Passage cleanup", block_refinement: "Checking smaller parts of blocks"}[stage] || "Passage cleanup";
@@ -225,6 +230,9 @@ async function checkModel() {
       ? (remote ? `${providerName} key configured` : "Local model ready")
       : (data.error || "Local model offline");
     modelState.title = data.model || "";
+    const budgetBasis = document.getElementById("budget-basis");
+    budgetBasis.textContent = data.exact_counter ? "exact" : "estimated";
+    budgetBasis.title = data.budget_counter || "Approximate count based on UTF-8 bytes";
     if (Number.isSafeInteger(data.limits?.input_characters)) {
       inputCharacterLimit = data.limits.input_characters;
     }
@@ -310,7 +318,7 @@ function renderDecisions(data, source) {
     const stageNote = cov && cov.stage1_windows ? ` (${cov.stage1_paragraphs_dropped} distractor paragraphs filtered in stage 1, ${cov.stage2_windows} sentence window${cov.stage2_windows === 1 ? "" : "s"} in stage 2)` : "";
     const winNote = cov && cov.windows_total > 1 ? ` across ${cov.windows_assessed}/${cov.windows_total} windows${stageNote}` : "";
     const bp = data.budget_pruning || audit?.budget_pruning;
-    const budgetNote = bp ? ` Token budget target: ${bp.target_tokens} (${bp.achieved_tokens} achieved, ${bp.extra_spans_dropped} extra spans dropped, safety floor ${(bp.min_keep_probability * 100).toFixed(0)}%${bp.budget_met ? "" : " — safety floor preserved high-confidence facts"}).` : "";
+    const budgetNote = bp ? ` ${describeBudget(bp)} using ${bp.counter_basis}. Budget fitting removed ${bp.extra_spans_dropped} additional spans.` : "";
     explanation = `Inline-marked (<sN>) Decider scoring evaluated ${rows.length} spans (${data.granularity || "sentence"})${winNote} with a ${(data.thresholds.passage * 100).toFixed(0)}% removal cutoff.${budgetNote} `;
   }
   if (blockScoring) explanation = `${audit.block_pruning.block_count} paragraphs/list blocks indexed; ${audit.block_pruning.refined_blocks} mixed or uncertain blocks refined into ${audit.block_pruning.refinement_passages} smaller spans. Small blocks use ${audit.block_pruning.direct_passages} direct span decisions. Changed nonempty output receives the supplied-material review check. `;
@@ -368,6 +376,7 @@ function renderDecisions(data, source) {
       const details = [];
       if (row.stage) details.push(row.stage.replaceAll("_", " "));
       if (row.budget_removed) details.push("ranked for token budget");
+      if (row.retention_reason) details.push(row.retention_reason.replaceAll("_", " "));
       if (row.information_probability != null) details.push(`useful info: ${(row.information_probability * 100).toFixed(1)}%`);
       if (row.author_intent_probability != null) details.push(`author request: ${(row.author_intent_probability * 100).toFixed(1)}%`);
       if (row.keep_probability != null) details.push(`keep score: ${(row.keep_probability * 100).toFixed(1)}%`);
@@ -468,7 +477,7 @@ thoroughSwitch.addEventListener("change", () => { showThresholds(); clearResult(
 blockSwitch.addEventListener("change", () => { updateBlockControl(); showThresholds(); clearResult(); });
 function showThresholds() {
   document.getElementById("passage-threshold-value").textContent = `${passageThreshold.value}%`;
-  document.getElementById("min-keep-value").textContent = Number(minKeepSlider.value) === 100 ? "100% (strict)" : `${minKeepSlider.value}%`;
+  document.getElementById("min-keep-value").textContent = `${minKeepSlider.value}%`;
   document.getElementById("passage-threshold-note").textContent = modelPicker.value === "openai" && !thoroughSwitch.checked && !blockSwitch.checked && !goalInput.value.trim() && !maxTokensInput.value.trim() && granularityPicker.value === "sentence"
     ? "At 55% (with no goal or token budget), OpenAI uses one Responses request. Setting a goal, budget, granularity, or custom threshold uses OpenAI Decisions."
     : "Lower removes more passages. Higher keeps more.";
@@ -526,7 +535,7 @@ cleanButton.addEventListener("click", async () => {
     if (budgetValue) {
       const parsedBudget = Number(budgetValue);
       if (!Number.isInteger(parsedBudget) || parsedBudget < 1) {
-        throw new Error("Max output tokens must be a positive whole number.");
+        throw new Error("Target tokens must be a positive whole number.");
       }
       reqBody.max_output_tokens = parsedBudget;
       reqBody.min_keep_probability = Number(minKeepSlider.value) / 100;
@@ -544,7 +553,8 @@ cleanButton.addEventListener("click", async () => {
     const limits = data.limit_notices || [];
     if (data.status === "skipped") {
       document.getElementById("result-title").textContent = "Original text";
-      message(limits.length ? `No text was processed. ${describeLimit(limits[0])} Try a shorter section and keep related details together.` : "There were no passages to check. Your input is intact.", limits.length > 0);
+      const summary = limits.length ? `No text was processed. ${describeLimit(limits[0])} Try a shorter section and keep related details together.` : "There were no passages to check. Your input is intact.";
+      message(data.budget_pruning ? `${summary} ${describeBudget(data.budget_pruning)}.` : summary, limits.length > 0);
       return;
     } else if (data.passage_pruning?.final_material_check?.passed === false) {
       message("Proposed changes were rejected because material requested for review may be missing. The original was kept.");
@@ -552,29 +562,31 @@ cleanButton.addEventListener("click", async () => {
       const partial = [];
       if (limits.some(limit => limit.stage === "block_refinement")) partial.push("Some blocks stayed whole.");
       message([...partial, ...limits.map(describeLimit), "Review the result. For more detailed cleanup, try a shorter section."].join(" "));
+    } else if (data.coverage?.verification_skip_reason || data.coverage?.refinement_skip_reason) {
+      const verification = data.coverage.verification_skip_reason;
+      const reason = verification || data.coverage.refinement_skip_reason;
+      message(`${verification ? "Verification" : "Sentence refinement"} skipped (${reason.replaceAll("_", " ")}). Review the partial result.`);
+    } else if (data.budget_pruning && !data.budget_pruning.budget_met) {
+      message(`${describeBudget(data.budget_pruning)}. No more eligible passages could be removed. Review protections and the safety floor.`);
+    } else if (data.budget_pruning?.extra_spans_dropped > 0) {
+      message(`Removed ${removed} of ${data.decisions.length} passages, including ${data.budget_pruning.extra_spans_dropped} for the token budget. ${describeBudget(data.budget_pruning)}.`);
     } else if (!data.text && (data.remove_boilerplate || data.remove_contact_details) && (data.mode === "sentences" || data.passage_pruning?.scope_removals?.length)) {
       message(data.remove_contact_details ? "All text was removed under the selected passage policies." : "All text was classified as routine boilerplate and removed.");
       output.placeholder = "All text was removed under the selected policy.";
     } else if (!removed) {
       message("The model kept every passage. Open the decision inspector for details.");
-    } else if (data.budget_pruning && !data.budget_pruning.budget_met) {
-      const bp = data.budget_pruning;
-      message(`Removed ${removed} of ${data.decisions.length} passages, but ${bp.achieved_tokens} est. tokens remain (target ${bp.target_tokens}) because kept spans scored above the ${(bp.min_keep_probability * 100).toFixed(0)}% safety floor. Set safety floor to 100% for strict budget fitting.`);
-    } else if (data.budget_pruning && data.budget_pruning.extra_spans_dropped > 0) {
-      const bp = data.budget_pruning;
-      message(`Removed ${removed} of ${data.decisions.length} passages (${bp.extra_spans_dropped} ranked for the ${bp.target_tokens}-token budget; ${bp.achieved_tokens} est. tokens kept).`);
     } else {
       message(`Removed ${removed} of ${data.decisions.length} passages. Review the result.`);
     }
     const covBadge = data.coverage && data.coverage.windows_total > 1 ? ` · ${data.coverage.windows_assessed}/${data.coverage.windows_total} windows` : "";
-    const budgetBadge = data.budget_pruning ? ` · ${data.budget_pruning.achieved_tokens}/${data.budget_pruning.target_tokens} est. tokens${data.budget_pruning.budget_met ? "" : " (floor kept facts)"}` : "";
+    const budgetBadge = data.budget_pruning ? ` · ${describeBudget(data.budget_pruning)}` : "";
     const redPct = Math.max(0, Math.min(100, data.stats.character_reduction * 100));
     metrics.textContent = `${redPct.toFixed(1)}% fewer characters · ${data.stats.elapsed_seconds.toFixed(2)}s${covBadge}${budgetBadge}`;
     kpiReduction.textContent = `${redPct.toFixed(1)}%`;
     kpiReductionBar.style.width = `${redPct.toFixed(1)}%`;
     kpiChars.textContent = `${data.stats.output_chars.toLocaleString()} / ${data.stats.input_chars.toLocaleString()}`;
     kpiBudget.textContent = data.budget_pruning
-      ? `${data.budget_pruning.achieved_tokens}/${data.budget_pruning.target_tokens} est. tokens${data.budget_pruning.budget_met ? " · met" : " · floor kept facts"}`
+      ? describeBudget(data.budget_pruning)
       : `${data.source_map.length} verbatim slices`;
     kpiLatency.textContent = `${data.stats.elapsed_seconds.toFixed(2)}s`;
     kpiWindows.textContent = data.coverage
@@ -590,7 +602,7 @@ cleanButton.addEventListener("click", async () => {
     const outputUnit = isRemoteModel() ? " model output tokens" : " model prompts";
     const evaluations = data.work.model_evaluations == null ? (data.work.model_prompts == null ? "" : " · " + data.work.model_prompts + outputUnit) : " · " + data.work.model_evaluations + " model evaluations · " + data.work.decision_slots + " isolated questions";
     const questionUnit = data.passage_pruning?.removal_rule === "complete_sentence_selection" ? "passage and review decisions" : "decision scores";
-    work.textContent = `${data.work.questions} ${questionUnit}${evaluations} · ${data.work.requests} requests${data.work.model_input_tokens == null ? "" : " · " + data.work.model_input_tokens.toLocaleString() + " model input tokens"}. Target-model tokens and monetary savings are not configured.`;
+    work.textContent = `${data.work.questions} ${questionUnit}${evaluations} · ${data.work.requests} requests${data.work.model_input_tokens == null ? "" : " · " + data.work.model_input_tokens.toLocaleString() + " model input tokens"}. ${data.stats.output_tokens == null ? "No target tokenizer configured." : `${data.stats.output_tokens} output tokens using ${data.stats.token_basis}.`}`;
     checkModel();
   } catch (error) {
     message(error.name === "TimeoutError" ? "The request timed out. Your input is intact." : error.message, true);

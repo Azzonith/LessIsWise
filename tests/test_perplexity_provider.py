@@ -18,6 +18,7 @@ from lessiswise import (
     Pruner,
     PruningPolicy,
     ResponseError,
+    TargetProfile,
 )
 from lessiswise.api import create_app
 from lessiswise.cli import main as cli_main
@@ -359,3 +360,76 @@ def test_perplexity_api_and_web_wiring(monkeypatch):
         )
         assert cleaned.status_code == 200
         assert cleaned.json()["text"] == "Server SRV-01 failed."
+
+
+@pytest.mark.parametrize("granularity", ["paragraph", "two_stage"])
+def test_thorough_granularity_without_goal_uses_verified_inline(monkeypatch, granularity):
+    seen = []
+    handler = _make_perplexity_handler(drop_instructions={"Classify <s1>."}, seen=seen)
+
+    async def handle(self, request):
+        return handler(request)
+
+    monkeypatch.setenv("PERPLEXITY_API_KEY", "pplx-test-key")
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle)
+    with TestClient(create_app(backend="perplexity")) as client:
+        response = client.post(
+            "/v1/prune",
+            json={
+                "text": "Good morning!\n\nServer SRV-01 failed.",
+                "granularity": granularity,
+                "thorough": True,
+            },
+        )
+    assert response.status_code == 200
+    assert response.json()["text"] == "Server SRV-01 failed."
+    assert len(seen) == 2
+    assert all(q["type"] == "noul" for q in seen[1]["questions"].values())
+
+
+@pytest.mark.parametrize("exact", [False, True])
+def test_service_and_demo_report_the_configured_token_budget(monkeypatch, exact):
+    # Identifiers can consume many more tokens than a UTF-8 byte estimate predicts.
+    class IdentifierCounter:
+        basis = "test_identifier_tokens"
+        exact = True
+
+        def count(self, text):
+            return text.count("SRV-99") * 5 + len(text.split("SRV-99")[0].split())
+
+    handler = _make_perplexity_handler()
+
+    async def handle(self, request):
+        return handler(request)
+
+    monkeypatch.setenv("PERPLEXITY_API_KEY", "pplx-test-key")
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", lambda self, req: handler(req))
+    payload = {
+        "text": "Recovery steps for storage " + ("SRV-99. " * 28).strip(),
+        "goal": "Keep recovery steps",
+        "granularity": "paragraph",
+        "max_output_tokens": 64,
+    }
+    target = TargetProfile(IdentifierCounter()) if exact else None
+    web = WebApplication(target=target)
+    web.add_perplexity(default=True)
+    with (
+        TestClient(create_app(backend="perplexity", target=target)) as client,
+        TestClient(create_demo_app(web, port=8088), base_url="http://127.0.0.1:8088") as demo,
+    ):
+        api_result = client.post("/v1/prune", json=payload).json()
+        demo_result = demo.post("/api/clean", json=payload).json()
+        assert demo.get("/api/status").json()["exact_counter"] is exact
+    budget = api_result["budget_pruning"]
+    assert demo_result["budget_pruning"] == budget
+    assert demo_result["text"] == api_result["text"]
+    assert budget["exact_counter"] is exact
+    if exact:
+        assert budget["budget_status"] == "met"
+        assert api_result["stats"]["input_tokens"] == 144
+        assert api_result["stats"]["output_tokens"] == budget["achieved_tokens"] == 0
+    else:
+        assert budget["budget_status"] == "estimated_fit"
+        assert budget["achieved_tokens"] == 63
+        assert any("budget_tokens_estimated" in w for w in api_result["warnings"])
