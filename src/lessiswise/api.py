@@ -79,7 +79,7 @@ class PruneRequest(BaseModel):
             default=None,
             ge=1,
             description=(
-                "Output token target. Check budget_pruning.exact_counter and budget_met. "
+                "Optional output token target. Check budget_pruning.exact_counter and budget_met. "
                 "Without a configured tokenizer the count is estimated."
             ),
         ),
@@ -112,12 +112,12 @@ class PruneRequest(BaseModel):
                 raise ValueError("Goal must contain non-whitespace characters.")
             self.goal.encode("utf-8")
         if self.granularity in RAG_MODES:
-            if self.goal is None or self.max_output_tokens is None:
-                raise ValueError("RAG pruning requires a goal and max_output_tokens.")
+            if self.goal is None:
+                raise ValueError("RAG pruning requires a goal.")
             for key in self.source_ids or ():
                 key.encode("utf-8")
         elif self.source_ids is not None or self.min_sources is not None:
-            raise ValueError("Source options require adaptive or selective pruning.")
+            raise ValueError("Source options require adaptive, selective or evidence pruning.")
         if any(not item.start < item.end <= len(self.text) for item in self.protected_ranges):
             raise ValueError("Protected ranges must fit inside the input.")
         return self

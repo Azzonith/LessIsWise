@@ -72,6 +72,16 @@ def test_selective_under_budget_only_marks_target_paragraph_and_keeps_rescue():
     assert baseline.stats.attempts == 1 and "Sports news." in baseline.text
 
 
+def test_unlimited_selective_still_refines_mixed_paragraphs_without_a_tokenizer():
+    result = select(PricedProvider(keep_scores=SCORES), cap=None, target=None)
+    assert rag(result)["refinement_trigger"] == "selective"
+    assert rag(result)["target_paragraph_ids"] == ["p00001"]
+    assert rag(result)["retained_source_ids"] == ["river", "crossing"]
+    assert rag(result)["rescued_source_ids"] == ["crossing"]
+    assert "Sports news." not in result.text and BRIDGE in result.text
+    assert "budget_pruning" not in result.provenance
+
+
 @pytest.mark.parametrize(
     "count,keep,refine", [(2, 0.6, False), (3, 0.79, True), (4, 0.8, False), (5, 0.95, True)]
 )

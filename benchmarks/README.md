@@ -1,5 +1,7 @@
 # Benchmarks
 
+- [Unlimited RAG versus regular two-stage pruning](UNLIMITED_RAG.md) compares adaptive, selective and evidence modes without an output token target on the same 1,000 HotpotQA questions as the budgeted evidence study.
+- [Evidence pruning versus adaptive and selective](EVIDENCE_RAG.md) measures evidence regression and recovery, reader answers, token budgets and model usage on 1,000 fresh HotpotQA validation questions. It includes separate bridge and comparison results.
 - [Selective RAG versus v0.1.1 and v0.2.0](SELECTIVE_RAG.md) compares sentence-level evidence precision and recall, complete supporting evidence, answer quality and model usage on 500 additional HotpotQA validation questions at three budgets.
 - [Adaptive RAG versus v0.1.1](ADAPTIVE_RAG.md) compares complete supporting evidence, answer quality and model usage at three token targets on 100 fresh HotpotQA validation questions.
 - Run the offline fixture smoke checks with `uv run python -m benchmarks.run --output benchmark-results/smoke.json`.

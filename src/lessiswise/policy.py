@@ -53,8 +53,10 @@ GOALS: dict[str, str] = {
 }
 
 type PassageStrategy = Literal["inline", "guarded", "single-pass", "keep-veto", "block-first"]
-type Granularity = Literal["sentence", "paragraph", "two_stage", "adaptive", "selective"]
-RAG_MODES = ("adaptive", "selective")
+type Granularity = Literal[
+    "sentence", "paragraph", "two_stage", "adaptive", "selective", "evidence"
+]
+RAG_MODES = ("adaptive", "selective", "evidence")
 DEFAULT_SENTENCE_WINDOW_CHARS = 3500
 DEFAULT_PARAGRAPH_WINDOW_CHARS = 16_000
 _UNSET_WINDOW = object()
@@ -129,7 +131,9 @@ class PruningPolicy:
             ):
                 raise ConfigurationError("min_sources must be a nonnegative integer.")
         elif self.min_sources is not None:
-            raise ConfigurationError("min_sources requires adaptive or selective pruning.")
+            raise ConfigurationError(
+                "min_sources requires adaptive, selective or evidence pruning."
+            )
         if self.granularity != "sentence" and self.passage_strategy != "inline":
             raise ConfigurationError("This granularity requires the inline passage strategy.")
         if type(self.verify_removals) is not bool:
@@ -236,9 +240,11 @@ class PruningPolicy:
 
         Defaults to ``granularity="two_stage"`` (single sentence pass on short docs; global
         paragraph filter followed by sentence refinement on long multi-paragraph documents).
-        With adaptive pruning, keep two ranked sources by default and refine only
-        when the rendered paragraphs exceed the requested output token budget.
-        Selective mode also checks potentially mixed paragraphs when they fit.
+        RAG modes select at least two ranked sources by default when available.
+        Without an output target, adaptive stops there, selective checks potentially
+        mixed paragraphs and evidence verifies sentence cuts and can recover sources.
+        An optional target also triggers refinement and budget fitting on overflow
+        and restricts recovery to the remaining space.
         """
         return cls.cleanup(
             mode="task_focused",

@@ -53,13 +53,14 @@
             <option value="two_stage" selected>Two-stage (default)</option>
             <option value="adaptive">Adaptive RAG</option>
             <option value="selective">Selective RAG</option>
+            <option value="evidence">Evidence RAG</option>
             <option value="paragraph">Paragraphs (RAG · 16K)</option>
             <option value="sentence">Sentences</option>
           </select>
         </div>
         <div class="pipeline-control pipeline-budget">
           <label for="max-output-tokens">Target tokens <span id="budget-basis">optional</span></label>
-          <input id="max-output-tokens" type="number" min="1" step="1" placeholder="e.g. 500">
+          <input id="max-output-tokens" type="number" min="1" step="1" placeholder="No limit">
         </div>
         <div class="pipeline-control pipeline-floor">
           <label for="min-keep-probability">Safety floor <output id="min-keep-value" for="min-keep-probability">100%</output></label>
@@ -69,7 +70,7 @@
       <div class="pipeline-control adaptive-settings" id="adaptive-settings" hidden>
         <label for="min-sources">Minimum sources before refinement</label>
         <input id="min-sources" type="number" min="0" step="1" value="2" aria-describedby="adaptive-help">
-        <span id="adaptive-help">Enter a goal and target tokens. Separate sources with blank lines. <span id="refinement-help">Sentence pruning runs only if the paragraphs exceed the target.</span></span>
+        <span id="adaptive-help">Enter a goal and separate sources with blank lines. Leave Target tokens blank for no limit. <span id="refinement-help">Adaptive keeps whole paragraphs unless they exceed a target.</span></span>
       </div>
       <div class="goal-footer">
         <div class="goal-presets" role="group" aria-label="Goal presets">

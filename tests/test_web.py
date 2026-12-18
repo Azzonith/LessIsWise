@@ -39,6 +39,8 @@ def test_ui_assets_and_model_status(local_ui):
     assert b'id="goal"' in body
     assert b'id="granularity"' in body
     assert b'id="max-output-tokens"' in body
+    assert b'placeholder="No limit"' in body
+    assert b'id="min-sources" type="number" min="0" step="1" value="2"' in body
     assert b'id="min-keep-probability"' in body
     assert b"maxlength" not in body
     assert b"sentences-fast" not in body

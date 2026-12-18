@@ -1,0 +1,778 @@
+{
+  "dataset": "hotpotqa/hotpot_qa distractor validation rows 850-1849",
+  "questions": 1000,
+  "versions": {
+    "0.3.0": [
+      "two_stage",
+      "adaptive",
+      "selective",
+      "evidence"
+    ]
+  },
+  "pruner": "Local Flash v1.3 BF16 isolated",
+  "reader": "Qwen3.5-4B Q4_K_M",
+  "distinct_reader_inputs": 2609,
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 42,
+    "unit": "question",
+    "interval": "95% percentile, percentage points"
+  },
+  "results": {
+    "unlimited": {
+      "methods": {
+        "two_stage": {
+          "facts": 2395,
+          "support": 2155,
+          "kept": 4103,
+          "partial": 14,
+          "gold_chars": 264997,
+          "output_chars": 511881,
+          "calls": 1946,
+          "provider_tokens": 2525192,
+          "prompt_tokens": 247277,
+          "tokens": 156393,
+          "complete": 797,
+          "em": 641,
+          "refined": 939,
+          "evidence_precision": 52.52,
+          "evidence_recall": 89.98,
+          "evidence_f1": 66.33,
+          "character_precision": 51.77,
+          "exact_match": 64.1,
+          "answer_f1": 77.49,
+          "above_budget": null,
+          "reader_incomplete": 0,
+          "original_tokens": 1375948,
+          "document_reduction": 88.63,
+          "recovered_questions": 0,
+          "questions": 1000,
+          "complete_rate": 79.7,
+          "recovered_sources": 0,
+          "verified_sentences": 0,
+          "vetoed_sentences": 0
+        },
+        "adaptive": {
+          "facts": 2395,
+          "support": 2323,
+          "kept": 7645,
+          "partial": 0,
+          "gold_chars": 283274,
+          "output_chars": 871979,
+          "calls": 1000,
+          "provider_tokens": 1823238,
+          "prompt_tokens": 350536,
+          "tokens": 259643,
+          "complete": 940,
+          "em": 637,
+          "refined": 0,
+          "evidence_precision": 30.39,
+          "evidence_recall": 96.99,
+          "evidence_f1": 46.27,
+          "character_precision": 32.49,
+          "exact_match": 63.7,
+          "answer_f1": 77.45,
+          "above_budget": null,
+          "reader_incomplete": 0,
+          "rescued": 89,
+          "below_two": 0,
+          "overflow": 0,
+          "optional_passes": 0,
+          "targeted_paragraphs": 0,
+          "original_tokens": 1375948,
+          "document_reduction": 81.13,
+          "recovered_questions": 0,
+          "questions": 1000,
+          "complete_rate": 94.0,
+          "recovered_sources": 0,
+          "verified_sentences": 0,
+          "vetoed_sentences": 0
+        },
+        "selective": {
+          "facts": 2395,
+          "support": 2283,
+          "kept": 5615,
+          "partial": 8,
+          "gold_chars": 279428,
+          "output_chars": 669468,
+          "calls": 1704,
+          "provider_tokens": 2313768,
+          "prompt_tokens": 293137,
+          "tokens": 202244,
+          "complete": 905,
+          "em": 641,
+          "refined": 697,
+          "evidence_precision": 40.66,
+          "evidence_recall": 95.32,
+          "evidence_f1": 57.0,
+          "character_precision": 41.74,
+          "exact_match": 64.1,
+          "answer_f1": 77.68,
+          "above_budget": null,
+          "reader_incomplete": 0,
+          "rescued": 89,
+          "below_two": 0,
+          "overflow": 0,
+          "optional_passes": 697,
+          "targeted_paragraphs": 996,
+          "original_tokens": 1375948,
+          "document_reduction": 85.3,
+          "recovered_questions": 0,
+          "questions": 1000,
+          "complete_rate": 90.5,
+          "recovered_sources": 0,
+          "verified_sentences": 0,
+          "vetoed_sentences": 0
+        },
+        "evidence": {
+          "facts": 2395,
+          "support": 2325,
+          "kept": 5365,
+          "partial": 8,
+          "gold_chars": 284834,
+          "output_chars": 652087,
+          "calls": 2764,
+          "provider_tokens": 3239857,
+          "prompt_tokens": 288969,
+          "tokens": 198066,
+          "complete": 935,
+          "em": 639,
+          "refined": 981,
+          "evidence_precision": 43.34,
+          "evidence_recall": 97.08,
+          "evidence_f1": 59.92,
+          "character_precision": 43.68,
+          "exact_match": 63.9,
+          "answer_f1": 77.21,
+          "above_budget": null,
+          "reader_incomplete": 0,
+          "rescued": 89,
+          "below_two": 0,
+          "overflow": 0,
+          "optional_passes": 981,
+          "targeted_paragraphs": 1940,
+          "original_tokens": 1375948,
+          "document_reduction": 85.61,
+          "recovered_questions": 127,
+          "questions": 1000,
+          "complete_rate": 93.5,
+          "recovered_sources": 144,
+          "verified_sentences": 2430,
+          "vetoed_sentences": 0
+        }
+      },
+      "vs_two_stage": {
+        "adaptive": {
+          "lost_facts": 0,
+          "recovered_facts": 168,
+          "regressed_questions": 0,
+          "recovered_questions": 147,
+          "both": 0,
+          "regression_rate": 0.0,
+          "recovery_rate": 14.7,
+          "fraction_kept_lost": 0.0,
+          "fraction_missing_recovered": 70.0,
+          "complete": {
+            "wins": 143,
+            "losses": 0
+          },
+          "em": {
+            "wins": 20,
+            "losses": 24
+          },
+          "f1": {
+            "wins": 30,
+            "losses": 35
+          },
+          "f1_on_newly_complete": {
+            "wins": 16,
+            "ties": 122,
+            "losses": 5
+          },
+          "delta_95_pp": {
+            "evidence_precision": [
+              -23.45,
+              -20.89
+            ],
+            "evidence_recall": [
+              5.96,
+              8.09
+            ],
+            "complete": [
+              12.2,
+              16.5
+            ],
+            "answer_f1": [
+              -1.19,
+              1.11
+            ],
+            "exact_match": [
+              -1.7,
+              0.9
+            ]
+          }
+        },
+        "selective": {
+          "lost_facts": 1,
+          "recovered_facts": 129,
+          "regressed_questions": 1,
+          "recovered_questions": 110,
+          "both": 0,
+          "regression_rate": 0.1,
+          "recovery_rate": 11.0,
+          "fraction_kept_lost": 0.05,
+          "fraction_missing_recovered": 53.75,
+          "complete": {
+            "wins": 109,
+            "losses": 1
+          },
+          "em": {
+            "wins": 17,
+            "losses": 17
+          },
+          "f1": {
+            "wins": 25,
+            "losses": 24
+          },
+          "f1_on_newly_complete": {
+            "wins": 16,
+            "ties": 89,
+            "losses": 4
+          },
+          "delta_95_pp": {
+            "evidence_precision": [
+              -13.0,
+              -10.78
+            ],
+            "evidence_recall": [
+              4.38,
+              6.36
+            ],
+            "complete": [
+              8.9,
+              12.7
+            ],
+            "answer_f1": [
+              -0.81,
+              1.22
+            ],
+            "exact_match": [
+              -1.1,
+              1.1
+            ]
+          }
+        },
+        "evidence": {
+          "lost_facts": 0,
+          "recovered_facts": 170,
+          "regressed_questions": 0,
+          "recovered_questions": 149,
+          "both": 0,
+          "regression_rate": 0.0,
+          "recovery_rate": 14.9,
+          "fraction_kept_lost": 0.0,
+          "fraction_missing_recovered": 70.83,
+          "complete": {
+            "wins": 138,
+            "losses": 0
+          },
+          "em": {
+            "wins": 14,
+            "losses": 16
+          },
+          "f1": {
+            "wins": 22,
+            "losses": 25
+          },
+          "f1_on_newly_complete": {
+            "wins": 14,
+            "ties": 120,
+            "losses": 4
+          },
+          "delta_95_pp": {
+            "evidence_precision": [
+              -10.25,
+              -8.21
+            ],
+            "evidence_recall": [
+              6.03,
+              8.2
+            ],
+            "complete": [
+              11.7,
+              16.0
+            ],
+            "answer_f1": [
+              -1.25,
+              0.72
+            ],
+            "exact_match": [
+              -1.3,
+              0.9
+            ]
+          }
+        }
+      },
+      "by_type": {
+        "bridge": {
+          "methods": {
+            "two_stage": {
+              "facts": 1935,
+              "support": 1728,
+              "kept": 3270,
+              "partial": 9,
+              "gold_chars": 214627,
+              "output_chars": 412010,
+              "calls": 1565,
+              "provider_tokens": 2034869,
+              "prompt_tokens": 198528,
+              "tokens": 125243,
+              "complete": 622,
+              "em": 500,
+              "refined": 763,
+              "evidence_precision": 52.84,
+              "evidence_recall": 89.3,
+              "evidence_f1": 66.4,
+              "character_precision": 52.09,
+              "exact_match": 62.81,
+              "answer_f1": 77.48,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "original_tokens": 1121469,
+              "document_reduction": 88.83,
+              "recovered_questions": 0,
+              "questions": 796,
+              "complete_rate": 78.14,
+              "recovered_sources": 0,
+              "verified_sentences": 0,
+              "vetoed_sentences": 0
+            },
+            "adaptive": {
+              "facts": 1935,
+              "support": 1873,
+              "kept": 6103,
+              "partial": 0,
+              "gold_chars": 230197,
+              "output_chars": 697808,
+              "calls": 796,
+              "provider_tokens": 1478956,
+              "prompt_tokens": 280474,
+              "tokens": 207182,
+              "complete": 745,
+              "em": 495,
+              "refined": 0,
+              "evidence_precision": 30.69,
+              "evidence_recall": 96.8,
+              "evidence_f1": 46.6,
+              "character_precision": 32.99,
+              "exact_match": 62.19,
+              "answer_f1": 77.03,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "rescued": 78,
+              "below_two": 0,
+              "overflow": 0,
+              "optional_passes": 0,
+              "targeted_paragraphs": 0,
+              "original_tokens": 1121469,
+              "document_reduction": 81.53,
+              "recovered_questions": 0,
+              "questions": 796,
+              "complete_rate": 93.59,
+              "recovered_sources": 0,
+              "verified_sentences": 0,
+              "vetoed_sentences": 0
+            },
+            "selective": {
+              "facts": 1935,
+              "support": 1837,
+              "kept": 4441,
+              "partial": 6,
+              "gold_chars": 226905,
+              "output_chars": 533135,
+              "calls": 1372,
+              "provider_tokens": 1878648,
+              "prompt_tokens": 233738,
+              "tokens": 160446,
+              "complete": 714,
+              "em": 500,
+              "refined": 570,
+              "evidence_precision": 41.36,
+              "evidence_recall": 94.94,
+              "evidence_f1": 57.62,
+              "character_precision": 42.56,
+              "exact_match": 62.81,
+              "answer_f1": 77.52,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "rescued": 78,
+              "below_two": 0,
+              "overflow": 0,
+              "optional_passes": 570,
+              "targeted_paragraphs": 808,
+              "original_tokens": 1121469,
+              "document_reduction": 85.69,
+              "recovered_questions": 0,
+              "questions": 796,
+              "complete_rate": 89.7,
+              "recovered_sources": 0,
+              "verified_sentences": 0,
+              "vetoed_sentences": 0
+            },
+            "evidence": {
+              "facts": 1935,
+              "support": 1872,
+              "kept": 4276,
+              "partial": 6,
+              "gold_chars": 231047,
+              "output_chars": 522462,
+              "calls": 2204,
+              "provider_tokens": 2610447,
+              "prompt_tokens": 231431,
+              "tokens": 158131,
+              "complete": 738,
+              "em": 499,
+              "refined": 780,
+              "evidence_precision": 43.78,
+              "evidence_recall": 96.74,
+              "evidence_f1": 60.28,
+              "character_precision": 44.22,
+              "exact_match": 62.69,
+              "answer_f1": 77.3,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "rescued": 78,
+              "below_two": 0,
+              "overflow": 0,
+              "optional_passes": 780,
+              "targeted_paragraphs": 1534,
+              "original_tokens": 1121469,
+              "document_reduction": 85.9,
+              "recovered_questions": 89,
+              "questions": 796,
+              "complete_rate": 92.71,
+              "recovered_sources": 100,
+              "verified_sentences": 1938,
+              "vetoed_sentences": 0
+            }
+          },
+          "vs_two_stage": {
+            "adaptive": {
+              "lost_facts": 0,
+              "recovered_facts": 145,
+              "regressed_questions": 0,
+              "recovered_questions": 127,
+              "both": 0,
+              "regression_rate": 0.0,
+              "recovery_rate": 15.95,
+              "fraction_kept_lost": 0.0,
+              "fraction_missing_recovered": 70.05,
+              "complete": {
+                "wins": 123,
+                "losses": 0
+              },
+              "em": {
+                "wins": 16,
+                "losses": 21
+              },
+              "f1": {
+                "wins": 22,
+                "losses": 30
+              },
+              "f1_on_newly_complete": {
+                "wins": 14,
+                "ties": 105,
+                "losses": 4
+              }
+            },
+            "selective": {
+              "lost_facts": 0,
+              "recovered_facts": 109,
+              "regressed_questions": 0,
+              "recovered_questions": 93,
+              "both": 0,
+              "regression_rate": 0.0,
+              "recovery_rate": 11.68,
+              "fraction_kept_lost": 0.0,
+              "fraction_missing_recovered": 52.66,
+              "complete": {
+                "wins": 92,
+                "losses": 0
+              },
+              "em": {
+                "wins": 14,
+                "losses": 14
+              },
+              "f1": {
+                "wins": 19,
+                "losses": 20
+              },
+              "f1_on_newly_complete": {
+                "wins": 14,
+                "ties": 75,
+                "losses": 3
+              }
+            },
+            "evidence": {
+              "lost_facts": 0,
+              "recovered_facts": 144,
+              "regressed_questions": 0,
+              "recovered_questions": 126,
+              "both": 0,
+              "regression_rate": 0.0,
+              "recovery_rate": 15.83,
+              "fraction_kept_lost": 0.0,
+              "fraction_missing_recovered": 69.57,
+              "complete": {
+                "wins": 116,
+                "losses": 0
+              },
+              "em": {
+                "wins": 13,
+                "losses": 14
+              },
+              "f1": {
+                "wins": 19,
+                "losses": 20
+              },
+              "f1_on_newly_complete": {
+                "wins": 13,
+                "ties": 100,
+                "losses": 3
+              }
+            }
+          }
+        },
+        "comparison": {
+          "methods": {
+            "two_stage": {
+              "facts": 460,
+              "support": 427,
+              "kept": 833,
+              "partial": 5,
+              "gold_chars": 50370,
+              "output_chars": 99871,
+              "calls": 381,
+              "provider_tokens": 490323,
+              "prompt_tokens": 48749,
+              "tokens": 31150,
+              "complete": 175,
+              "em": 141,
+              "refined": 176,
+              "evidence_precision": 51.26,
+              "evidence_recall": 92.83,
+              "evidence_f1": 66.05,
+              "character_precision": 50.44,
+              "exact_match": 69.12,
+              "answer_f1": 77.52,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "original_tokens": 254479,
+              "document_reduction": 87.76,
+              "recovered_questions": 0,
+              "questions": 204,
+              "complete_rate": 85.78,
+              "recovered_sources": 0,
+              "verified_sentences": 0,
+              "vetoed_sentences": 0
+            },
+            "adaptive": {
+              "facts": 460,
+              "support": 450,
+              "kept": 1542,
+              "partial": 0,
+              "gold_chars": 53077,
+              "output_chars": 174171,
+              "calls": 204,
+              "provider_tokens": 344282,
+              "prompt_tokens": 70062,
+              "tokens": 52461,
+              "complete": 195,
+              "em": 142,
+              "refined": 0,
+              "evidence_precision": 29.18,
+              "evidence_recall": 97.83,
+              "evidence_f1": 44.96,
+              "character_precision": 30.47,
+              "exact_match": 69.61,
+              "answer_f1": 79.06,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "rescued": 11,
+              "below_two": 0,
+              "overflow": 0,
+              "optional_passes": 0,
+              "targeted_paragraphs": 0,
+              "original_tokens": 254479,
+              "document_reduction": 79.38,
+              "recovered_questions": 0,
+              "questions": 204,
+              "complete_rate": 95.59,
+              "recovered_sources": 0,
+              "verified_sentences": 0,
+              "vetoed_sentences": 0
+            },
+            "selective": {
+              "facts": 460,
+              "support": 446,
+              "kept": 1174,
+              "partial": 2,
+              "gold_chars": 52523,
+              "output_chars": 136333,
+              "calls": 332,
+              "provider_tokens": 435120,
+              "prompt_tokens": 59399,
+              "tokens": 41798,
+              "complete": 191,
+              "em": 141,
+              "refined": 127,
+              "evidence_precision": 37.99,
+              "evidence_recall": 96.96,
+              "evidence_f1": 54.59,
+              "character_precision": 38.53,
+              "exact_match": 69.12,
+              "answer_f1": 78.29,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "rescued": 11,
+              "below_two": 0,
+              "overflow": 0,
+              "optional_passes": 127,
+              "targeted_paragraphs": 188,
+              "original_tokens": 254479,
+              "document_reduction": 83.58,
+              "recovered_questions": 0,
+              "questions": 204,
+              "complete_rate": 93.63,
+              "recovered_sources": 0,
+              "verified_sentences": 0,
+              "vetoed_sentences": 0
+            },
+            "evidence": {
+              "facts": 460,
+              "support": 453,
+              "kept": 1089,
+              "partial": 2,
+              "gold_chars": 53787,
+              "output_chars": 129625,
+              "calls": 560,
+              "provider_tokens": 629410,
+              "prompt_tokens": 57538,
+              "tokens": 39935,
+              "complete": 197,
+              "em": 140,
+              "refined": 201,
+              "evidence_precision": 41.6,
+              "evidence_recall": 98.48,
+              "evidence_f1": 58.49,
+              "character_precision": 41.49,
+              "exact_match": 68.63,
+              "answer_f1": 76.84,
+              "above_budget": null,
+              "reader_incomplete": 0,
+              "rescued": 11,
+              "below_two": 0,
+              "overflow": 0,
+              "optional_passes": 201,
+              "targeted_paragraphs": 406,
+              "original_tokens": 254479,
+              "document_reduction": 84.31,
+              "recovered_questions": 38,
+              "questions": 204,
+              "complete_rate": 96.57,
+              "recovered_sources": 44,
+              "verified_sentences": 492,
+              "vetoed_sentences": 0
+            }
+          },
+          "vs_two_stage": {
+            "adaptive": {
+              "lost_facts": 0,
+              "recovered_facts": 23,
+              "regressed_questions": 0,
+              "recovered_questions": 20,
+              "both": 0,
+              "regression_rate": 0.0,
+              "recovery_rate": 9.8,
+              "fraction_kept_lost": 0.0,
+              "fraction_missing_recovered": 69.7,
+              "complete": {
+                "wins": 20,
+                "losses": 0
+              },
+              "em": {
+                "wins": 4,
+                "losses": 3
+              },
+              "f1": {
+                "wins": 8,
+                "losses": 5
+              },
+              "f1_on_newly_complete": {
+                "wins": 2,
+                "ties": 17,
+                "losses": 1
+              }
+            },
+            "selective": {
+              "lost_facts": 1,
+              "recovered_facts": 20,
+              "regressed_questions": 1,
+              "recovered_questions": 17,
+              "both": 0,
+              "regression_rate": 0.49,
+              "recovery_rate": 8.33,
+              "fraction_kept_lost": 0.23,
+              "fraction_missing_recovered": 60.61,
+              "complete": {
+                "wins": 17,
+                "losses": 1
+              },
+              "em": {
+                "wins": 3,
+                "losses": 3
+              },
+              "f1": {
+                "wins": 6,
+                "losses": 4
+              },
+              "f1_on_newly_complete": {
+                "wins": 2,
+                "ties": 14,
+                "losses": 1
+              }
+            },
+            "evidence": {
+              "lost_facts": 0,
+              "recovered_facts": 26,
+              "regressed_questions": 0,
+              "recovered_questions": 23,
+              "both": 0,
+              "regression_rate": 0.0,
+              "recovery_rate": 11.27,
+              "fraction_kept_lost": 0.0,
+              "fraction_missing_recovered": 78.79,
+              "complete": {
+                "wins": 22,
+                "losses": 0
+              },
+              "em": {
+                "wins": 1,
+                "losses": 2
+              },
+              "f1": {
+                "wins": 3,
+                "losses": 5
+              },
+              "f1_on_newly_complete": {
+                "wins": 1,
+                "ties": 20,
+                "losses": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

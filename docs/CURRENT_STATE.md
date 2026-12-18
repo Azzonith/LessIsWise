@@ -1,12 +1,18 @@
 # Current intent and implementation
 
-Updated 2026-12-17.
+Updated 2026-12-18.
 
 LessIsWise removes dispensable text and retains the facts, requests and conditions needed to understand or act on the message. The output is assembled from source slices and carries a Unicode source map. The model judges meaning. Python handles boundaries, candidate ranges, explicit protections, budgets and rendering.
 
-Version 0.2.1 includes opt-in `adaptive` RAG pruning with a goal and output token target. It keeps normal paragraph survivors plus representatives of the top distinct scored sources, then checks the rendered token count before spending calls on sentence refinement. The default of two sources applies before refinement and budget fitting. Use `coverage.adaptive` to see whether either stage lost a source. The [comparison with v0.1.1](../benchmarks/ADAPTIVE_RAG.md) found better evidence retention and fewer pruner calls alongside increased reader input and slightly lower answer scores.
+In v0.3.0 all three opt-in RAG modes require a goal and accept an optional token target.
+
+`adaptive` stops after source selection unless the selected paragraphs exceed a target. It keeps normal paragraph survivors plus representatives of the top distinct scored sources, then checks the rendered token count before spending calls on sentence refinement. The default of two sources applies before refinement and budget fitting. Use `coverage.adaptive` to see whether either stage lost a source. The [comparison with v0.1.1](../benchmarks/ADAPTIVE_RAG.md) found better evidence retention and fewer pruner calls alongside increased reader input and slightly lower answer scores.
 
 The experimental `selective` mode also refines long or less certain paragraphs when the selection fits. Optional refinement preserves rescued paragraphs and requires a confident surviving sentence in each paragraph it cuts. In the [500-question evaluation](../benchmarks/SELECTIVE_RAG.md) at 384 document tokens, precision rose from 35.70% to 45.54% compared with adaptive mode. Recall fell from 97.36% to 95.88%. The reader used 12.8% fewer prompt tokens while the pruner made 46% more calls. Answer F1 increased by 0.59 points on this sample, with only eight changes in individual F1 scores. Both modes remain opt-in.
+
+Version 0.3.0 adds opt-in `evidence` mode. It protects titles, opening sentences and explicit links, checks shorter paragraphs, asks three verification questions per proposed cut and can restore omitted source introductions using remaining tokens. The default remains `two_stage`. In the [1,000-question evaluation](../benchmarks/EVIDENCE_RAG.md) at 384 tokens, evidence precision rose from 34.78% to 45.93% versus adaptive. Recall was 96.83% versus 96.74%, with 21 lost facts and 23 recovered. Complete evidence fell from 936 to 930 questions, and answer F1 fell from 77.50 to 77.29. The reader used 12.73% fewer prompt tokens while the pruner made 2.48 times as many requests. Protected content exceeded the cap on 11 questions. Check `budget_pruning.budget_met` before using a hard context limit.
+
+On the [same 1,000 questions without output limits](../benchmarks/UNLIMITED_RAG.md), `two_stage` had the highest evidence precision (52.52%) and `evidence` the highest recall (97.08%). All three RAG modes retained complete evidence more often than `two_stage`. None showed a clear answer F1 gain with this reader.
 
 ## Web UI
 
@@ -14,9 +20,9 @@ The Windows launcher starts one **Perplexity Flash v1.3 · BF16 isolated** proce
 
 | Control | Default | Behavior |
 | --- | --- | --- |
-| **Task goal & presets** | Optional | Switches to goal-focused binary `keep`/`drop` pruning directly conditioned on your goal (1-click presets for support ticket, facts & requests, and technical details). Overrides boilerplate/contact checkboxes when set. |
-| **Granularity** | `Two-stage (default)` | `Two-stage` runs a single sentence pass on short docs and a global 16K-char paragraph pass → sentence refinement on long multi-paragraph docs; `Paragraphs` scores whole blocks in 16K windows (highest recall/lowest cost for multi-doc RAG); `Sentences` scores every sentence directly. |
-| **Target tokens** | Optional | Uses the configured reader encoding or labels the result as estimated. Verified protections can leave output above the target. |
+| **Task goal & presets** | Required for RAG | Switches to goal-focused binary `keep`/`drop` pruning directly conditioned on your goal (1-click presets for support ticket, facts & requests, and technical details). Overrides boilerplate/contact checkboxes when set. |
+| **Granularity** | `Two-stage (default)` | `Two-stage` runs a single sentence pass on short docs and a global 16K-char paragraph pass → sentence refinement on long multi-paragraph docs; `Paragraphs` scores whole blocks in 16K windows. `Sentences` scores every sentence directly. The three RAG options keep the two-source default before refinement. |
+| **Target tokens** | Optional | Leave blank to skip budget fitting. With a target, the UI uses the configured reader encoding or labels the result as estimated. Verified protections can leave output above the target. |
 | **Budget safety floor** | 100% | Optional `min_keep_probability` cap for token budgets; lower (e.g. `95%`) to keep high-confidence spans even if the budget is exceeded. |
 | **Passages** | Selected | Flash uses the fast inline-marked (`<sN>`) Decider protocol (`0.55` cutoff) with automatic paragraph-aligned windowing. OpenAI uses Responses for regular no-goal cleanup and Decisions for goals, budgets, custom thresholds, or thorough checks. |
 | **Thresholds & legacy cleanup options** | Collapsed | Houses `Remove routine boilerplate` (on), `Remove contact details` (off), `Thorough checks` (off), `Group paragraphs and lists first` (off), and the passage threshold slider (`55%` default). |

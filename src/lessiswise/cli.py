@@ -110,7 +110,7 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument(
             "--max-output-tokens",
             type=int,
-            help="Probability-ranked target output token budget (model-v1 inline)",
+            help="Optional output token target for model-v1 inline pruning, including RAG",
         )
         sub.add_argument(
             "--min-keep-probability",
@@ -275,7 +275,9 @@ def main(argv: list[str] | None = None) -> int:
                     "RAG pruning requires --policy-profile model-v1 --mode task-focused."
                 )
         elif args.min_sources is not None or args.source_ids is not None:
-            raise ConfigurationError("Source options require --granularity adaptive or selective.")
+            raise ConfigurationError(
+                "Source options require --granularity adaptive, selective or evidence."
+            )
         if args.policy_profile == "model-v1":
             selected_mode: Literal["preserve_facts", "task_focused"] = (
                 "task_focused" if args.mode == "task-focused" else "preserve_facts"

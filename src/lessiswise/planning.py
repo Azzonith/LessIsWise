@@ -61,11 +61,8 @@ def make_plan(
         raise ValidationError("goal must be a nonempty string when supplied.")
     if policy.mode == "task_focused" and goal is None:
         raise ConfigurationError("task_focused mode requires a goal.")
-    if policy.granularity in RAG_MODES:
-        if policy.max_output_tokens is None:
-            raise ConfigurationError("RAG pruning requires max_output_tokens.")
-    elif source_ids is not None:
-        raise ValidationError("source_ids requires adaptive or selective pruning.")
+    if source_ids is not None and policy.granularity not in RAG_MODES:
+        raise ValidationError("source_ids requires adaptive, selective or evidence pruning.")
     if provider.capabilities.supports_passage_selection and (
         policy.passage_strategy not in ("inline", "single-pass")
         or policy.mode != "preserve_facts"

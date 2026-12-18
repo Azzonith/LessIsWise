@@ -63,7 +63,7 @@ def _trim(text: str, start: int, end: int) -> SourceRange | None:
     return SourceRange(start, end) if start < end else None
 
 
-def sentence_ranges(text: str, source: SourceRange) -> list[SourceRange]:
+def sentence_ranges(text: str, source: SourceRange, *, evidence: bool = False) -> list[SourceRange]:
     """Syntactic sentence candidates, without a semantic or structural keep rule."""
     spans: list[SourceRange] = []
     start = source.start
@@ -85,6 +85,7 @@ def sentence_ranges(text: str, source: SourceRange) -> list[SourceRange]:
         # Ambiguous abbreviations and initials stay attached to their following text.
         if punctuation == "." and (
             word in _ABBREVIATIONS
+            or (evidence and word in {"ph.d", "ed.d", "d.phil", "m.sc", "b.sc", "m.phil"})
             or re.fullmatch(r"[a-z]", word)
             or re.fullmatch(r"(?:[a-z]\.)+[a-z]?", word)
         ):

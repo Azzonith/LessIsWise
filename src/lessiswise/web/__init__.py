@@ -269,14 +269,12 @@ class WebApplication:
             or not self.shared_scoring
         )
         if granularity in RAG_MODES:
-            if goal is None or max_output_tokens is None or legacy_strategy:
-                raise ValidationError(
-                    "RAG pruning requires a goal, token target and inline scoring."
-                )
+            if goal is None or legacy_strategy:
+                raise ValidationError("RAG pruning requires a goal and inline scoring.")
             if min_sources is not None and (type(min_sources) is not int or min_sources < 0):
                 raise ValidationError("min_sources must be a nonnegative integer.")
         elif min_sources is not None or source_ids is not None:
-            raise ValidationError("Source options require adaptive or selective pruning.")
+            raise ValidationError("Source options require adaptive, selective or evidence pruning.")
         effective_passage_threshold = (
             (0.7 if legacy_strategy else 0.55)
             if passage_threshold is _DEFAULT_THRESHOLD

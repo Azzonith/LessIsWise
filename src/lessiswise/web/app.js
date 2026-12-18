@@ -99,10 +99,12 @@ let inputTooLong = false;
 
 function updateBlockControl() {
   const hasGoal = Boolean(goalInput.value.trim());
-  const adaptive = ["adaptive", "selective"].includes(granularityPicker.value);
-  document.getElementById("refinement-help").textContent = granularityPicker.value === "selective"
-    ? "Long or less certain paragraphs may receive sentence checks even when they fit."
-    : "Sentence pruning runs only if the paragraphs exceed the target.";
+  const adaptive = ["adaptive", "selective", "evidence"].includes(granularityPicker.value);
+  document.getElementById("refinement-help").textContent = granularityPicker.value === "evidence"
+    ? "Put the title on its own first line. Evidence mode protects opening sentences, checks dependencies and can recover missed sources."
+    : granularityPicker.value === "selective"
+    ? "Selective checks long or less certain paragraphs even without a target."
+    : "Adaptive keeps whole paragraphs unless they exceed a target.";
   document.getElementById("adaptive-settings").hidden = !adaptive;
   minSourcesInput.disabled = busy || !adaptive;
   const hasGoalOrBudget = Boolean(adaptive || hasGoal || maxTokensInput.value.trim());
@@ -331,12 +333,17 @@ function renderDecisions(data, source) {
   const adaptive = data.coverage?.adaptive;
   if (adaptive) {
     if (adaptive.refinement_trigger === "selective") {
-      explanation += `The paragraphs fit the budget. The policy selected ${adaptive.target_paragraph_ids.length} for additional sentence checks. `;
+      explanation += `The policy selected ${adaptive.target_paragraph_ids.length} paragraphs for additional sentence checks. `;
     }
     if (adaptive.refinement_rollback_reason === "token_expansion") {
       explanation += "Sentence removal increased the token count, so the original paragraph selection was kept. ";
     }
-    explanation += `The source minimum restored ${adaptive.rescued_source_ids.length} sources. Sentence refinement removed ${adaptive.lost_to_refinement.length} sources and budget fitting removed ${adaptive.lost_to_budget.length}. `;
+    if (data.granularity === "evidence") {
+      explanation += `Evidence checks assessed ${adaptive.verified_sentences} sentences, protected ${adaptive.evidence_vetoes} and recovered ${adaptive.recovered_source_ids.length} sources. `;
+    }
+    explanation += `The source minimum restored ${adaptive.rescued_source_ids.length} sources. `;
+    if (adaptive.refined) explanation += `Sentence refinement removed ${adaptive.lost_to_refinement.length} sources. `;
+    if (data.budget_pruning) explanation += `Budget fitting removed ${adaptive.lost_to_budget.length} sources. `;
   }
   if (blockScoring) explanation = `${audit.block_pruning.block_count} paragraphs/list blocks indexed; ${audit.block_pruning.refined_blocks} mixed or uncertain blocks refined into ${audit.block_pruning.refinement_passages} smaller spans. Small blocks use ${audit.block_pruning.direct_passages} direct span decisions. Changed nonempty output receives the supplied-material review check. `;
   if (audit?.removal_rule === "independent_policy_passes") explanation += `Boilerplate is judged first with its original four roles. Redundant contact details are judged separately on retained passages; removed boilerplate and protected review text are not reconsidered. Each policy requires its own winning removable role above ${(audit.role_threshold * 100).toFixed(0)}%. `;
@@ -552,17 +559,17 @@ cleanButton.addEventListener("click", async () => {
     const goalValue = goalInput.value.trim();
     if (goalValue) reqBody.goal = goalValue;
     const budgetValue = maxTokensInput.value.trim();
-    if (["adaptive", "selective"].includes(reqBody.granularity)) {
-      if (!goalValue || !budgetValue) throw new Error("RAG pruning needs a task goal and a token target.");
+    if (["adaptive", "selective", "evidence"].includes(reqBody.granularity)) {
+      if (!goalValue) throw new Error("RAG pruning needs a task goal.");
       const minimum = Number(minSourcesInput.value);
       if (!minSourcesInput.value || !Number.isSafeInteger(minimum) || minimum < 0) {
         throw new Error("Minimum sources must be a whole number of zero or more.");
       }
       reqBody.min_sources = minimum;
     }
-    if (budgetValue) {
+    if (budgetValue || maxTokensInput.validity.badInput) {
       const parsedBudget = Number(budgetValue);
-      if (!Number.isInteger(parsedBudget) || parsedBudget < 1) {
+      if (!Number.isSafeInteger(parsedBudget) || parsedBudget < 1) {
         throw new Error("Target tokens must be a positive whole number.");
       }
       reqBody.max_output_tokens = parsedBudget;

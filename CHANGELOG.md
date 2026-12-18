@@ -2,6 +2,14 @@
 
 All notable changes to LessIsWise are documented in this file.
 
+## [0.3.0] - 2026-12-18
+
+- Make the output token target optional for all three RAG modes. Keep the two-source minimum before refinement. Without a target, adaptive stops after paragraph selection, selective checks mixed paragraphs and evidence still verifies cuts and recovers sources. See the [unlimited comparison against two-stage pruning](benchmarks/UNLIMITED_RAG.md).
+- Add opt-in `granularity="evidence"` to Python, HTTP, the CLI and the web demo. The default goal policy remains `two_stage`.
+- Preserve titles, opening sentences and explicit cross-source links during refinement. Check shorter passages with at least two body sentences and keep degree abbreviations such as `Ph.D.` together in this mode.
+- Verify proposed sentence removals for direct evidence, bridge facts and dependencies. Include those scores in budget ranking and preserve vetoes when the cap is tight. Recover relevant missing titles and opening sentences within any supplied token target.
+- Report checks, vetoes and source recovery. Add regression tests and a [1,000-question comparison with adaptive and selective pruning](benchmarks/EVIDENCE_RAG.md), including losses and recoveries of individual supporting facts.
+
 ## [0.2.1] - 2026-12-17
 
 - Add two opt-in modes for multi-hop RAG in Python, HTTP, the CLI and the web demo. The default goal policy remains `two_stage`.

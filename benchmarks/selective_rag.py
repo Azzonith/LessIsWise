@@ -194,7 +194,9 @@ def aggregate(rows):
         character_precision=percent(totals["gold_chars"], totals["output_chars"]),
         exact_match=percent(totals["em"], len(rows)),
         answer_f1=percent(sum(r["f1"] for r in rows), len(rows)),
-        above_budget=sum(r["tokens"] > r["budget"] for r in rows),
+        above_budget=sum(r["tokens"] > r["budget"] for r in rows)
+        if rows[0]["budget"] is not None
+        else None,
         reader_incomplete=sum(r["finish"] != "stop" for r in rows),
     )
     if rows[0]["method"] != "two_stage":

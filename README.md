@@ -76,7 +76,16 @@ Reuse the pruner across inputs. With a Decider backend (`FlashV13IsolatedProvide
 
 ## Adaptive multi-hop RAG
 
-Use `granularity="adaptive"` when the question may need evidence from several documents. Supply a goal and `max_output_tokens`. The usual `for_goal()` default stays `two_stage`.
+Use `granularity="adaptive"` when the question may need evidence from several documents. All three RAG modes require a goal and accept an optional `max_output_tokens`. The default for `for_goal()` remains `two_stage`.
+
+| Mode | With no output token target |
+|---|---|
+| `two_stage` | Score sentences directly on short inputs. On longer multi-paragraph inputs, filter paragraphs before scoring sentences. |
+| `adaptive` | Keep selected paragraphs whole, including any restored by the two-source minimum. |
+| `selective` | Also check long or less certain paragraphs for sentence cuts. |
+| `evidence` | Check shorter paragraphs too, verify proposed cuts and recover relevant titles and opening sentences. |
+
+Omit the target on both the policy and the call to skip budget fitting. A call without an override inherits any target on the policy. Provider context, request, cost and time limits still apply. See the [1,000-question comparison without output limits](https://github.com/Azzonith/LessIsWise/blob/v0.3.0/benchmarks/UNLIMITED_RAG.md).
 
 ~~~python
 from lessiswise import Pruner, PruningPolicy, TargetProfile, TiktokenCounter, prepare_rag_context
@@ -88,16 +97,11 @@ text, source_ids = prepare_rag_context([
     ("biography", "Mei Tan was born in Taipei."),
 ])
 policy = PruningPolicy.for_goal(granularity="adaptive", min_sources=2)
-with Pruner(
-    PerplexityDecisionsProvider.from_env(),
-    policy=policy,
-    target=TargetProfile(TiktokenCounter("o200k_base")),
-) as pruner:
+with Pruner(PerplexityDecisionsProvider.from_env(), policy=policy) as pruner:
     result = pruner.prune(
         text,
         goal="Where was the designer of the Aster observatory born?",
         source_ids=source_ids,
-        max_output_tokens=384,
     )
 print(result.text)
 print(result.provenance.get("coverage", {}).get("adaptive"))
@@ -105,16 +109,42 @@ print(result.provenance.get("coverage", {}).get("adaptive"))
 
 1. `prepare_rag_context` joins `(source_id, text)` pairs with blank lines. It repeats each ID for every paragraph and fenced code block in the chunk. Reuse an ID across chunks from one document. All offsets refer to the joined text. Without IDs, each paragraph or fenced block counts as its own source.
 2. The pruner scores paragraphs across all windows, including short inputs. It keeps ordinary survivors plus a representative of each of the top `min_sources` scored sources, ranked by the best chunk's keep probability. Earlier chunks win ties. The default is two. Use zero to disable the minimum or one to allow a single best source.
-3. In `adaptive` mode, the pruner returns the rendered paragraphs immediately if they fit. On overflow, it scores their sentences using a deletion threshold of at least `0.98` and fits the final budget. The minimum applies before those steps. Inspect `coverage.adaptive` for `rescued_source_ids`, `lost_to_refinement`, `lost_to_budget`, and `retained_source_ids`. Only the caller and the audit receive the ID metadata. Use opaque IDs if you store reports.
-4. Choose the reader's tokenizer to measure an exact fit. With no tokenizer, the decision uses an estimate and reports `exact_counter=false`. Check `budget_pruning` for any overrun due to protections or the safety floor.
+3. Adaptive returns the selected paragraphs if there is no target or they fit. On overflow, it scores their sentences using a deletion threshold of at least `0.98` and fits the final budget. The minimum applies before those steps. Inspect `coverage.adaptive` for `rescued_source_ids`, `lost_to_refinement`, `lost_to_budget`, and `retained_source_ids`. Only the caller and the audit receive the ID metadata. Use opaque IDs if you store reports.
+4. To fit a reader budget, add `max_output_tokens=384` to the call and configure the reader's tokenizer for exact counts. Without a tokenizer, the decision uses an estimate and reports `exact_counter=false`. Only budgeted runs produce a `budget_pruning` report. Check it for any overrun due to protections or the safety floor.
 
-For the CLI, use `--policy-profile model-v1 --mode task-focused --granularity adaptive --goal "..." --max-output-tokens 384 --min-sources 2`. Repeat `--source-id` once per paragraph or fenced block to group chunks. The browser demo treats each block as a distinct source.
+For the CLI, use `--policy-profile model-v1 --mode task-focused --granularity adaptive --goal "..." --min-sources 2`. Add `--max-output-tokens 384` for a budget. Repeat `--source-id` once per paragraph or fenced block to group chunks. The browser demo treats each block as a distinct source. Leave **Target tokens** blank for unlimited pruning.
 
 ### Selective sentence refinement
 
-Use `PruningPolicy.for_goal(granularity="selective", min_sources=2)` with the same goal, source IDs and token cap, or pass `--granularity selective`. The two-source minimum and overflow handling stay the same. When the paragraphs already fit, selective mode also checks long or less certain paragraphs for sentence cuts. It skips rescued and protected paragraphs and keeps at least one strongly relevant sentence in each paragraph it trims. Inspect `coverage.adaptive.refinement_trigger` and `target_paragraph_ids` to see why it ran.
+Use `PruningPolicy.for_goal(granularity="selective", min_sources=2)` or pass `--granularity selective`. The two-source minimum and overflow handling stay the same. With no target or when the paragraphs already fit, selective mode checks long or less certain paragraphs for sentence cuts. It skips rescued and protected paragraphs and keeps at least one strongly relevant sentence in each paragraph it trims. Inspect `coverage.adaptive.refinement_trigger` and `target_paragraph_ids` to see why it ran.
 
 On [500 additional HotpotQA questions](https://github.com/Azzonith/LessIsWise/blob/v0.2.1/benchmarks/SELECTIVE_RAG.md) at 384 document tokens, selective mode raised evidence precision from 35.70% to 45.54% versus adaptive mode. It used 12.8% fewer reader prompt tokens and made 46% more pruning calls. Complete supporting evidence fell from 472 to 457 questions. Answer F1 rose from 78.65 to 79.24, with just eight questions changing score.
+
+### Evidence-aware pruning
+
+Choose `granularity="evidence"` to check dependencies between sentences before pruning. This opt-in mode accepts the same goal, optional token target and source IDs as adaptive pruning. For title-based recovery, place the title on a separate first line of the source text. The model never receives source IDs as metadata.
+
+Using the imports and retrieved text from the adaptive example above, enable evidence checks with the following policy.
+
+~~~python
+question = "Where was the designer of the Aster observatory born?"
+provider = PerplexityDecisionsProvider.from_env()
+target = TargetProfile(TiktokenCounter("o200k_base"))
+policy = PruningPolicy.for_goal(granularity="evidence", min_sources=2, max_output_tokens=384)
+with Pruner(provider, policy=policy, target=target) as pruner:
+    result = pruner.prune(text, goal=question, source_ids=source_ids)
+    audit = result.provenance.get("coverage", {}).get("adaptive", {})
+    print(audit.get("verified_sentences"), audit.get("evidence_vetoes"))
+    print(audit.get("recovered_source_ids"))
+    print(result.provenance["budget_pruning"]["budget_met"])
+~~~
+
+- **Protect anchors.** After paragraph selection, preserve headings, opening sentences and explicit mentions of other selected titles during refinement.
+- **Check short passages.** Consider paragraphs with at least two body sentences, even when they fit. Optional cuts require a confident surviving body sentence. Rescued paragraphs stay whole on the optional path.
+- **Verify cuts.** Ask the provider whether each candidate supplies direct evidence, connects facts or makes another statement understandable. Any positive check vetoes removal. The extra requests count toward the configured limits. If verification cannot run, unchecked candidates stay in the output.
+- **Recover missing sources.** Restore up to two dropped titles with their opening sentences when the question or retained text points to them. If a target is set, each restoration must fit. This step never evicts selected text.
+
+For the CLI, pass `--granularity evidence` with the same task-focused flags as adaptive mode. In the demo, choose **Evidence RAG**. Check `budget_met` before sending the text to a reader with a strict limit. Protected evidence can exceed the requested cap. Use the [paired evaluation](https://github.com/Azzonith/LessIsWise/blob/v0.3.0/benchmarks/EVIDENCE_RAG.md) to compare quality and extra model work.
 
 ## Integrate over HTTP
 
@@ -134,8 +164,8 @@ curl http://127.0.0.1:8000/v1/prune \
   -d '{"text":"Hello! The VPN connection drops after five minutes."}'
 ~~~
 
-- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default), `goal` (enables `task_focused` extractive pruning for that goal), `granularity` (`two_stage` by default when `goal` is set, `sentence`, `paragraph`, `adaptive`, or `selective`), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `1.0`, lower to `0.95` to protect more high-confidence spans during fitting), `thorough` (default `false`), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
-- For `granularity="adaptive"` or `granularity="selective"`, include `goal` and `max_output_tokens`. Optionally send `min_sources` and a `source_ids` array in block order. The response includes source selection details in `coverage.adaptive` when scoring succeeds.
+- `POST /v1/prune` requires `text`. Optional fields are `mode` (`passages` by default), `goal` (enables `task_focused` extractive pruning for that goal), `granularity` (`two_stage` by default when `goal` is set, `sentence`, `paragraph`, `adaptive`, `selective`, or `evidence`), `max_output_tokens` (probability-ranked budget fitting), `min_keep_probability` (default `1.0`, lower to `0.95` to protect more high-confidence spans during fitting), `thorough` (default `false`), `remove_boilerplate` (defaults to true), `remove_contact_details` (defaults to false), and `protected_ranges` (an array of `{"start": 0, "end": 5}` objects). Offsets are half-open Unicode code point indices. Text is limited to 100,000 characters and the JSON body to 1 MB.
+- For `granularity="adaptive"`, `granularity="selective"` or `granularity="evidence"`, include `goal`. Omit `max_output_tokens` or send `null` for no limit, or supply a positive integer. Optionally send `min_sources` and a `source_ids` array in block order. The response includes source selection details in `coverage.adaptive` when scoring succeeds.
 - Regular no-goal OpenAI Passages uses one Responses request. Supplying `"goal"`, `"max_output_tokens"`, `"thorough": true`, or a paragraph or two-stage granularity routes to OpenAI Decisions with continuous span probabilities and concurrent windowing. Flash uses the inline-marked Decider protocol by default (and supports `goal`, `max_output_tokens`, and automatic windowing locally).
 - The result includes `text`, `status`, `reason`, `source_map`, `stats`, `warnings`, optional `coverage` and `budget_pruning` metadata, and the selected backend and model. HTTP 200 includes `pruned`, `unchanged`, `skipped`, or `fallback`. For `skipped` or `fallback`, the result carries the original text and a reason. Request validation errors return HTTP 422.
 - Set `"include_decisions": true` to include a `decisions` array with each unit's source range, keep/remove decision, reason, and named model probabilities when available. This uses the decisions from the same pruning run. OpenAI passage selection provides keep/remove decisions with empty probability maps.
@@ -194,7 +224,7 @@ Install the checkpoint and choose the GPU setup for your platform. The browser d
 
 ### Review the result
 
-Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), choose **Granularity** (`Two-stage (default)`, `Adaptive RAG`, `Selective RAG`, `Paragraphs (RAG · 16K)`, or `Sentences`), and optionally set **Target tokens**. The **Safety floor** defaults to `100%`. The demo labels estimates when no tokenizer is configured. Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. Review high-stakes output before reusing it.
+Start by typing a **Task goal** (or clicking a 1-click preset such as **Support ticket · no contact info** or **Technical details & code**), choose **Granularity** (`Two-stage (default)`, `Adaptive RAG`, `Selective RAG`, `Evidence RAG`, `Paragraphs (RAG · 16K)`, or `Sentences`), and optionally set **Target tokens**. The **Safety floor** defaults to `100%`. The demo labels estimates when no tokenizer is configured. Legacy boilerplate/contact checkboxes and threshold sliders live under **Thresholds & legacy cleanup options**. The **Changes** view crosses out removed text; clear **Show removals** to read or copy the cleaned output. Review high-stakes output before reusing it.
 
 ### Passages on a support email
 
@@ -292,7 +322,7 @@ Pass `protected_ranges=(SourceRange(start, end), ...)` to preserve content uncon
 
 ## Perplexity & OpenAI Decisions from the CLI
 
-Set `PERPLEXITY_API_KEY` (for `--provider perplexity`, default `pplx-decider-flash-latest`) or `OPENAI_API_KEY` (for `--provider openai`, `gpt-6-luna`) before pruning. Both providers support `--granularity two-stage|sentence|paragraph|adaptive|selective`, `--max-output-tokens`, and `--endpoint URL` for compatible gateways.
+Set `PERPLEXITY_API_KEY` (for `--provider perplexity`, default `pplx-decider-flash-latest`) or `OPENAI_API_KEY` (for `--provider openai`, `gpt-6-luna`) before pruning. Both providers support `--granularity two-stage|sentence|paragraph|adaptive|selective|evidence`, `--max-output-tokens`, and `--endpoint URL` for compatible gateways.
 
 ~~~text
 liw prune input.txt --provider perplexity --policy-profile model-v1 --mode task-focused --goal "Diagnose the application failure"
@@ -338,7 +368,7 @@ GitLab CI runs the offline checks on Python 3.12 and attaches the wheel and sour
 
 ## Current boundaries
 
-The inline-marked Decider strategy supports `two_stage` (default for `for_goal()` and the Web UI), `adaptive` and `selective` for budgeted RAG, `paragraph` (16K-char windows for multi-doc RAG), and `sentence` (3.5K-char windows, automatically splitting oversized single-paragraph walls of text along sentence boundaries) with atomic fenced code blocks and explicit `result.provenance["coverage"]`. Legacy clause-level `guarded`, `block-first`, and `keep-veto` strategies remain available via explicit policy options. (For the archived note on experimental word-level pruning, see [docs/WORD_PRUNING.md](https://github.com/Azzonith/LessIsWise/blob/main/docs/WORD_PRUNING.md).)
+The inline-marked Decider strategy supports `two_stage` (default for `for_goal()` and the Web UI), `adaptive`, `selective` and `evidence` for RAG with an optional output target, `paragraph` (16K-char windows for multi-doc RAG), and `sentence` (3.5K-char windows, automatically splitting oversized single-paragraph walls of text along sentence boundaries) with atomic fenced code blocks and explicit `result.provenance["coverage"]`. Legacy clause-level `guarded`, `block-first`, and `keep-veto` strategies remain available via explicit policy options. (For the archived note on experimental word-level pruning, see [docs/WORD_PRUNING.md](https://github.com/Azzonith/LessIsWise/blob/main/docs/WORD_PRUNING.md).)
 
 When using Perplexity Cloud or OpenAI, the input text (including protected ranges) is sent to that provider. With local Flash v1.3, all inference stays on-machine. Distant cross-section dependencies beyond a single window can still be missed in windowed mode (use `two_stage` or `paragraph` to keep up to 16K-char multi-paragraph contexts in one global pass).
 

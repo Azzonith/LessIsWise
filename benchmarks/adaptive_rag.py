@@ -95,11 +95,11 @@ def collection_cases(row):
             yield policy, kwargs, 1
 
 
-def collect(directory, rows, cases=collection_cases):
+def collect(directory, rows, cases=collection_cases, *, reuse=None):
     import torch
 
-    if __version__ not in ("0.2.0", "0.2.1"):
-        raise RuntimeError("Collect with a v0.2 checkout")
+    if __version__ not in ("0.2.0", "0.2.1", "0.3.0"):
+        raise RuntimeError("Collect with LessIsWise 0.2.0, 0.2.1 or 0.3.0")
     config = json.loads((ROOT / "local/flash-v13-profile.json").read_text("utf-8-sig"))
     device = config["runtime"]["device"]
     if getattr(torch.cuda.get_device_properties(device), "gcnArchName", "").startswith("gfx1201"):
@@ -117,6 +117,16 @@ def collect(directory, rows, cases=collection_cases):
                     continue
                 text, goal, _ = prepare(row)
                 provider.responses, provider.estimates = {}, {}
+                if reuse is not None:
+                    prior = Replay(reuse / path.name, row)
+                    assert (
+                        prior.model == provider.model
+                        and prior.capabilities == provider.capabilities
+                    )
+                    provider.responses = {
+                        k: DecisionResponse(v["answers"], v["model"], ProviderUsage(**v["usage"]))
+                        for k, v in prior.data["responses"].items()
+                    }
                 for policy, kwargs, cap in cases(row):
                     result = engine.prune(
                         text, goal=goal, policy=policy, max_output_tokens=cap, **kwargs
@@ -129,7 +139,9 @@ def collect(directory, rows, cases=collection_cases):
                     "estimates": provider.estimates,
                     "responses": {k: asdict(v) for k, v in provider.responses.items()},
                 }
-                path.write_text(json.dumps(data), "utf8")
+                pending = path.with_suffix(".tmp")
+                pending.write_text(json.dumps(data), "utf8")
+                pending.replace(path)
                 if i % 10 == 0:
                     print(i, "scored", flush=True)
     finally:
@@ -267,7 +279,9 @@ def answer(client, model, text, question):
     }
 
 
-def evaluate(directory, rows, client, model, *, variants_by_version=VARIANTS, unpruned=True):
+def evaluate(
+    directory, rows, client, model, *, variants_by_version=VARIANTS, unpruned=True, budgets=BUDGETS
+):
     # Identical text within a question receives the same reader answer in every arm.
     counter = ReaderCounter(client)
     results = {r["id"]: [] for r in rows}
@@ -276,9 +290,16 @@ def evaluate(directory, rows, client, model, *, variants_by_version=VARIANTS, un
             results[record["id"]].append(record)
     rng = random.Random(42)
     metrics = []
+    expected = {
+        (method, cap)
+        for modes in variants_by_version.values()
+        for method in modes
+        for cap in budgets
+    }
     for i, row in enumerate(rows):
         items = results[row["id"]]
-        assert len(items) == sum(map(len, variants_by_version.values())) * len(BUDGETS)
+        assert len(items) == len(expected)
+        assert {(r["method"], r["budget"]) for r in items} == expected
         if unpruned:
             text, _, _ = prepare(row)
             facts = items[0]["facts"]
