@@ -34,9 +34,9 @@ PAGES = {
 }
 
 
-def dataset(directory):
+def dataset(directory, pages=PAGES):
     rows = []
-    for offset, expected in PAGES.items():
+    for offset, expected in pages.items():
         path = directory / f"rows-{offset}.json"
         if not path.exists():
             url = (
@@ -64,7 +64,7 @@ def cases(row):
 
 
 def unlimited_cases(row):
-    for method in UNLIMITED[__version__]:
+    for method in UNLIMITED["0.3.0"]:
         policy, kwargs = prior.variant(method, row)
         yield policy, kwargs, None
 
@@ -82,6 +82,47 @@ def credited(offsets, gold, mapping):
 
 def score_directory(directory):
     return directory if __version__ == "0.2.1" else directory / "evidence"
+
+
+def record(row, text, offsets, gold, method, cap, counter, result):
+    validate_mapping(text, result.text, result.source_map)
+    cov = result.provenance["coverage"]
+    assert result.status in ("pruned", "unchanged") and cov["complete"], (row["id"], cov)
+    rag = cov.get("adaptive", {})
+    if method == "two_stage":
+        assert not rag
+    else:
+        assert rag["min_sources"] == 2 and len(rag["selected_source_ids"]) >= 2
+    if cap is None:
+        assert "budget_pruning" not in result.provenance
+        assert not rag or (rag["paragraph_fit"] and not rag["lost_to_budget"])
+        assert method != "adaptive" or not rag["refined"]
+    assert result.stats.output_tokens == counter.count(result.text)
+    metrics = prior.evidence(text, offsets, gold, result.source_map)
+    ids = credited(offsets, gold, result.source_map)
+    assert metrics["support"] == len(ids)
+    return dict(
+        id=row["id"],
+        kind=row["type"],
+        version=__version__,
+        method=method,
+        budget=cap,
+        text=result.text,
+        credited=ids,
+        **metrics,
+        calls=result.stats.attempts,
+        provider_tokens=sum(u.input_tokens for u in result.stats.usage),
+        tokens=result.stats.output_tokens,
+        refined=bool(cov.get("stage2_windows")),
+        fit=rag.get("paragraph_fit"),
+        rescued=bool(rag.get("rescued_source_ids")),
+        below_two=bool(rag and len(rag["retained_source_ids"]) < 2),
+        targeted=len(rag.get("target_paragraph_ids", [])),
+        recovered=len(rag.get("recovered_source_ids", [])),
+        verified=rag.get("verified_sentences", 0),
+        vetoed=rag.get("evidence_vetoes", 0),
+        **({"original_tokens": result.stats.input_tokens} if cap is None else {}),
+    )
 
 
 def prune(directory, rows, client, *, unlimited=False):
@@ -103,46 +144,7 @@ def prune(directory, rows, client, *, unlimited=False):
                     result = engine.prune(
                         text, goal=goal, max_output_tokens=cap, policy=policy, **kwargs
                     )
-                    validate_mapping(text, result.text, result.source_map)
-                    cov = result.provenance["coverage"]
-                    assert result.status in ("pruned", "unchanged") and cov["complete"], (i, cov)
-                    rag = cov.get("adaptive", {})
-                    if method == "two_stage":
-                        assert not rag
-                    else:
-                        assert rag["min_sources"] == 2 and len(rag["selected_source_ids"]) >= 2
-                    if unlimited:
-                        assert "budget_pruning" not in result.provenance
-                        assert not rag or (rag["paragraph_fit"] and not rag["lost_to_budget"])
-                        assert method != "adaptive" or not rag["refined"]
-                    assert result.stats.output_tokens == counter.count(result.text)
-                    metrics = prior.evidence(text, offsets, gold, result.source_map)
-                    ids = credited(offsets, gold, result.source_map)
-                    assert metrics["support"] == len(ids)
-                    results.append(
-                        dict(
-                            id=row["id"],
-                            kind=row["type"],
-                            version=__version__,
-                            method=method,
-                            budget=cap,
-                            text=result.text,
-                            credited=ids,
-                            **metrics,
-                            calls=result.stats.attempts,
-                            provider_tokens=sum(u.input_tokens for u in result.stats.usage),
-                            tokens=result.stats.output_tokens,
-                            refined=bool(cov.get("stage2_windows")),
-                            fit=rag.get("paragraph_fit"),
-                            rescued=bool(rag.get("rescued_source_ids")),
-                            below_two=bool(rag and len(rag["retained_source_ids"]) < 2),
-                            targeted=len(rag.get("target_paragraph_ids", [])),
-                            recovered=len(rag.get("recovered_source_ids", [])),
-                            verified=rag.get("verified_sentences", 0),
-                            vetoed=rag.get("evidence_vetoes", 0),
-                            **({"original_tokens": result.stats.input_tokens} if unlimited else {}),
-                        )
-                    )
+                    results.append(record(row, text, offsets, gold, method, cap, counter, result))
         if i % 100 == 99:
             print(i + 1, "questions pruned", flush=True)
     (directory / f"pruned-{__version__}.json").write_text(json.dumps(results), "utf8")

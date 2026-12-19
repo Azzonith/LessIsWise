@@ -1,16 +1,20 @@
 # Current intent and implementation
 
-Updated 2026-12-18.
+Updated 2026-12-19.
 
 LessIsWise removes dispensable text and retains the facts, requests and conditions needed to understand or act on the message. The output is assembled from source slices and carries a Unicode source map. The model judges meaning. Python handles boundaries, candidate ranges, explicit protections, budgets and rendering.
 
-In v0.3.0 all three opt-in RAG modes require a goal and accept an optional token target.
+All three opt-in RAG modes require a goal and accept an optional token target. The default remains `two_stage`.
+
+Version 0.4.0 changes only `evidence`. It batches risky cuts, skips verification for low-risk optional cuts, protects selected sentences in uncertain paragraphs and follows title links across sources. Recovery retains the v0.3.0 rule of restoring a title and its opening sentence. Targeted sentence recovery remains a benchmark experiment. Overflow and thorough mode keep full evidence verification for proposed cuts. Check `coverage.adaptive.low_risk_cuts`, `verified_sentences`, `evidence_vetoes` and `recovered_source_ids` to audit the result.
+
+On [1,000 HotpotQA questions](../benchmarks/EVIDENCE_V04.md), risk-based verification alone reproduced the v0.3.0 text in all 4,000 comparisons. The three changes reduced pruning requests by 9.7–15.9%. Unlimited precision rose from 45.19% to 46.00%, recall fell from 97.56% to 97.27% and answer F1 rose from 79.21 to 79.44. Version 0.4.0 exceeded the 256-token target on 56 questions. Check `budget_pruning.budget_met` before using a hard context limit.
 
 `adaptive` stops after source selection unless the selected paragraphs exceed a target. It keeps normal paragraph survivors plus representatives of the top distinct scored sources, then checks the rendered token count before spending calls on sentence refinement. The default of two sources applies before refinement and budget fitting. Use `coverage.adaptive` to see whether either stage lost a source. The [comparison with v0.1.1](../benchmarks/ADAPTIVE_RAG.md) found better evidence retention and fewer pruner calls alongside increased reader input and slightly lower answer scores.
 
 The experimental `selective` mode also refines long or less certain paragraphs when the selection fits. Optional refinement preserves rescued paragraphs and requires a confident surviving sentence in each paragraph it cuts. In the [500-question evaluation](../benchmarks/SELECTIVE_RAG.md) at 384 document tokens, precision rose from 35.70% to 45.54% compared with adaptive mode. Recall fell from 97.36% to 95.88%. The reader used 12.8% fewer prompt tokens while the pruner made 46% more calls. Answer F1 increased by 0.59 points on this sample, with only eight changes in individual F1 scores. Both modes remain opt-in.
 
-Version 0.3.0 adds opt-in `evidence` mode. It protects titles, opening sentences and explicit links, checks shorter paragraphs, asks three verification questions per proposed cut and can restore omitted source introductions using remaining tokens. The default remains `two_stage`. In the [1,000-question evaluation](../benchmarks/EVIDENCE_RAG.md) at 384 tokens, evidence precision rose from 34.78% to 45.93% versus adaptive. Recall was 96.83% versus 96.74%, with 21 lost facts and 23 recovered. Complete evidence fell from 936 to 930 questions, and answer F1 fell from 77.50 to 77.29. The reader used 12.73% fewer prompt tokens while the pruner made 2.48 times as many requests. Protected content exceeded the cap on 11 questions. Check `budget_pruning.budget_met` before using a hard context limit.
+Version 0.3.0 introduced `evidence` mode with checks for every candidate sentence cut. In the [earlier 1,000-question evaluation](../benchmarks/EVIDENCE_RAG.md) at 384 tokens, evidence precision rose from 34.78% to 45.93% versus adaptive. Recall was 96.83% versus 96.74%, with 21 lost facts and 23 recovered. Complete evidence fell from 936 to 930 questions, and answer F1 fell from 77.50 to 77.29. The reader used 12.73% fewer prompt tokens while the pruner made 2.48 times as many requests. Protected content exceeded the cap on 11 questions.
 
 On the [same 1,000 questions without output limits](../benchmarks/UNLIMITED_RAG.md), `two_stage` had the highest evidence precision (52.52%) and `evidence` the highest recall (97.08%). All three RAG modes retained complete evidence more often than `two_stage`. None showed a clear answer F1 gain with this reader.
 

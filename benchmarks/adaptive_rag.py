@@ -98,8 +98,8 @@ def collection_cases(row):
 def collect(directory, rows, cases=collection_cases, *, reuse=None):
     import torch
 
-    if __version__ not in ("0.2.0", "0.2.1", "0.3.0"):
-        raise RuntimeError("Collect with LessIsWise 0.2.0, 0.2.1 or 0.3.0")
+    if __version__ not in ("0.2.0", "0.2.1", "0.3.0", "0.4.0"):
+        raise RuntimeError("Unsupported LessIsWise version for score collection")
     config = json.loads((ROOT / "local/flash-v13-profile.json").read_text("utf-8-sig"))
     device = config["runtime"]["device"]
     if getattr(torch.cuda.get_device_properties(device), "gcnArchName", "").startswith("gfx1201"):

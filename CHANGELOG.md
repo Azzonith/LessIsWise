@@ -2,6 +2,14 @@
 
 All notable changes to LessIsWise are documented in this file.
 
+## [0.4.0] - 2026-12-19
+
+- Keep `two_stage` as the default. The following changes apply only to opt-in Evidence mode.
+- Batch risky cuts and skip extra checks on low-risk optional deletions. Keep required checks for overflow and thorough mode. Report `low_risk_cuts` in the audit.
+- Replace whole-paragraph fallback with selective preservation. Use a graph of title references and sentence scores to protect evidence chains and both sides of comparisons.
+- Keep v0.3.0 title-and-opening recovery. Targeted sentence recovery remains a benchmark experiment.
+- Add regression tests and a [paired evaluation of v0.4.0 and individual changes](benchmarks/EVIDENCE_V04.md).
+
 ## [0.3.0] - 2026-12-18
 
 - Make the output token target optional for all three RAG modes. Keep the two-source minimum before refinement. Without a target, adaptive stops after paragraph selection, selective checks mixed paragraphs and evidence still verifies cuts and recovers sources. See the [unlimited comparison against two-stage pruning](benchmarks/UNLIMITED_RAG.md).

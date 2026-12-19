@@ -101,7 +101,7 @@ function updateBlockControl() {
   const hasGoal = Boolean(goalInput.value.trim());
   const adaptive = ["adaptive", "selective", "evidence"].includes(granularityPicker.value);
   document.getElementById("refinement-help").textContent = granularityPicker.value === "evidence"
-    ? "Put the title on its own first line. Evidence mode protects opening sentences, checks dependencies and can recover missed sources."
+    ? "Put each title on its own first line. Evidence mode follows links between sources, checks risky cuts and can recover missing titles and opening sentences."
     : granularityPicker.value === "selective"
     ? "Selective checks long or less certain paragraphs even without a target."
     : "Adaptive keeps whole paragraphs unless they exceed a target.";
@@ -339,7 +339,9 @@ function renderDecisions(data, source) {
       explanation += "Sentence removal increased the token count, so the original paragraph selection was kept. ";
     }
     if (data.granularity === "evidence") {
-      explanation += `Evidence checks assessed ${adaptive.verified_sentences} sentences, protected ${adaptive.evidence_vetoes} and recovered ${adaptive.recovered_source_ids.length} sources. `;
+      explanation += `Evidence mode checked ${adaptive.verified_sentences} sentences in ${adaptive.verification_requests} requests and vetoed ${adaptive.evidence_vetoes} cuts. `;
+      if (adaptive.low_risk_cuts) explanation += `${adaptive.low_risk_cuts} low-risk cuts skipped the extra check. `;
+      if (adaptive.recovered_source_ids.length) explanation += `Recovered evidence from ${adaptive.recovered_source_ids.length} sources. `;
     }
     explanation += `The source minimum restored ${adaptive.rescued_source_ids.length} sources. `;
     if (adaptive.refined) explanation += `Sentence refinement removed ${adaptive.lost_to_refinement.length} sources. `;

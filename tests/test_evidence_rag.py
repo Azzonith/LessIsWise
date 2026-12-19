@@ -11,10 +11,10 @@ from test_selective_rag import WORDS
 from lessiswise import AsyncPruner, ExecutionLimits, Pruner, PruningPolicy, SourceRange
 from lessiswise.rendering import validate_mapping
 
-TEXT = "Atlas\nA river flows. Sports results.\n\nDelta\nThe river ends here."
+TEXT = "Atlas\nA river flows. No sports.\n\nDelta\nThe river ends here."
 IDS = ("private-river", "private-mouth")
 GOAL = "Where does the river end?"
-SCORES = {"A river": 0.96, "Sports": 0.005}
+SCORES = {"A river": 0.96, "sports": 0.005}
 
 
 class Judge(PricedProvider):
@@ -50,7 +50,7 @@ def rag(result):
 def test_two_sentence_paragraph_gets_three_checks_in_context():
     judge = Judge()
     result = prune(judge)
-    assert result.text == TEXT.replace(" Sports results.", "")
+    assert result.text == TEXT.replace(" No sports.", "")
     assert result.stats.attempts == 3
     assert rag(result)["target_paragraph_ids"] == ["p00001"]
     assert rag(result)["verified_sentences"] == 1
@@ -95,20 +95,20 @@ def test_opening_title_bridge_and_abbreviation_are_atomic():
 
 
 def test_untitled_first_sentence_and_protected_paragraph():
-    text = "Opening fact. A river flows. Sports results.\n\n" + TEXT.split("\n\n")[0]
+    text = "Opening fact. A river flows. No sports.\n\n" + TEXT.split("\n\n")[0]
     scores = {**SCORES, "Opening": 0.001}
     protected = (SourceRange(text.index("Atlas"), text.index("Atlas") + 1),)
     result = prune(Judge(keep_scores=scores), text, protected=protected)
     assert result.text.startswith("Opening fact. A river flows.")
-    assert result.text.count("Sports results.") == 1
+    assert result.text.count("No sports.") == 1
     assert result.decisions[0].reason == "evidence_lead"
 
 
-def test_title_alone_cannot_authorize_an_optional_cut():
-    scores = {"Atlas": 0.99, "A river": 0.65, "Sports": 0.001}
+def test_confident_title_cannot_override_a_guarded_negation():
+    scores = {"Atlas": 0.99, "A river": 0.65, "sports": 0.001}
     result = prune(Judge(keep_scores=scores))
     assert result.text == TEXT and result.stats.attempts == 2
-    assert result.decisions[0].reason == "no_confident_sentence"
+    assert result.decisions[-2].reason == "evidence_guard"
 
 
 @pytest.mark.parametrize(
@@ -142,15 +142,15 @@ def test_verify_skipped_on_small_context():
 
 
 def test_budget_candidates_are_checked_and_ranked_after_vetoes():
-    result = prune(Judge(keep_scores={"A river": 0.95, "Sports": 0.2}), cap=9)
-    assert "Sports results." not in result.text
+    result = prune(Judge(keep_scores={"A river": 0.95, "sports": 0.2}), cap=9)
+    assert "No sports." not in result.text
     assert rag(result)["verified_sentences"] == 1
     assert result.provenance["budget_pruning"]["extra_spans_dropped"] == 1
     assert rag(result)["retained_source_ids"] == list(IDS)
 
 
 def test_verification_still_respects_thorough_information_guard():
-    result = prune(Judge(info_veto=("Sports",)), thorough=True)
+    result = prune(Judge(info_veto=("sports",)), thorough=True)
     assert result.text == TEXT and rag(result)["verified_sentences"] == 0
     assert any(d.reason == "concrete_information" for d in result.decisions)
 
@@ -179,7 +179,7 @@ def test_recover_named_article_in_source_order_after_optional_cuts(cap):
     result = prune(judge, text, ids=ids, cap=cap, goal="Where is Harbor on the river?")
     assert ("budget_pruning" in result.provenance) is (cap is not None)
     assert rag(result)["verified_sentences"] == 1
-    assert result.text == "Harbor\nDocks opened.\n\n" + TEXT.replace(" Sports results.", "")
+    assert result.text == "Harbor\nDocks opened.\n\n" + TEXT.replace(" No sports.", "")
     assert result.decisions[0].reason == "evidence_recovery"
     assert result.decisions[1].reason == "stage1_paragraph_removed"
     assert rag(result)["recovered_source_ids"] == ["private-third"]
@@ -192,7 +192,7 @@ def test_recover_named_article_in_source_order_after_optional_cuts(cap):
 def test_unlimited_evidence_preserves_vetoes_and_skips_budget_only_checks():
     vetoed = prune(Judge(veto="dependency"), cap=None)
     assert vetoed.text == TEXT and rag(vetoed)["evidence_vetoes"] == 1
-    uncertain = prune(Judge(keep_scores={"A river": 0.95, "Sports": 0.2}), cap=None)
+    uncertain = prune(Judge(keep_scores={"A river": 0.95, "sports": 0.2}), cap=None)
     assert uncertain.text == TEXT and rag(uncertain)["verified_sentences"] == 0
     assert rag(uncertain)["refinement_trigger"] == "evidence"
     assert "budget_pruning" not in uncertain.provenance
@@ -226,7 +226,7 @@ def test_recovery_never_displaces_another_source_to_fit():
         goal="Where is Harbor?",
         cap=11,
     )
-    assert result.text.rstrip() == TEXT.replace(" Sports results.", "")
+    assert result.text.rstrip() == TEXT.replace(" No sports.", "")
     assert rag(result)["recovered_source_ids"] == []
     assert result.provenance["budget_pruning"]["budget_met"]
 
@@ -251,7 +251,7 @@ def test_same_document_cannot_be_recovered_twice():
 
 
 def test_rescued_paragraph_is_left_whole_in_optional_pass():
-    result = prune(Judge(keep_scores={"A river": 0.15, "Sports": 0.001}))
+    result = prune(Judge(keep_scores={"A river": 0.15, "sports": 0.001}))
     assert rag(result)["rescued_source_ids"] == [IDS[0]]
     assert rag(result)["target_paragraph_ids"] == [] and result.text == TEXT
     assert result.stats.attempts == 1
@@ -259,7 +259,7 @@ def test_rescued_paragraph_is_left_whole_in_optional_pass():
 
 def test_small_provider_batches_still_ask_all_three_questions_per_candidate():
     judge = Judge(max_questions=4)
-    text = "A river flows. Sports results. Sports again.\n\nDelta."
+    text = "A river flows. No sports. No sports!\n\nDelta."
     result = prune(judge, text)
     assert result.text == "A river flows.\n\nDelta."
     assert all(len(req.questions) <= 4 for req in judge.requests)
@@ -310,8 +310,8 @@ def test_budget_uses_strength_of_non_vetoed_evidence():
                 return replace(result, answers={**result.answers, "u00003.bridge": 0.48})
             return result
 
-    text = "Atlas\nA river flows. Sports results. Extra sentences.\n\nDelta\nThe river ends here."
-    result = prune(Graded(keep_scores={"A river": 0.95, "Sports": 0.1, "Extra": 0.2}), text, cap=11)
+    text = "Atlas\nA river flows. No sports. Extra sentences.\n\nDelta\nThe river ends here."
+    result = prune(Graded(keep_scores={"A river": 0.95, "sports": 0.1, "Extra": 0.2}), text, cap=11)
     assert result.text == TEXT
     assert rag(result)["verified_sentences"] == 2
     assert result.provenance["budget_pruning"]["extra_spans_dropped"] == 1
@@ -365,7 +365,7 @@ def test_verification_uses_three_distinct_remote_predicates():
             api_key="pplx-test-key", model="pplx-decider-flash-v1.3", client=client
         )
         result = prune(provider)
-    assert result.text == TEXT.replace(" Sports results.", "")
+    assert result.text == TEXT.replace(" No sports.", "")
     checks = seen[-1]["questions"].values()
     assert len({q["instructions"] for q in checks}) == 3 and all(
         q["type"] == "noul" for q in checks

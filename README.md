@@ -83,7 +83,7 @@ Use `granularity="adaptive"` when the question may need evidence from several do
 | `two_stage` | Score sentences directly on short inputs. On longer multi-paragraph inputs, filter paragraphs before scoring sentences. |
 | `adaptive` | Keep selected paragraphs whole, including any restored by the two-source minimum. |
 | `selective` | Also check long or less certain paragraphs for sentence cuts. |
-| `evidence` | Check shorter paragraphs too, verify proposed cuts and recover relevant titles and opening sentences. |
+| `evidence` | Follow links between sources, verify risky cuts and recover missing article introductions. |
 
 Omit the target on both the policy and the call to skip budget fitting. A call without an override inherits any target on the policy. Provider context, request, cost and time limits still apply. See the [1,000-question comparison without output limits](https://github.com/Azzonith/LessIsWise/blob/v0.3.0/benchmarks/UNLIMITED_RAG.md).
 
@@ -134,17 +134,17 @@ policy = PruningPolicy.for_goal(granularity="evidence", min_sources=2, max_outpu
 with Pruner(provider, policy=policy, target=target) as pruner:
     result = pruner.prune(text, goal=question, source_ids=source_ids)
     audit = result.provenance.get("coverage", {}).get("adaptive", {})
-    print(audit.get("verified_sentences"), audit.get("evidence_vetoes"))
+    print(audit.get("low_risk_cuts"), audit.get("verified_sentences"), audit.get("evidence_vetoes"))
     print(audit.get("recovered_source_ids"))
     print(result.provenance["budget_pruning"]["budget_met"])
 ~~~
 
-- **Protect anchors.** After paragraph selection, preserve headings, opening sentences and explicit mentions of other selected titles during refinement.
-- **Check short passages.** Consider paragraphs with at least two body sentences, even when they fit. Optional cuts require a confident surviving body sentence. Rescued paragraphs stay whole on the optional path.
-- **Verify cuts.** Ask the provider whether each candidate supplies direct evidence, connects facts or makes another statement understandable. Any positive check vetoes removal. The extra requests count toward the configured limits. If verification cannot run, unchecked candidates stay in the output.
-- **Recover missing sources.** Restore up to two dropped titles with their opening sentences when the question or retained text points to them. If a target is set, each restoration must fit. This step never evicts selected text.
+- **Follow evidence across articles.** Link query mentions, titles and sentences. Preserve headings, likely bridges, antecedents and the strongest fact on each side of a comparison. Redundant introductions and incidental mentions can be removed. Use descriptive headings for best results.
+- **Preserve uncertain evidence.** Optional refinement considers paragraphs with at least two body sentences and leaves rescued paragraphs intact. When no body sentence reaches a 0.80 keep score, protect the opening, strongest sentence, links, significant query terms, numbers and conditions.
+- **Check risky cuts.** High-confidence, low-risk optional cuts above 0.98 removal probability can skip the extra check. In a well-supported paragraph that fits, a disconnected aside above 0.90 can be considered only with verification. Stricter caller thresholds apply. Overflow and thorough mode still require checks on every proposed sentence cut. A direct, bridge or dependency veto blocks a cut. If a required check cannot run, the candidate stays.
+- **Recover missing sources.** As in v0.3.0, use the paragraph scores and title links to restore up to two omitted titles with their opening sentences. Recovery needs no additional model request. Each restoration must fit any supplied target and never evicts selected text.
 
-For the CLI, pass `--granularity evidence` with the same task-focused flags as adaptive mode. In the demo, choose **Evidence RAG**. Check `budget_met` before sending the text to a reader with a strict limit. Protected evidence can exceed the requested cap. Use the [paired evaluation](https://github.com/Azzonith/LessIsWise/blob/v0.3.0/benchmarks/EVIDENCE_RAG.md) to compare quality and extra model work.
+For the CLI, pass `--granularity evidence` with the same task-focused flags as adaptive mode. In the demo, choose **Evidence RAG**. Check `budget_met` before sending the text to a reader with a strict limit. Protected evidence can exceed the requested cap. See the [v0.4.0 comparison](https://github.com/Azzonith/LessIsWise/blob/v0.4.0/benchmarks/EVIDENCE_V04.md) for quality, calls and token usage at four budgets. The link and dependency rules use lexical matches and English cues, so they can miss paraphrases or ambiguous references.
 
 ## Integrate over HTTP
 

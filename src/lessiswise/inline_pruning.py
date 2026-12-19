@@ -1178,6 +1178,8 @@ def _merge_stages(
         children.setdefault(parent.unit.id, []).append(
             replace(span, unit=replace(span.unit, source=source), source_id=parent.source_id)
         )
+    if layout:
+        evidence.protect(text, children, layout, paragraph_fit, SELECTIVE_KEEP_THRESHOLD)
     merged = []
     for parent in first.spans:
         parts = children.get(parent.unit.id)
@@ -1185,11 +1187,10 @@ def _merge_stages(
             merged.append(parent)
             continue
         article = layout.articles.get(parent.unit.id) if layout else None
-        if layout and article:
-            parts = evidence.anchor_parts(text, parts, article, layout.titles)
         if (
             targets is not None
             and paragraph_fit
+            and not (layout and layout.features.fallback)
             and not any(
                 not s.removed
                 and s.probabilities.get("keep", 0) >= SELECTIVE_KEEP_THRESHOLD
@@ -1229,7 +1230,8 @@ def inline_program(
     evidence_mode = policy.granularity == "evidence"
     layout = None
     if adaptive is not None and evidence_mode:
-        layout = evidence.prepare(text, first.spans, adaptive)
+        assert goal
+        layout = evidence.prepare(text, goal, policy, first.spans, adaptive)
         targets = layout.targets
     elif adaptive is not None and policy.granularity == "selective":
         if paragraph_fit and not first.verification_skip_reason:
@@ -1289,7 +1291,7 @@ def inline_program(
                         layout=layout,
                         paragraph_fit=paragraph_fit,
                     )
-                    if evidence_mode and adaptive is not None:
+                    if layout and adaptive is not None:
                         spans, verification_skip = yield from evidence.verify(
                             spans,
                             fine.windows,
@@ -1297,6 +1299,9 @@ def inline_program(
                             check_fine_budget,
                             adaptive,
                             stages,
+                            text=text,
+                            layout=layout,
+                            thorough=policy.verify_removals,
                             overflow=not paragraph_fit,
                             min_keep=policy.min_keep_probability,
                             skip_reason=verification_skip,
@@ -1360,7 +1365,6 @@ def inline_program(
             text, units, dropped, _protections(text, plan, units)
         )
     if layout and adaptive is not None and coverage["complete"]:
-        assert goal
         cap = policy.max_output_tokens
 
         def fits(trial: tuple[_ScoredSpan, ...]) -> bool:
@@ -1372,7 +1376,7 @@ def inline_program(
             return count_tokens(counter, candidate) <= cap
 
         if cap is None or count_tokens(counter, output) < cap:
-            spans = evidence.recover(text, goal, spans, layout, output, fits, adaptive)
+            spans = evidence.recover(text, spans, layout, output, fits, adaptive)
             if adaptive["recovered_source_ids"]:
                 units = tuple(s.unit for s in spans)
                 dropped = budget_dropped | {s.unit.id for s in spans if s.removed}
