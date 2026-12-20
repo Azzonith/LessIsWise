@@ -1,5 +1,6 @@
 """Render exact source slices and validate their provenance."""
 
+import re
 from typing import Any
 
 from .errors import InvariantError
@@ -123,3 +124,79 @@ def render_deletions(
         return "", ()
     validate_mapping(original, output, tuple(mapping), protected)
     return output, tuple(mapping)
+
+
+PASSAGE_RENDERER_VERSION = "source-passage-whitespace-v1"
+
+
+def passage_removal(
+    text: str, source: SourceRange, protected: tuple[SourceRange, ...]
+) -> SourceRange:
+    """Own whitespace left by a deleted sentence, respecting exact protections."""
+    if not text[source.end :].strip():
+        # A deleted tail must not strand paragraph separators. Preserve one
+        # original line break, and pre-existing trailing spaces on the
+        # previous retained line (which may be significant Markdown/code).
+        whitespace = re.search(r"[ \t\r\n]*\Z", text[: source.start])
+        assert whitespace is not None
+        start = whitespace.start()
+        first_break = re.search(r"\r\n|\r|\n", whitespace.group())
+        if start and first_break:
+            start += first_break.end()
+        terminal = re.search(r"(?:\r\n|\r|\n)\Z", text)
+        end = terminal.start() if terminal and not first_break else len(text)
+        expanded = SourceRange(start, max(source.end, end))
+        if not any(expanded.start < p.end and p.start < expanded.end for p in protected):
+            return expanded
+    start = max(text.rfind("\n", 0, source.start), text.rfind("\r", 0, source.start)) + 1
+    newline = re.search(r"\r\n|\r|\n", text[source.end :])
+    end = source.end + newline.start() if newline else len(text)
+    after = source.end + newline.end() if newline else len(text)
+    if not text[start : source.start].strip() and not text[source.end : end].strip():
+        # Blank separators owned by a deleted standalone passage need not
+        # accumulate in the output. Retained paragraphs keep their separators.
+        blank = re.match(r"(?:[ \t]*(?:\r\n|\r|\n))+", text[after:])
+        if blank:
+            after += blank.end()
+        expanded = SourceRange(0 if not text[:start].strip() else start, after)
+        if not any(expanded.start < p.end and p.start < expanded.end for p in protected):
+            return expanded
+    else:
+        # Removing a sentence also owns its following horizontal separator.
+        after = source.end
+        while after < len(text) and text[after] in " \t":
+            after += 1
+        left = source.start
+        if not text[source.end : end].strip():
+            while left > start and text[left - 1] in " \t":
+                left -= 1
+        expanded = SourceRange(left, after)
+        if not any(expanded.start < p.end and p.start < expanded.end for p in protected):
+            return expanded
+    return source
+
+
+def passage_removals(
+    text: str, sources: tuple[SourceRange, ...], protected: tuple[SourceRange, ...]
+) -> tuple[SourceRange, ...]:
+    """Combine whole-sentence deletions on a line before assigning its padding."""
+    groups: list[SourceRange] = []
+    for source in merge_ranges(sources, len(text)):
+        if groups:
+            gap = SourceRange(groups[-1].end, source.start)
+            if not text[gap.start : gap.end].strip(" \t") and not any(
+                gap.start < p.end and p.start < gap.end for p in protected
+            ):
+                groups[-1] = SourceRange(groups[-1].start, source.end)
+                continue
+        groups.append(source)
+    removed = list(
+        merge_ranges(
+            tuple(passage_removal(text, source, protected) for source in groups), len(text)
+        )
+    )
+    # Owning blank lines may join several deleted paragraphs into one tail.
+    # Re-evaluate that combined tail without consuming another kept paragraph.
+    if removed and not text[removed[-1].end :].strip():
+        removed[-1] = passage_removal(text, removed[-1], protected)
+    return merge_ranges(tuple(removed), len(text))

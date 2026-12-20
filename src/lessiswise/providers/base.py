@@ -31,11 +31,6 @@ class RequestTokenEstimator(Protocol):
     def estimate_request_tokens(self, request: DecisionRequest) -> int: ...
 
 
-@runtime_checkable
-class PolicyProfileValidator(Protocol):
-    def validate_policy_profile(self, profile: str) -> None: ...
-
-
 class DecisionProvider(ProviderInfo, Protocol):
     def evaluate(
         self,

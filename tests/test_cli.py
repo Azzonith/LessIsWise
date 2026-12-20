@@ -35,8 +35,6 @@ def test_encoding_without_price_flows_to_both_services_and_cli(monkeypatch, tmp_
                 "perplexity",
                 "--encoding",
                 "counter",
-                "--policy-profile",
-                "model-v1",
                 "--max-output-tokens",
                 "5",
             ]
@@ -55,7 +53,7 @@ def prepare(tmp_path, text="Hello! My name is George."):
             {
                 "schema_version": 1,
                 "source_sha256": text_hash(text),
-                "scores": {"s00001.filler": 1, "s00001.information": 0},
+                "scores": {"u00001.drop": 1},
             }
         ),
         encoding="utf-8",
@@ -167,7 +165,7 @@ def test_cli_stdin_and_stdout(tmp_path, monkeypatch, capsys):
 def test_cli_invalid_goal_and_offsets_are_user_errors(tmp_path, capsys):
     source, fixture = prepare(tmp_path)
     args = ["prune", str(source), "--provider", "fixture", "--fixture", str(fixture)]
-    assert main([*args, "--mode", "task-focused"]) == 2
+    assert main([*args, "--goal", "   "]) == 2
     assert main([*args, "--protect", "0:9999"]) == 2
     assert "9999" not in capsys.readouterr().out
 

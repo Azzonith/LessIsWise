@@ -49,12 +49,10 @@ def decisions(monkeypatch):
             name = item["name"]
             answer = {"type": item["type"], "name": name}
             if item["type"] == "choice":
-                option = (
-                    2
-                    if name.endswith(".author_intent")
-                    else int(
-                        name.endswith(".keep") and 'Selected span: "Hello!"' in item["instructions"]
-                    )
+                option = int(
+                    name.endswith(".keep")
+                    and "<s1>Hello!</s1>" in wire["input"]
+                    and item["instructions"] == "Classify <s1>."
                 )
                 answer["probabilities"] = [
                     {"value": choice["value"], "probability": float(index == option)}
@@ -131,12 +129,11 @@ def test_thorough_pruning_runs_both_guard_stages(decisions):
         )
 
     assert response.status_code == 200 and response.json()["text"] == "The VPN drops."
-    assert len(decisions) == 3
+    assert len(decisions) == 2
     assert {q["name"].split(".")[-1] for q in decisions[1]["questions"]} == {
         "information",
         "author_intent",
     }
-    assert decisions[2]["questions"][0]["name"].startswith("material_check.")
 
 
 @pytest.mark.parametrize(
@@ -187,7 +184,18 @@ def test_include_decisions_returns_audit_without_additional_inference(decisions,
     assert audit[0]["source"] == {"start": 0, "end": len(source)}
     assert audit[0]["keep"] is False
     assert audit[0]["reason"]
-    probabilities = {"filler": 1.0, "information": 0.0, "author_intent": 0.0} if thorough else {}
+    probabilities = (
+        {
+            "keep": 0,
+            "drop": 1,
+            "contact": 0,
+            "filler": 1.0,
+            "information": 0.0,
+            "author_intent": 0.0,
+        }
+        if thorough
+        else {}
+    )
     assert audit[0]["probabilities"] == probabilities
 
 
@@ -243,7 +251,7 @@ def test_metrics_counts_pruning_outcomes_usage_and_http_status(decisions, monkey
                 scrape.text,
                 "lessiswise_prune_requests_total",
                 backend="openai",
-                mode="passages",
+                mode="unified",
                 outcome=outcome,
             )
             == 1
@@ -330,7 +338,7 @@ def test_flash_worker_loads_once_and_rejects_excess_work(monkeypatch):
 
     def run(pruner, text, **kwargs):
         assert text == source
-        assert kwargs.get("policy", pruner.policy).shared_scoring
+        assert not hasattr(kwargs.get("policy", pruner.policy), "granularity")
         events.append(("run", threading.get_ident()))
         started.set()
         assert release.wait(timeout=5)
@@ -394,7 +402,7 @@ def test_flash_worker_loads_once_and_rejects_excess_work(monkeypatch):
                 scrape,
                 "lessiswise_prune_requests_total",
                 backend="flash",
-                mode="passages",
+                mode="unified",
                 outcome="overloaded",
             )
             == 1

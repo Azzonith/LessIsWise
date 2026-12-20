@@ -30,7 +30,7 @@
     <section class="intro">
       <div class="intro-copy">
         <h1>Give your context some space.</h1>
-        <p>Goal-conditioned extractive pruning powered by Decider models — zero rewrites, exact Unicode source map, and continuous per-span probabilities.</p>
+        <p>Unified selects passages and sentences automatically. Everything it keeps stays traceable to the original.</p>
       </div>
       <div class="intro-actions">
         <button id="load-sample" class="btn-secondary" type="button">Try sample email</button>
@@ -47,17 +47,6 @@
           <label for="goal">Task goal <span>Describe what to keep or exclude (leave blank for default fact-preserving cleanup)</span></label>
           <input id="goal" type="text" placeholder="e.g. Preserve only details relevant to the support ticket, exclude contact info">
         </div>
-        <div class="pipeline-control pipeline-granularity">
-          <label for="granularity">Granularity <span>Span level</span></label>
-          <select id="granularity" aria-label="Pruning granularity">
-            <option value="two_stage" selected>Two-stage (default)</option>
-            <option value="adaptive">Adaptive RAG</option>
-            <option value="selective">Selective RAG</option>
-            <option value="evidence">Evidence RAG</option>
-            <option value="paragraph">Paragraphs (RAG · 16K)</option>
-            <option value="sentence">Sentences</option>
-          </select>
-        </div>
         <div class="pipeline-control pipeline-budget">
           <label for="max-output-tokens">Target tokens <span id="budget-basis">optional</span></label>
           <input id="max-output-tokens" type="number" min="1" step="1" placeholder="No limit">
@@ -66,11 +55,6 @@
           <label for="min-keep-probability">Safety floor <output id="min-keep-value" for="min-keep-probability">100%</output></label>
           <input id="min-keep-probability" type="range" min="50" max="100" step="1" value="100">
         </div>
-      </div>
-      <div class="pipeline-control adaptive-settings" id="adaptive-settings" hidden>
-        <label for="min-sources">Minimum sources before refinement</label>
-        <input id="min-sources" type="number" min="0" step="1" value="2" aria-describedby="adaptive-help">
-        <span id="adaptive-help">Enter a goal and separate sources with blank lines. Leave Target tokens blank for no limit. <span id="refinement-help">Adaptive keeps whole paragraphs unless they exceed a target.</span></span>
       </div>
       <div class="goal-footer">
         <div class="goal-presets" role="group" aria-label="Goal presets">
@@ -83,13 +67,12 @@
         <p id="goal-mode-note" class="goal-mode-note" hidden><span class="mode-dot" aria-hidden="true"></span>Goal-focused binary keep/drop active</p>
       </div>
       <details class="advanced-controls">
-        <summary>Thresholds &amp; legacy cleanup options</summary>
+        <summary>Thresholds &amp; cleanup options</summary>
         <div class="advanced-body">
           <div class="scope-grid">
             <label class="scope-control"><input type="checkbox" id="remove-boilerplate" checked> <span><strong>Remove routine boilerplate</strong><small>Used only when Task goal is empty.</small></span></label>
             <label class="scope-control"><input type="checkbox" id="remove-contact-details" aria-describedby="contact-note"> <span><strong>Remove contact details</strong><small id="contact-note">Used only when Task goal is empty.</small></span></label>
             <label class="scope-control"><input type="checkbox" id="thorough" aria-describedby="thorough-note"> <span><strong>Thorough checks</strong><small id="thorough-note">Verify proposed cuts with extra preservation guards.</small></span></label>
-            <label class="scope-control"><input type="checkbox" id="block-first" disabled> <span><strong>Group paragraphs and lists first</strong><small>Legacy strategy: score whole blocks first, then refine mixed blocks.</small></span></label>
           </div>
           <div class="threshold-controls">
             <div class="threshold-control">

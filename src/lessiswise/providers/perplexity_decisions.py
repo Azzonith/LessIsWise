@@ -81,10 +81,6 @@ class PerplexityDecisionsProvider(RemoteProvider):
             raise ConfigurationError("Install lessiswise[remote] for Perplexity Decisions.")
         return {"model": self.model}
 
-    def validate_policy_profile(self, profile: str) -> None:
-        if profile != "model-v1":
-            raise ConfigurationError("The selected pruning profile is specific to a local model.")
-
     def _request_parts(
         self, request: DecisionRequest
     ) -> tuple[str, dict[str, tuple[str, list[Question]]]]:

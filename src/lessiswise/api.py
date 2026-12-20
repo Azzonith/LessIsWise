@@ -26,7 +26,7 @@ from .accounting import TargetProfile
 from .engine import AsyncPruner, Pruner
 from .errors import ConfigurationError, ValidationError
 from .models import ExecutionLimits, PruneResult, PruneStats, SourceMapEntry, SourceRange, Status
-from .policy import RAG_MODES, Granularity, PruningPolicy
+from .policy import PruningPolicy
 from .providers import (
     OpenAIDecisionsProvider,
     OpenAIPassageProvider,
@@ -52,11 +52,12 @@ class ProtectedRange(BaseModel):
 class PruneRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: Annotated[str, Field(min_length=1, max_length=MAX_TEXT_CHARS)]
-    mode: Literal["passages"] = "passages"
-    granularity: Granularity | None = None
     min_sources: Annotated[
         StrictInt | None,
-        Field(ge=0, description="RAG source minimum before refinement (default 2)."),
+        Field(
+            ge=0,
+            description="Source floor before refinement. Defaults to two for multiple sources.",
+        ),
     ] = None
     source_ids: Annotated[
         tuple[str, ...] | None,
@@ -111,13 +112,13 @@ class PruneRequest(BaseModel):
             if not self.goal.strip():
                 raise ValueError("Goal must contain non-whitespace characters.")
             self.goal.encode("utf-8")
-        if self.granularity in RAG_MODES:
+        if self.source_ids is not None or self.min_sources is not None:
             if self.goal is None:
-                raise ValueError("RAG pruning requires a goal.")
+                raise ValueError("Source grouping requires a goal.")
             for key in self.source_ids or ():
+                if not key.strip():
+                    raise ValueError("Supply nonempty source IDs.")
                 key.encode("utf-8")
-        elif self.source_ids is not None or self.min_sources is not None:
-            raise ValueError("Source options require adaptive, selective or evidence pruning.")
         if any(not item.start < item.end <= len(self.text) for item in self.protected_ranges):
             raise ValueError("Protected ranges must fit inside the input.")
         return self
@@ -126,10 +127,8 @@ class PruneRequest(BaseModel):
         return tuple(SourceRange(item.start, item.end) for item in self.protected_ranges)
 
     def policy(self) -> PruningPolicy:
-        return PruningPolicy.cleanup(
-            mode="task_focused" if self.goal is not None else "preserve_facts",
+        return PruningPolicy(
             thorough=self.thorough,
-            granularity=self.granularity,
             min_sources=self.min_sources,
             remove_boilerplate=self.remove_boilerplate,
             remove_contact_details=self.remove_contact_details,
@@ -264,7 +263,6 @@ async def _openai_worker(
                     payload.thorough
                     or payload.goal is not None
                     or payload.max_output_tokens is not None
-                    or payload.granularity not in (None, "sentence")
                 )
                 pruner = decisions if use_decisions else selection
                 return await pruner.prune(
@@ -516,7 +514,7 @@ def create_app(
             outcome = result.status.value
         finally:
             if telemetry is not None:
-                telemetry.finish_request(payload.mode, outcome, result)
+                telemetry.finish_request("unified", outcome, result)
         response = PruneResponse(
             text=result.text,
             status=result.status,

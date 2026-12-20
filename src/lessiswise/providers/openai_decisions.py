@@ -6,7 +6,7 @@ import json
 import math
 from typing import TYPE_CHECKING, Any
 
-from ..errors import ConfigurationError, ResponseError
+from ..errors import ResponseError
 from ..models import (
     DecisionRequest,
     DecisionResponse,
@@ -65,10 +65,6 @@ class OpenAIDecisionsProvider(OpenAIProvider):
         return self._async_openai_client().decisions.with_streaming_response.create(
             **self.payload(request), timeout=timeout
         )
-
-    def validate_policy_profile(self, profile: str) -> None:
-        if profile != "model-v1":
-            raise ConfigurationError("The selected pruning profile is specific to a local model.")
 
     def _request_parts(
         self, request: DecisionRequest

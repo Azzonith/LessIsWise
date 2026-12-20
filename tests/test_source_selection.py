@@ -30,7 +30,7 @@ GOAL = "Which bridge connects the facts?"
 
 
 def policy(**opts):
-    return PruningPolicy.for_goal(granularity="adaptive", **opts)
+    return PruningPolicy(**opts)
 
 
 def run(provider, budget=4, *, text=TEXT, ids=IDS, target=TARGET, limits=None, **options):
@@ -41,10 +41,10 @@ def run(provider, budget=4, *, text=TEXT, ids=IDS, target=TARGET, limits=None, *
 
 
 def audit(result):
-    return result.provenance["coverage"]["adaptive"]
+    return result.provenance["coverage"]["selection"]
 
 
-def test_adaptive_restores_best_distinct_source_and_skips_refinement_on_exact_fit():
+def test_unified_restores_best_distinct_source_and_skips_refinement_on_exact_fit():
     provider = PricedProvider(keep_scores=SCORES)
     result = run(provider)
     assert result.text == "Main fact.\n\nBridge fact.\n"
@@ -91,7 +91,7 @@ def test_source_ranking_is_global_and_output_stays_in_source_order():
     provider = PricedProvider(
         keep_scores={"Main": 0.2, "Related": 0.1, "Bridge": 0.4, "Unrelated": 0.3}, max_questions=2
     )
-    result = run(provider, ids=None)
+    result = run(provider, ids=None, min_sources=2)
     assert result.stats.attempts == 4
     assert result.text == "Bridge fact.\n\nUnrelated detail."
     assert audit(result)["rescued_source_ids"] == ["p00003", "p00004"]
@@ -124,7 +124,7 @@ def test_only_overflow_refines_at_conservative_threshold_with_original_offsets()
 @pytest.mark.parametrize("bridge, loss", [(0.01, "lost_to_refinement"), (0.35, "lost_to_budget")])
 def test_floor_is_before_refinement_and_later_loss_is_reported(bridge, loss):
     provider = PricedProvider(keep_scores={**SCORES, "Bridge": bridge, "Unrelated": 0.0})
-    result = run(provider, 2)
+    result = run(provider, 2, text=TEXT.replace("Bridge fact.", "Bridge fact. Bridge detail."))
     assert result.text == "Main fact.\n"
     assert audit(result)["rescued_source_ids"] == ["private-b"]
     assert audit(result)[loss] == ["private-b"]
@@ -148,7 +148,7 @@ def test_returned_text_including_original_whitespace_drives_budget_gate():
         target=TargetProfile(CharacterCounter()),
     )
     assert audit(result)["paragraph_tokens"] == len(text)
-    assert audit(result)["refined"]
+    assert not audit(result)["refined"]
     assert result.stats.output_tokens <= len(text) - 1
 
 
@@ -176,13 +176,14 @@ def test_veto_and_caller_protection_survive_even_when_minimum_is_zero():
 @pytest.mark.parametrize("budget", [2, 4])
 def test_sync_and_async_respect_request_limit(budget):
     limits = ExecutionLimits(max_provider_requests=1)
-    result = run(PricedProvider(keep_scores=SCORES), budget, limits=limits)
+    text = TEXT.replace("Main fact.", "Main. Fact.")
+    result = run(PricedProvider(keep_scores=SCORES), budget, limits=limits, text=text)
 
     async def execute():
         async with AsyncPruner(
             PricedProvider(keep_scores=SCORES), policy=policy(), target=TARGET, limits=limits
         ) as p:
-            return await p.prune(TEXT, goal=GOAL, max_output_tokens=budget, source_ids=IDS)
+            return await p.prune(text, goal=GOAL, max_output_tokens=budget, source_ids=IDS)
 
     other = asyncio.run(execute())
     assert result.text == other.text
@@ -195,9 +196,14 @@ def test_sync_and_async_respect_request_limit(budget):
         assert audit(result)["lost_to_budget"] == ["private-b"]
 
 
-def test_adaptive_overflow_checks_cost_before_fine_wave():
+def test_unified_overflow_checks_cost_before_fine_wave():
     limits = ExecutionLimits(max_attempts_per_batch=1, max_estimated_cost_usd=Decimal("0.00015"))
-    result = run(PricedProvider(keep_scores=SCORES), 2, limits=limits)
+    result = run(
+        PricedProvider(keep_scores=SCORES),
+        2,
+        limits=limits,
+        text=TEXT.replace("Main fact.", "Main. Fact."),
+    )
     assert result.provenance["coverage"]["refinement_skip_reason"] == "estimated_cost_limit"
     assert result.stats.attempts == 1
 
@@ -209,15 +215,16 @@ def test_failure_during_refinement_rolls_back():
                 raise ProviderError("unavailable")
             return super().evaluate(request, **kwargs)
 
-    result = run(Broken(keep_scores=SCORES), 2)
-    assert result.text == TEXT and result.status == "fallback"
+    text = TEXT.replace("Main fact.", "Main. Fact.")
+    result = run(Broken(keep_scores=SCORES), 2, text=text)
+    assert result.text == text and result.status == "fallback"
     assert result.provenance["budget_pruning"]["achieved_tokens"] == 8
 
 
 def test_redacted_plan_does_not_leak_metadata_or_prebuild_conditional_requests():
     with Pruner(PricedProvider(), policy=policy(max_output_tokens=4)) as p:
         plan = p.plan(TEXT, goal=GOAL, source_ids=IDS)
-    assert len(plan.requests) == 1 and plan.deferred_stages == ("sentence_refinement",)
+    assert len(plan.requests) == 1 and not plan.deferred_stages
     assert all(unit.kind == "paragraph" for unit in plan.units)
     assert "private" not in json.dumps(plan.to_dict(include_state=True))
     assert "Bridge" not in json.dumps(plan.to_dict())
@@ -237,25 +244,20 @@ def test_invalid_source_ids_do_not_reach_provider(bad):
     assert not provider.requests
 
 
-def test_adaptive_requires_goal_and_does_not_change_defaults():
-    with Pruner(PricedProvider(), policy=policy()) as p:
-        with pytest.raises(ConfigurationError, match="goal"):
-            p.prune(TEXT)
-        with pytest.raises(ValidationError):
-            p.prune(TEXT, policy=PruningPolicy.for_goal(), source_ids=IDS, goal=GOAL)
-    with pytest.raises(ConfigurationError):
-        PruningPolicy.cleanup(granularity="adaptive")
-    with pytest.raises(ConfigurationError):
-        PruningPolicy.for_goal(min_sources=2)
-    assert PruningPolicy.for_goal().granularity == "two_stage"
+def test_grouping_requires_goal():
+    with Pruner(PricedProvider()) as p:
+        with pytest.raises(ValidationError, match="goal"):
+            p.prune(TEXT, source_ids=IDS)
+        with pytest.raises(ValidationError, match="goal"):
+            p.prune(TEXT, policy=PruningPolicy(min_sources=2))
 
 
 def test_unlimited_adaptive_has_no_deferred_work_and_keeps_whole_sources():
     text = "Main fact. Noise goes.\n\nBridge fact. Weak claim.\n\nUnrelated detail."
     provider = PricedProvider(keep_scores={**SCORES, "Noise": 0.001, "Weak": 0.002})
-    with Pruner(provider, policy=policy()) as p:
+    with Pruner(provider, policy=policy(min_sources=2)) as p:
         plan = p.plan(text, goal=GOAL)
-        assert not plan.deferred_stages and plan.estimated_cost_usd is not None
+        assert not plan.deferred_stages
         assert not provider.requests
         result = p.prune(text, goal=GOAL)
     validate_mapping(text, result.text, result.source_map)
@@ -269,11 +271,10 @@ def test_unlimited_adaptive_has_no_deferred_work_and_keeps_whole_sources():
     assert not any(w.startswith("budget_") for w in result.warnings)
 
 
-@pytest.mark.parametrize("mode", ["adaptive", "selective", "evidence"])
-def test_unlimited_rag_preserves_grouping_and_per_call_budget_override(mode):
+def test_unlimited_rag_preserves_grouping_and_per_call_budget_override():
     with Pruner(
         PricedProvider(keep_scores=SCORES),
-        policy=PruningPolicy.for_goal(granularity=mode),
+        policy=PruningPolicy(),
         target=TARGET,
     ) as p:
         unlimited = p.prune(TEXT, goal=GOAL, source_ids=IDS)
@@ -331,12 +332,11 @@ def test_rollback_does_not_report_dropped_sources_as_missing_from_original():
     result = run(PricedProvider(keep_scores=SCORES), target=TargetProfile(UnusualCounter()))
     assert result.reason == "token_expansion"
     assert result.text == TEXT
-    assert "adaptive" not in result.provenance["coverage"]
+    assert "selection" not in result.provenance["coverage"]
     assert result.provenance["passage_pruning"]["output_rolled_back"]
 
 
-@pytest.mark.parametrize("mode", ["adaptive", "selective", "evidence"])
-def test_adaptive_http_and_demo_receive_source_ids_and_validate_options(monkeypatch, mode):
+def test_unified_http_and_demo_receive_source_ids_and_validate_options(monkeypatch):
     import httpx
     from fastapi.testclient import TestClient
     from test_perplexity_provider import _make_perplexity_handler
@@ -357,7 +357,7 @@ def test_adaptive_http_and_demo_receive_source_ids_and_validate_options(monkeypa
     monkeypatch.setattr(
         httpx.HTTPTransport, "handle_request", lambda self, request: handler(request)
     )
-    payload = dict(text=TEXT, goal=GOAL, granularity=mode, source_ids=IDS, max_output_tokens=4)
+    payload = dict(text=TEXT, goal=GOAL, source_ids=IDS, max_output_tokens=4)
     web = WebApplication(target=TARGET)
     web.add_perplexity(default=True)
     with (
@@ -381,8 +381,8 @@ def test_adaptive_http_and_demo_receive_source_ids_and_validate_options(monkeypa
         api = client.post("/v1/prune", json=payload).json()
         ui = demo.post("/api/clean", json=payload).json()
         assert api["text"] == ui["text"]
-        assert api["coverage"]["adaptive"] == ui["coverage"]["adaptive"]
-        assert api["coverage"]["adaptive"]["rescued_source_ids"] == ["private-b"]
+        assert api["coverage"]["selection"] == ui["coverage"]["selection"]
+        assert api["coverage"]["selection"]["rescued_source_ids"] == ["private-b"]
         assert len(seen) == 2 and "private-" not in json.dumps(seen)
         single = client.post("/v1/prune", json={**payload, "min_sources": 1}).json()
         assert single["text"].strip() == "Main fact."
@@ -393,15 +393,12 @@ def test_adaptive_http_and_demo_receive_source_ids_and_validate_options(monkeypa
                 assert response.status_code == 200
                 data = response.json()
                 assert data["text"] == api["text"] and data.get("budget_pruning") is None
-                assert data["coverage"]["adaptive"]["min_sources"] == 2
-                assert data["coverage"]["adaptive"]["rescued_source_ids"] == ["private-b"]
+                assert data["coverage"]["selection"]["min_sources"] == 2
+                assert data["coverage"]["selection"]["rescued_source_ids"] == ["private-b"]
 
 
 @pytest.mark.parametrize("capped", [True, False])
-@pytest.mark.parametrize("mode", ["adaptive", "selective", "evidence"])
-def test_adaptive_cli_plan_and_prune_use_same_source_metadata(
-    monkeypatch, tmp_path, capsys, mode, capped
-):
+def test_unified_cli_plan_and_prune_use_same_source_metadata(monkeypatch, tmp_path, capsys, capped):
     from lessiswise.cli import main
 
     provider = PricedProvider(keep_scores=SCORES)
@@ -412,14 +409,8 @@ def test_adaptive_cli_plan_and_prune_use_same_source_metadata(
         str(path),
         "--provider",
         "perplexity",
-        "--policy-profile",
-        "model-v1",
-        "--mode",
-        "task-focused",
         "--goal",
         GOAL,
-        "--granularity",
-        mode,
     ]
     if capped:
         args.extend(["--max-output-tokens", "30", "--min-sources", "2"])
@@ -429,16 +420,14 @@ def test_adaptive_cli_plan_and_prune_use_same_source_metadata(
         args.extend(["--source-id", key])
     assert main(["plan", *args]) == 0
     plan = json.loads(capsys.readouterr().out)
-    expected = ["sentence_refinement"] if capped or mode != "adaptive" else []
-    if mode == "evidence":
-        expected.append("evidence_verification")
+    expected = []
     assert plan["deferred_stages"] == expected and not provider.requests
     report = tmp_path / "report.json"
     assert main(["prune", *args, "--report", str(report)]) == 0
     assert capsys.readouterr().out.strip().splitlines() == ["Main fact.", "", "Bridge fact."]
     provenance = json.loads(report.read_bytes())["provenance"]
     assert ("budget_pruning" in provenance) is capped
-    info = provenance["coverage"]["adaptive"]
+    info = provenance["coverage"]["selection"]
     assert info["min_sources"] == 2
     assert info["rescued_source_ids"] == ["private-b"]
 

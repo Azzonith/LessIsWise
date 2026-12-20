@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from lessiswise import Pruner, PruningPolicy
+from lessiswise import Pruner
 from lessiswise.models import text_hash
 from lessiswise.providers import (
     FixtureProvider,
@@ -36,9 +36,7 @@ def main() -> int:
             provider = OpenAIDecisionsProvider.from_env(
                 model=args.model or "gpt-6-luna", url=args.endpoint
             )
-        with Pruner(
-            provider, policy=PruningPolicy(mode=case.get("mode", "preserve_facts"))
-        ) as pruner:
+        with Pruner(provider) as pruner:
             result = pruner.prune(case["text"], goal=case.get("goal"))
         required = case.get("required", [])
         rows.append(

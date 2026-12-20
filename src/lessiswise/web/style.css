@@ -357,8 +357,7 @@ summary:focus-visible {
 }
 
 .pipeline-control input[type="text"],
-.pipeline-control input[type="number"],
-.pipeline-granularity select {
+.pipeline-control input[type="number"] {
   border: 1px solid var(--line-strong);
   border-radius: 9px;
   padding: 9px 12px;
@@ -370,8 +369,7 @@ summary:focus-visible {
 }
 
 .pipeline-control input[type="text"]:focus,
-.pipeline-control input[type="number"]:focus,
-.pipeline-granularity select:focus {
+.pipeline-control input[type="number"]:focus {
   outline: none;
   background: var(--surface);
   border-color: var(--accent);
@@ -379,8 +377,6 @@ summary:focus-visible {
 }
 
 .pipeline-goal { flex: 1 1 360px; min-width: 240px; }
-.pipeline-granularity { width: 196px; }
-.pipeline-granularity select { width: 100%; cursor: pointer; }
 .pipeline-budget { width: 164px; }
 .pipeline-floor { width: 186px; }
 .pipeline-floor input[type="range"] {
@@ -389,16 +385,6 @@ summary:focus-visible {
   accent-color: var(--accent);
   cursor: pointer;
 }
-
-.adaptive-settings {
-  flex-flow: row wrap;
-  align-items: center;
-  gap: 8px 12px;
-  color: var(--muted);
-  margin-bottom: 14px;
-}
-.adaptive-settings input { width: 78px; }
-.adaptive-settings span { flex: 1 1 300px; }
 
 .goal-footer {
   display: flex;

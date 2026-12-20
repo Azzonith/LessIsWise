@@ -7,7 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Self
 
-from ..errors import ConfigurationError, ResponseError
+from ..errors import ConfigurationError
 from ..models import (
     DecisionRequest,
     DecisionResponse,
@@ -21,7 +21,7 @@ class FixtureProvider:
     name = "fixture"
     model = "fixture-v1"
     pricing = PriceSchedule(Decimal(0))
-    capabilities = ProviderCapabilities()
+    capabilities = ProviderCapabilities(supports_choice_readout=True, supports_shared_scoring=True)
 
     def __init__(self, scores: Mapping[str, float], *, source_sha256: str) -> None:
         if len(source_sha256) != 64 or any(c not in "0123456789abcdef" for c in source_sha256):
@@ -58,17 +58,23 @@ class FixtureProvider:
         timeout: float,
         max_response_bytes: int,
     ) -> DecisionResponse:
-        state = json.loads(request.state)
-        if state["source_sha256"] != self.source_sha256:
-            raise ResponseError("Fixture source hash does not match the document.")
-        # Unspecified entries conservatively retain a candidate, including in task mode.
-        answers = {
-            question.name: self.scores.get(
-                question.name,
-                0.0 if question.kind == "filler" else 1.0,
-            )
-            for question in request.questions
-        }
+        # Default to retaining a unit unless the fixture specifies a removal score.
+        answers = {}
+        for question in request.questions:
+            default = 0.0
+            if question.name.endswith(".keep"):
+                default = max(
+                    0.0,
+                    1.0
+                    - sum(
+                        self.scores.get(f"{question.unit_id}.{choice}", 0.0)
+                        for choice in question.options
+                        if choice != "keep"
+                    ),
+                )
+            elif question.name.endswith((".information", ".author_intent")):
+                default = 1.0
+            answers[question.name] = self.scores.get(question.name, default)
         return DecisionResponse(answers, self.model, ProviderUsage(0, 0))
 
     async def aevaluate(

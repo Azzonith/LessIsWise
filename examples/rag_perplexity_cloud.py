@@ -44,7 +44,7 @@ async def main() -> None:
     context, source_ids = prepare_rag_context(zip(ids, RETRIEVED_CHUNKS, strict=True))
 
     provider = PerplexityDecisionsProvider.from_env(pricing=PriceSchedule(Decimal("0.01")))
-    policy = PruningPolicy.for_goal(granularity="adaptive", min_sources=2)
+    policy = PruningPolicy(min_sources=2)
     target = TargetProfile(TiktokenCounter("o200k_base"), Decimal("2.50"))
 
     async with AsyncPruner(provider, policy=policy, target=target) as pruner:
@@ -60,9 +60,9 @@ async def main() -> None:
     print("\n=== Metrics ===")
     print(f"Status:            {result.status}")
     print(f"Char reduction:    {result.stats.character_reduction:.1%}")
-    if adaptive := result.provenance.get("coverage", {}).get("adaptive"):
-        print("Retained sources", adaptive["retained_source_ids"])
-        print("Rescued at paragraph selection", adaptive["rescued_source_ids"])
+    if selection := result.provenance.get("coverage", {}).get("selection"):
+        print("Retained sources", selection["retained_source_ids"])
+        print("Rescued at paragraph selection", selection["rescued_source_ids"])
     print(f"Source map spans:  {len(result.source_map)}")
     print(f"Pruner cost (USD): ${result.cost.pruning_usd}")
     print(f"Est. net saving:   ${result.cost.estimated_net_input_saving_usd}")

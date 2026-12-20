@@ -37,7 +37,7 @@ TEXT = (
 
 def fixture(text=TEXT, scores=None):
     return FixtureProvider(
-        {"s00001.filler": 1.0, "s00001.information": 0.0} if scores is None else scores,
+        {"u00001.drop": 1.0} if scores is None else scores,
         source_sha256=text_hash(text),
     )
 
@@ -56,8 +56,7 @@ def test_uncertainty_preserves_input():
     result = Pruner(
         fixture(
             scores={
-                "s00001.filler": 0.8,
-                "s00001.information": 0.01,
+                "u00001.drop": 0.55,
             }
         )
     ).prune(TEXT)
@@ -65,19 +64,14 @@ def test_uncertainty_preserves_input():
     assert result.status == Status.UNCHANGED
 
 
-def test_explicit_task_mode_and_goal_requirement():
+def test_goal_drives_selection_and_validates_input():
     text = "Bananas are yellow. The application crashes."
-    scores = {"s00001.information": 0.0, "s00001.relevance": 0.0}
-    pruner = Pruner(fixture(text, scores))
-    assert pruner.prune(text, goal="Diagnose application failure").text == text
-    result = pruner.prune(
-        text,
-        goal="Diagnose application failure",
-        policy=PruningPolicy.task_focused(),
+    pruner = Pruner(fixture(text))
+    assert (
+        pruner.prune(text, goal="Diagnose application failure").text == "The application crashes."
     )
-    assert result.text == "The application crashes."
-    with pytest.raises(ConfigurationError, match="requires a goal"):
-        pruner.prune(text, policy=PruningPolicy.task_focused())
+    with pytest.raises(ValidationError, match="goal"):
+        pruner.prune(text, goal="  ")
 
 
 def test_explicit_range_overrides_model_and_validates_offsets():
@@ -95,10 +89,8 @@ def test_explicit_range_overrides_model_and_validates_offsets():
 def test_whitespace_protection_survives_all_candidate_deletion():
     text = "Hello!\n\nGoodbye!"
     scores = {
-        "s00001.filler": 1,
-        "s00001.information": 0,
-        "s00002.filler": 1,
-        "s00002.information": 0,
+        "u00001.drop": 1,
+        "u00002.drop": 1,
     }
     protected = (SourceRange(6, 8),)
     result = Pruner(fixture(text, scores)).prune(text, protected_ranges=protected)
@@ -119,9 +111,9 @@ def test_whitespace_protection_survives_all_candidate_deletion():
     ],
 )
 def test_structural_protection(text):
-    result = Pruner(fixture(text)).prune(text)
+    result = Pruner(fixture(text, {})).prune(text)
     assert result.text == text
-    assert result.stats.attempts == 0
+    assert result.stats.attempts == int(not text.startswith(chr(96) * 3))
 
 
 @pytest.mark.parametrize(
@@ -132,15 +124,10 @@ def test_structural_protection(text):
     ],
 )
 def test_constraints_and_references_reach_the_model(text):
-    scores = {
-        q: 1.0 for unit in segment(text) for q in (f"{unit.id}.filler", f"{unit.id}.information")
-    }
-    pruner = Pruner(fixture(text, scores))
+    pruner = Pruner(fixture(text, {}))
     plan = pruner.plan(text)
     assert all(unit.eligible for unit in plan.units)
-    assert all(
-        "antecedent or qualification" in q.instructions for r in plan.requests for q in r.questions
-    )
+    assert all("negation, condition, exception" in r.state for r in plan.requests)
     result = pruner.prune(text)
     assert result.text == text
     assert result.stats.attempts == 1
@@ -158,13 +145,12 @@ def test_abbreviations_decimals_and_unicode_offsets():
         fixture(
             text,
             {
-                "s00002.filler": 1,
-                "s00002.information": 0,
+                "u00002.drop": 1,
             },
         )
     ).prune(text)
-    assert result.text == "Dr. George paid 3.14 euros.\nŽluťoučký 🐍 works."
-    assert result.source_map[1].source is None
+    assert result.text == "Dr. George paid 3.14 euros. Žluťoučký 🐍 works."
+    validate_mapping(text, result.text, result.source_map)
 
 
 @given(st.text())
@@ -208,7 +194,9 @@ class ScriptedProvider:
     name = "script"
     model = "script-v1"
     pricing = PriceSchedule(Decimal(1))
-    capabilities = ProviderCapabilities(max_questions=2)
+    capabilities = ProviderCapabilities(
+        max_questions=4, supports_shared_scoring=True, supports_choice_readout=True
+    )
 
     def __init__(self, events):
         self.events = iter(events)
@@ -219,7 +207,7 @@ class ScriptedProvider:
         event = next(self.events)
         if isinstance(event, BaseException):
             raise event
-        answers = {q.name: (1.0 if q.kind == "filler" else 0.0) for q in request.questions}
+        answers = {q.name: (1.0 if q.name.endswith(".drop") else 0.0) for q in request.questions}
         if callable(event):
             return event(request, answers)
         return DecisionResponse(answers, self.model, ProviderUsage(100, 0))
@@ -264,9 +252,7 @@ def test_malformed_or_incomplete_decisions_keep_original(bad):
 def test_strict_mode_raises_response_errors():
     provider = ScriptedProvider([lambda r, a: DecisionResponse({}, "bad")])
     with pytest.raises(ResponseError):
-        Pruner(provider, policy=PruningPolicy.preserve_facts(on_provider_error="raise")).prune(
-            "Hi!"
-        )
+        Pruner(provider, policy=PruningPolicy(on_provider_error="raise")).prune("Hi!")
 
 
 def test_retry_and_outbound_request_budget():
@@ -287,8 +273,10 @@ def test_planning_is_network_free_and_enforces_context_and_request_limits():
     plan = Pruner(provider).plan("A rather long document.")
     assert plan.skip_reason == "context_limit"
     assert provider.calls == 0
-    provider.capabilities = ProviderCapabilities(max_questions=1)
-    result = Pruner(provider, limits=ExecutionLimits(max_provider_requests=1)).prune("Hello!")
+    provider.capabilities = replace(
+        provider.capabilities, max_questions=4, max_context_tokens=32767
+    )
+    result = Pruner(provider, limits=ExecutionLimits(max_provider_requests=1)).prune("Hello! Bye.")
     assert result.reason == "request_budget"
     assert result.stats.attempts == 0
 

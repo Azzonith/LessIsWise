@@ -40,7 +40,7 @@ def main() -> None:
 
     with Pruner(
         PerplexityDecisionsProvider.from_env(),
-        policy=PruningPolicy.for_goal(max_output_tokens=120),
+        policy=PruningPolicy(max_output_tokens=120),
     ) as pruner:
         result = pruner.prune(
             TICKET_EMAIL,

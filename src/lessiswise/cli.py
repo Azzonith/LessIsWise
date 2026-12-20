@@ -7,7 +7,7 @@ import sys
 from decimal import Decimal, InvalidOperation
 from importlib.util import find_spec
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from . import (
     ConfigurationError,
@@ -22,7 +22,6 @@ from . import (
     ValidationError,
     __version__,
 )
-from .policy import RAG_MODES, Granularity
 from .providers import FixtureProvider, OpenAIDecisionsProvider, PerplexityDecisionsProvider
 
 
@@ -54,7 +53,7 @@ def parser() -> argparse.ArgumentParser:
     web = commands.add_parser("web", help="Serve the two-pane text cleaner on localhost")
     web.add_argument("--port", type=int, default=8088)
     web.add_argument("--openai", action="store_true", help=argparse.SUPPRESS)
-    api = commands.add_parser("serve", help="Serve the versioned pruning API")
+    api = commands.add_parser("serve", allow_abbrev=False, help="Serve the versioned pruning API")
     api.add_argument("--backend", choices=("openai", "perplexity", "flash"), required=True)
     api.add_argument("--model", help="Explicit model for the perplexity backend")
     api.add_argument("--checkpoint", type=Path, help="Flash v1.3 checkpoint directory")
@@ -70,7 +69,7 @@ def parser() -> argparse.ArgumentParser:
             help="Target tiktoken encoding for output budgets (default: LESSISWISE_ENCODING)",
         )
     for command in ("prune", "plan"):
-        sub = commands.add_parser(command)
+        sub = commands.add_parser(command, allow_abbrev=False)
         sub.add_argument("input", help="UTF-8 file path, or - for stdin")
         sub.add_argument("--provider", required=True, choices=("fixture", "openai", "perplexity"))
         sub.add_argument(
@@ -78,39 +77,29 @@ def parser() -> argparse.ArgumentParser:
         )
         sub.add_argument("--fixture", type=Path, help="Fixture JSON; required for fixture provider")
         sub.add_argument("--endpoint", help="Full remote endpoint URL")
-        sub.add_argument(
-            "--mode", choices=("preserve-facts", "task-focused"), default="preserve-facts"
-        )
         sub.add_argument("--goal")
         sub.add_argument("--protect", action="append", type=_range, default=[])
         sub.add_argument("--preserve-tone", action="store_true")
-        sub.add_argument(
-            "--policy-profile",
-            choices=("experimental-v1", "model-v1"),
-            default="experimental-v1",
-            help="Choose conservative passage pruning or a model-driven cleanup profile",
-        )
         sub.add_argument("--delete-threshold", type=float)
-        sub.add_argument("--retain-threshold", type=float)
         sub.add_argument(
             "--remove-boilerplate",
             action=argparse.BooleanOptionalAction,
-            help="Remove model-classified routine ancillary passages (model-v1)",
+            help="Remove model-classified routine ancillary passages",
         )
         sub.add_argument(
             "--remove-contact-details",
             action="store_true",
-            help="Remove routine emails and phone numbers used as contact details (model-v1)",
+            help="Remove routine emails and phone numbers used as contact details",
         )
         sub.add_argument(
             "--thorough",
             action="store_true",
-            help="Verify proposed removals with compact preservation checks (model-v1)",
+            help="Verify proposed removals with compact preservation checks",
         )
         sub.add_argument(
             "--max-output-tokens",
             type=int,
-            help="Optional output token target for model-v1 inline pruning, including RAG",
+            help="Optional output token target",
         )
         sub.add_argument(
             "--min-keep-probability",
@@ -128,21 +117,12 @@ def parser() -> argparse.ArgumentParser:
             ),
         )
         sub.add_argument(
-            "--granularity",
-            choices=("sentence", "paragraph", "two-stage", *RAG_MODES),
-            default=None,
-            help=(
-                "Span granularity for inline pruning "
-                "(default two-stage for task-focused, sentence otherwise)"
-            ),
-        )
-        sub.add_argument(
             "--strict", action="store_true", help="Raise provider failures instead of keeping"
         )
         sub.add_argument(
             "--min-sources",
             type=int,
-            help="Minimum ranked sources before RAG refinement (default 2, 0 disables)",
+            help="Minimum sources before refinement (default up to two, 0 disables)",
         )
         sub.add_argument(
             "--source-id",
@@ -269,77 +249,18 @@ def main(argv: list[str] | None = None) -> int:
             _validate_destinations(args)
         if target is None and args.target_input_price is not None:
             raise ConfigurationError("--target-input-price requires --encoding.")
-        if args.granularity in RAG_MODES:
-            if args.policy_profile != "model-v1" or args.mode != "task-focused":
-                raise ConfigurationError(
-                    "RAG pruning requires --policy-profile model-v1 --mode task-focused."
-                )
-        elif args.min_sources is not None or args.source_ids is not None:
-            raise ConfigurationError(
-                "Source options require --granularity adaptive, selective or evidence."
-            )
-        if args.policy_profile == "model-v1":
-            selected_mode: Literal["preserve_facts", "task_focused"] = (
-                "task_focused" if args.mode == "task-focused" else "preserve_facts"
-            )
-            granularity_val: Granularity | None = (
-                "two_stage" if args.granularity == "two-stage" else args.granularity
-            )
-            if (
-                selected_mode == "task_focused"
-                or args.max_output_tokens is not None
-                or args.thorough
-                or granularity_val not in (None, "sentence")
-                or args.window_chars is not None
-            ):
-                cleanup_kwargs: dict[str, Any] = {
-                    "mode": selected_mode,
-                    "thorough": args.thorough,
-                    "granularity": granularity_val,
-                    "min_sources": args.min_sources,
-                    "passage_threshold": args.delete_threshold,
-                    "on_provider_error": "raise" if args.strict else "keep",
-                    "preserve_tone": args.preserve_tone,
-                    "remove_contact_details": args.remove_contact_details,
-                    "max_output_tokens": args.max_output_tokens,
-                    "min_keep_probability": args.min_keep_probability,
-                }
-                if args.remove_boilerplate is not None:
-                    cleanup_kwargs["remove_boilerplate"] = args.remove_boilerplate
-                if args.window_chars is not None:
-                    cleanup_kwargs["window_chars"] = args.window_chars
-                policy = PruningPolicy.cleanup(**cleanup_kwargs)
-            else:
-                policy = PruningPolicy.model_driven(
-                    delete_threshold=args.delete_threshold
-                    if args.delete_threshold is not None
-                    else (0.7 if args.remove_contact_details else 0.5),
-                    retain_threshold=args.retain_threshold
-                    if args.retain_threshold is not None
-                    else 0.5,
-                    on_provider_error="raise" if args.strict else "keep",
-                    preserve_tone=args.preserve_tone,
-                    remove_boilerplate=bool(args.remove_boilerplate),
-                    remove_contact_details=args.remove_contact_details,
-                )
-        else:
-            if args.remove_contact_details:
-                raise ConfigurationError("--remove-contact-details requires model-v1.")
-            if args.remove_boilerplate:
-                raise ConfigurationError("--remove-boilerplate requires model-v1.")
-            if args.max_output_tokens is not None:
-                raise ConfigurationError("--max-output-tokens requires --policy-profile model-v1.")
-            policy = PruningPolicy(
-                mode=args.mode.replace("-", "_"),
-                delete_threshold=args.delete_threshold
-                if args.delete_threshold is not None
-                else 0.98,
-                retain_threshold=args.retain_threshold
-                if args.retain_threshold is not None
-                else 0.02,
-                on_provider_error="raise" if args.strict else "keep",
-                preserve_tone=args.preserve_tone,
-            )
+        policy = PruningPolicy(
+            thorough=args.thorough,
+            min_sources=args.min_sources,
+            delete_threshold=0.55 if args.delete_threshold is None else args.delete_threshold,
+            on_provider_error="raise" if args.strict else "keep",
+            preserve_tone=args.preserve_tone,
+            remove_boilerplate=args.remove_boilerplate is not False,
+            remove_contact_details=args.remove_contact_details,
+            max_output_tokens=args.max_output_tokens,
+            min_keep_probability=args.min_keep_probability,
+            window_chars=3500 if args.window_chars is None else args.window_chars,
+        )
         limits = ExecutionLimits(
             max_provider_requests=args.max_requests,
             max_attempts_per_batch=args.max_attempts,

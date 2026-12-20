@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 
 class OpenAIPassageProvider(OpenAIProvider):
-    """Use with regular `PruningPolicy.cleanup()` for extractive passage selection."""
+    """Select whole passages for cleanup without a goal, verification or token target."""
 
     endpoint = "responses"
     default_url = "https://api.openai.com/v1/responses"

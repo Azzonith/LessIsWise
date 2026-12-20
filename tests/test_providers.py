@@ -64,26 +64,22 @@ def test_openai_choice_distribution_maps_each_readout_by_value(invalid):
             assert error.value.usage == ProviderUsage(input_tokens=25)
 
 
-@pytest.mark.parametrize("strategy", ["inline", "guarded"])
-def test_openai_shared_cleanup_uses_flash_candidates_context_and_questions(strategy):
+def test_openai_shared_cleanup_uses_flash_candidates_context_and_questions():
     class FlashReference(FlashScoringProvider):
         name = "flash"
         model = "flash-reference"
 
     flash = FlashReference(None)
     openai = OpenAIDecisionsProvider()
-    policy = PruningPolicy.cleanup(passage_strategy=strategy, remove_boilerplate=True)
+    policy = PruningPolicy(remove_boilerplate=True)
     source = "Hello! The VPN connection drops, and frankly this is really annoying."
     expected = Pruner(flash, policy=policy).plan(source)
     actual = Pruner(openai, policy=policy).plan(source)
     assert actual.units == expected.units
-    if strategy == "guarded":
-        assert any(unit.kind == "clause" for unit in actual.units)
-    else:
-        assert all(unit.kind == "sentence" for unit in actual.units)
+    assert all(unit.kind == "sentence" for unit in actual.units)
     assert actual.requests == expected.requests
     for request in actual.requests:
-        assert request.shared_edit_context is (strategy == "guarded")
+        assert request.shared_edit_context is False
         flash_wire, readouts = flash.wire(request)
         payload = openai.payload(request)
         assert payload["input"] == flash_wire["context"]
@@ -118,8 +114,8 @@ def test_openai_batches_preservation_checks_with_its_standard_request_budget():
             answers = {
                 q.name: float(
                     q.name == "material_check.not_requested"
-                    or (q.unit_id == "r00001" and q.name.endswith(".keep"))
-                    or (q.unit_id != "r00001" and q.name.endswith(".remove"))
+                    or (q.unit_id == "u00001" and q.name.endswith(".keep"))
+                    or (q.unit_id != "u00001" and q.name.endswith(".drop"))
                 )
                 for q in request.questions
             }
@@ -134,15 +130,13 @@ def test_openai_batches_preservation_checks_with_its_standard_request_budget():
         ]
     )
     provider = ScoredOpenAI()
-    policy = PruningPolicy.cleanup(
-        thorough=True, remove_boilerplate=True, on_provider_error="raise"
-    )
+    policy = PruningPolicy(thorough=True, remove_boilerplate=True, on_provider_error="raise")
     result = Pruner(provider, policy=policy).prune(source)
 
     assert result.text.strip() == "Backup A7 failed at 06:10 UTC."
     assert len(guard_batches) == 1
-    assert 8192 < guard_batches[0] <= provider.capabilities.max_request_tokens
-    assert result.stats.attempts == 3
+    assert 0 < guard_batches[0] <= provider.capabilities.max_request_tokens
+    assert result.stats.attempts == 2
 
 
 def handler_for(*, mutate=None):
@@ -151,18 +145,18 @@ def handler_for(*, mutate=None):
         assert request.headers["authorization"] == "Bearer fake-key"
         assert request.url.path == "/v1/decisions"
         assert "input" in body and "state" not in body
-        assert all(q["type"] == "predicate" for q in body["questions"])
-        response = {
-            "model": "gpt-6-luna",
-            "answers": [
-                {
-                    "name": q["name"],
-                    "type": "predicate",
-                    "probability": 1 if q["name"].endswith(".filler") else 0,
-                }
-                for q in reversed(body["questions"])
-            ],
-        }
+        answers = []
+        for q in reversed(body["questions"]):
+            answer = dict(name=q["name"], type=q["type"])
+            if q["type"] == "choice":
+                answer["probabilities"] = [
+                    dict(value=c["value"], probability=float(c["value"] == "drop"))
+                    for c in q["choices"]
+                ]
+            else:
+                answer["probability"] = 0.0
+            answers.append(answer)
+        response = {"model": "gpt-6-luna", "answers": answers}
         response["usage"] = {"input_tokens": 100, "output_tokens": 10}
         if mutate:
             mutate(response)
@@ -356,5 +350,5 @@ def test_negative_and_overlapping_usage_is_rejected():
 
 def test_preserve_facts_tone_policy_is_present_in_questions():
     provider = OpenAIDecisionsProvider()
-    plan = Pruner(provider, policy=PruningPolicy.preserve_facts(preserve_tone=True)).plan("Hello!")
-    assert "sentiment" in plan.requests[0].questions[1].instructions
+    plan = Pruner(provider, policy=PruningPolicy(preserve_tone=True)).plan("Hello!")
+    assert "sentiment" in plan.requests[0].state

@@ -1,0 +1,2 @@
+# Benchmark-only dependency. Install in a separate directory, never in the working environment.
+lessiswise==0.4.0 --hash=sha256:309cab55ce8f0dd15b73c06abc7d84d1477a9a1f8b2cde38f1deb4a3b392acbc

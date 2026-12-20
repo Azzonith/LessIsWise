@@ -52,7 +52,7 @@ def test_numbered_selection_keeps_mixed_sentences_and_caller_protections():
 
     with httpx.Client(transport=httpx.MockTransport(upstream)) as client:
         provider = OpenAIPassageProvider(api_key="upstream", client=client)
-        with Pruner(provider, policy=PruningPolicy.cleanup(remove_boilerplate=True)) as pruner:
+        with Pruner(provider, policy=PruningPolicy(remove_boilerplate=True)) as pruner:
             result = pruner.prune(source, protected_ranges=(protected,))
 
     assert len(sent) == result.stats.attempts == 1
@@ -78,7 +78,7 @@ def test_numbered_selection_keeps_fenced_configuration_intact():
 
     with httpx.Client(transport=httpx.MockTransport(upstream)) as client:
         provider = OpenAIPassageProvider(api_key="upstream", client=client)
-        with Pruner(provider, policy=PruningPolicy.cleanup(remove_boilerplate=True)) as pruner:
+        with Pruner(provider, policy=PruningPolicy(remove_boilerplate=True)) as pruner:
             result = pruner.prune(source)
 
     assert configuration in result.text
@@ -93,7 +93,7 @@ def test_invalid_selection_falls_back_with_usage(remove):
 
     with httpx.Client(transport=httpx.MockTransport(upstream)) as client:
         provider = OpenAIPassageProvider(api_key="upstream", client=client)
-        with Pruner(provider, policy=PruningPolicy.cleanup(remove_boilerplate=True)) as pruner:
+        with Pruner(provider, policy=PruningPolicy(remove_boilerplate=True)) as pruner:
             result = pruner.prune("Keep this case.")
 
     assert result.status == "fallback" and result.text == "Keep this case."
@@ -108,7 +108,7 @@ def test_document_review_keeps_everything_even_if_the_model_selects_a_passage():
 
     with httpx.Client(transport=httpx.MockTransport(upstream)) as client:
         provider = OpenAIPassageProvider(api_key="upstream", client=client)
-        with Pruner(provider, policy=PruningPolicy.cleanup(remove_boilerplate=True)) as pruner:
+        with Pruner(provider, policy=PruningPolicy(remove_boilerplate=True)) as pruner:
             result = pruner.prune(source)
 
     assert result.status == "unchanged" and result.text == source

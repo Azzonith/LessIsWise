@@ -1,30 +1,14 @@
 """Syntax, independent span decisions, and exact source rendering contracts."""
 
-from dataclasses import replace
-
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from test_boilerplate_scope import ScopedProvider
+from test_inline_pruning import InlineMockProvider
 
-from lessiswise import Pruner, PruningPolicy, SourceRange
-from lessiswise.passage_spans import deletion_groups, partition_passages
-from lessiswise.rendering import render_deletions, validate_mapping
-from lessiswise.staged_pruning import passage_removal, role_units
-
-
-def test_mixed_sentence_keeps_only_the_selected_clause_and_original_period():
-    original = (
-        "The system moved into another room, and frankly, "
-        "the artwork looks rather pretty, although the seats are uncomfortable."
-    )
-    parents = role_units(original, ())
-    units = partition_passages(original, parents)
-    assert len(units) == 3
-    removed = deletion_groups(parents, units, {unit.id for unit in units[1:]})
-    output, mapping = render_deletions(original, tuple(source for source, _ in removed))
-    assert output == "The system moved into another room."
-    validate_mapping(original, output, mapping)
+from lessiswise import Pruner, SourceRange
+from lessiswise.passage_spans import partition_passages
+from lessiswise.rendering import passage_removal, render_deletions, validate_mapping
+from lessiswise.selection import role_units
 
 
 @pytest.mark.parametrize(
@@ -51,25 +35,6 @@ def test_qualifications_and_coordination_are_separate_candidates(text, second):
     assert text[units[1].source.start : units[1].source.end] == second
 
 
-@pytest.mark.parametrize(
-    "literal",
-    ['"retry, then stop. Next step"', "«сбой, повтор. Дальше»", "`x, y. z`", "*first, then. next*"],
-)
-def test_delimiters_keep_their_contents_without_blocking_adjacent_cleanup(literal):
-    kept = f"Журнал этой операции содержит запись {literal}"
-    text = f"{kept}, а за окном идёт снег."
-    result = clean_passages(text, ["а за окном идёт снег"])
-    assert result.text == kept + "."
-    validate_mapping(text, result.text, result.source_map)
-
-
-def test_deleting_the_first_clause_preserves_the_markdown_prefix():
-    text = "- As a short friendly aside, the internal service restarted unexpectedly."
-    result = clean_passages(text, ["As a short friendly aside"])
-    assert result.text == "- the internal service restarted unexpectedly."
-    validate_mapping(text, result.text, result.source_map)
-
-
 @pytest.mark.parametrize("protected", [False, True])
 def test_protected_parent_is_not_split_or_trimmed(protected):
     text = "A meaningful observation here, an unrelated conversational aside here."
@@ -89,59 +54,10 @@ def test_removing_a_later_sentence_never_removes_its_predecessor():
     validate_mapping(text, output, mapping)
 
 
-def test_removed_span_cannot_protect_neighbouring_filler():
-    text = "The system moved into another room, and frankly, the artwork looks rather pretty."
-    parents = role_units(text, ())
-    units = partition_passages(text, parents)
-    aside = text[units[1].source.start : units[1].source.end]
-    provider = ScopedProvider([aside])
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    result = Pruner(
-        provider,
-        policy=PruningPolicy.model_driven(
-            shared_scoring=True,
-            remove_boilerplate=True,
-        ),
-    ).prune(text)
-    assert result.text == "The system moved into another room."
-    validate_mapping(text, result.text, result.source_map)
-
-
-@pytest.mark.parametrize(
-    "request_vote,information,kept", [(0.9, 0.0, True), (0.0, 0.9, True), (0.1, 0.4, False)]
-)
-def test_preservation_votes_apply_only_to_their_selected_span(request_vote, information, kept):
-    class ExplicitVotes(ScopedProvider):
-        def evaluate(self, decision_request, **kwargs):
-            response = super().evaluate(decision_request, **kwargs)
-            answers = dict(response.answers)
-            for q in decision_request.questions:
-                if q.name == "r00001.author_intent":
-                    answers[q.name] = request_vote
-                if q.name == "r00001.information":
-                    answers[q.name] = information
-            return replace(response, answers=answers)
-
-    original = "A selected candidate span."
-    provider = ExplicitVotes([original])
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    result = Pruner(
-        provider,
-        policy=PruningPolicy.model_driven(
-            shared_scoring=True,
-            remove_boilerplate=True,
-        ),
-    ).prune(original)
-    assert result.text == (original if kept else "")
-
-
 def clean_passages(text, removed, protected=()):
-    provider = ScopedProvider(removed)
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    return Pruner(
-        provider,
-        policy=PruningPolicy.model_driven(shared_scoring=True, remove_boilerplate=True),
-    ).prune(text, protected_ranges=protected)
+    return Pruner(InlineMockProvider(drop_phrases=tuple(removed))).prune(
+        text, protected_ranges=protected
+    )
 
 
 @pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])

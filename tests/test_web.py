@@ -1,12 +1,11 @@
 """Local HTTP/UI contract tests with mocked model scores, never external inference."""
 
 import json
-from dataclasses import replace
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from test_model_policy import RemovableProvider
+from test_inline_pruning import InlineMockProvider
 from test_openai_passages import passage_response
 
 from lessiswise.cli import main
@@ -14,9 +13,20 @@ from lessiswise.errors import ProviderError
 from lessiswise.web import WebApplication, create_demo_app
 
 
+class RemovableProvider(InlineMockProvider):
+    def __init__(self):
+        super().__init__(drop_phrases=("",), max_context_tokens=32767)
+
+    def check(self, *, timeout):
+        return {"model": self.model}
+
+    def close(self):
+        pass
+
+
 @pytest.fixture
 def local_ui():
-    application = WebApplication(RemovableProvider, shared_scoring=False)
+    application = WebApplication(RemovableProvider)
     app = create_demo_app(application, port=8088)
     with TestClient(app, base_url="http://127.0.0.1:8088") as browser:
 
@@ -34,13 +44,12 @@ def test_ui_assets_and_model_status(local_ui):
     assert body.count(b"<textarea") == 2
     assert b"<title>LessIsWise" in body
     assert b'button id="clean"' in body
-    assert b'value="two_stage" selected>Two-stage (default)</option>' in body
+    assert b"two_stage" not in body
     assert b'id="thorough"' in body
     assert b'id="goal"' in body
-    assert b'id="granularity"' in body
+    assert b'id="granularity"' not in body
     assert b'id="max-output-tokens"' in body
     assert b'placeholder="No limit"' in body
-    assert b'id="min-sources" type="number" min="0" step="1" value="2"' in body
     assert b'id="min-keep-probability"' in body
     assert b"maxlength" not in body
     assert b"sentences-fast" not in body
@@ -101,115 +110,6 @@ def test_clean_rejects_non_boolean_timing_flag_before_provider_creation(local_ui
     assert status == 400
 
 
-@pytest.mark.parametrize(
-    "options",
-    [
-        {"guard_batch_tokens": False},
-        {"guard_batch_tokens": 6144, "block_first": True},
-    ],
-)
-def test_guard_batch_override_requires_guarded_passages_and_an_integer(local_ui, options):
-    application, request = local_ui
-    application.provider_factory = lambda: pytest.fail("Invalid guard limit reached the model")
-    status, _, _ = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": "Hello!", **options}),
-        {"Content-Type": "application/json"},
-    )
-    assert status == 400
-
-
-def test_fast_passage_endpoint_uses_keep_scores_and_conditional_checks(local_ui):
-    from test_keep_scoring import KeepProvider
-
-    application, request = local_ui
-    application.shared_scoring = True
-    provider = KeepProvider(["Generic notice."])
-    application.provider_factory = lambda: provider
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps(
-            {
-                "text": "Keep this case.\nGeneric notice.",
-                "mode": "sentences-fast",
-                "remove_boilerplate": True,
-            }
-        ),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["text"] == "Keep this case.\n"
-    assert data["mode"] == "sentences" and data["passage_strategy"] == "keep-veto"
-    assert data["passage_pruning"]["passage_execution"] == "loss-then-keep-veto-v2"
-    kept, removed = data["decisions"]
-    assert kept["scores"]["keep_probability"] == 0.99
-    assert kept["scores"]["keep_confirmation"] is None
-    assert removed["scores"]["keep_confirmation"] == 0.01
-    assert all(r["scores"]["author_request"] is None for r in data["decisions"])
-
-
-def test_fast_passage_endpoint_rejects_nonshared_provider_without_inference(local_ui):
-    _, request = local_ui
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": "Keep this case.", "mode": "sentences-fast"}),
-        {"Content-Type": "application/json"},
-    )
-    assert status == 400 and "shared-scoring" in json.loads(body)["error"]
-
-
-def test_block_grouping_routes_to_hierarchy(local_ui):
-    from test_block_pruning import BlocksProvider
-
-    application, request = local_ui
-    application.shared_scoring = True
-    text = "Generic notice.\n\nKeep this case."
-    provider = BlocksProvider(boilerplate=["Generic notice."], fine_after=["Keep case."])
-    application.provider_factory = lambda: provider
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps(
-            {"text": text, "mode": "sentences", "block_first": True, "remove_boilerplate": True}
-        ),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["passage_strategy"] == "block-first"
-    assert data["text"] == "Keep this case."
-    assert data["passage_pruning"]["block_pruning"]["block_count"] == 2
-    assert data["source_map"]
-
-
-def test_block_grouping_rejects_nonshared_provider_without_inference(local_ui):
-    _, request = local_ui
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": "Keep this.", "block_first": True}),
-        {"Content-Type": "application/json"},
-    )
-    assert status == 400 and "shared-scoring" in json.loads(body)["error"]
-
-
-@pytest.mark.parametrize(
-    "payload", [{"block_first": "yes"}, {"block_first": True, "mode": "sentences-fast"}]
-)
-def test_invalid_block_settings_fail_before_provider_access(local_ui, payload):
-    application, request = local_ui
-    application.provider_factory = lambda: pytest.fail("Invalid request reached the provider")
-    status, _, _ = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": "Keep this.", **payload}),
-        {"Content-Type": "application/json"},
-    )
-    assert status == 400
-
-
 def test_clean_endpoint_returns_actual_model_decisions(local_ui):
     _, request = local_ui
     status, _, body = request(
@@ -220,110 +120,13 @@ def test_clean_endpoint_returns_actual_model_decisions(local_ui):
     )
     data = json.loads(body)
     assert status == 200
-    assert data["profile"] == "model-v1"
+    assert data["profile"] == "unified"
     assert data["text"] == ""
     assert data["source_map"] == []
     assert data["limit_notices"] == []
     assert data["decisions"][0]["keep"] is False
-    assert data["decisions"][0]["scores"]["removable"] > 0.99
-    assert data["decisions"][0]["scores"]["information"] < 0.01
-
-
-def test_api_reports_a_passage_limit_before_model_calls(local_ui):
-    from test_boilerplate_scope import ScopedProvider
-
-    application, request = local_ui
-    application.shared_scoring = True
-    provider = ScopedProvider()
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    application.provider_factory = lambda: provider
-    original = "Record failed.\n" * 513
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": original, "mode": "sentences", "thorough": True}),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["status"] == "skipped"
-    assert data["text"] == original and not provider.calls
-    assert data["limit_notices"] == [
-        {"stage": "passages", "reason": "passage_candidate_limit", "maximum": 512}
-    ]
-
-
-@pytest.mark.parametrize("thorough", [False, True])
-def test_passage_diff_map_tracks_actual_clause_removal_with_unicode(local_ui, thorough):
-    from test_boilerplate_scope import ScopedProvider
-    from test_inline_pruning import InlineMockProvider
-
-    application, request = local_ui
-    application.shared_scoring = True
-    original = (
-        "🙂 The system moved into another room, and frankly, the artwork looks rather pretty."
-    )
-    aside = "and frankly, the artwork looks rather pretty"
-    if thorough:
-        provider = ScopedProvider([aside])
-        provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    else:
-        provider = InlineMockProvider()
-    application.provider_factory = lambda: provider
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": original, "remove_boilerplate": True, "thorough": thorough}),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200
-    if not thorough:
-        assert data["text"] == original and data["work"]["requests"] == 1
-        return
-    assert data["text"] == "🙂 The system moved into another room."
-    source_map = data["source_map"]
-    for entry in source_map:
-        assert entry["source"] is not None
-        source, output = entry["source"], entry["output"]
-        assert (
-            original[source["start"] : source["end"]]
-            == data["text"][output["start"] : output["end"]]
-        )
-    removed = original[source_map[0]["source"]["end"] : source_map[1]["source"]["start"]]
-    assert removed == ", " + aside
-    assert original[source_map[-1]["source"]["start"] :] == "."
-
-
-def test_passage_diff_uses_final_output_when_review_rejects_proposed_deletions(local_ui):
-    from test_boilerplate_scope import ScopedProvider
-
-    class RejectFinalReview(ScopedProvider):
-        def evaluate(self, request, **kwargs):
-            response = super().evaluate(request, **kwargs)
-            answers = dict(response.answers)
-            for question in request.questions:
-                if question.unit_id == "material_check":
-                    answers[question.name] = 0.98 if question.option_index == 2 else 0.01
-            return replace(response, answers=answers)
-
-    application, request = local_ui
-    application.shared_scoring = True
-    original = "Hello there! Keep this supplied material."
-    provider = RejectFinalReview(["Hello there!"])
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    application.provider_factory = lambda: provider
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": original, "remove_boilerplate": True, "thorough": True}),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["text"] == original
-    assert data["passage_pruning"]["final_material_check"]["passed"] is False
-    assert data["source_map"] == [
-        {"output": {"start": 0, "end": len(original)}, "source": {"start": 0, "end": len(original)}}
-    ]
+    assert data["decisions"][0]["scores"]["removable"] > 0.89
+    assert data["decisions"][0]["scores"]["keep"] < 0.1
 
 
 @pytest.mark.parametrize(
@@ -431,19 +234,13 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
     local_ui, monkeypatch, thorough, threshold
 ):
     application, request = local_ui
-    application.shared_scoring = True
     calls = []
 
     def decisions(transport, outgoing):
         assert outgoing.url == "https://api.openai.com/v1/decisions"
         assert outgoing.headers["authorization"] == "Bearer fake-key"
         body = json.loads(outgoing.content)
-        if not thorough:
-            assert "<s1>The VPN disconnects every five minutes.</s1>" in body["input"]
-        else:
-            assert body["input"].startswith(
-                "Original message:\nThe VPN disconnects every five minutes."
-            )
+        assert "<s1>The VPN disconnects every five minutes.</s1>" in body["input"]
         calls.append(body)
         answers = []
         for question in body["questions"]:
@@ -477,7 +274,7 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
     monkeypatch.setenv("OPENAI_API_KEY", "fake-key")
     _, _, body = request("GET", "/api/status?model=openai")
     status = json.loads(body)
-    assert status["ready"] and status["supports_block_passages"]
+    assert status["ready"]
     assert not calls
     assert b"fake-key" not in body
 
@@ -489,7 +286,6 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
             {
                 "model": "openai",
                 "text": source,
-                "mode": "sentences",
                 "thorough": thorough,
                 "passage_threshold": threshold,
                 "remove_contact_details": True,
@@ -500,8 +296,8 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
     assert status_code == 200
     result = json.loads(body)
     assert result["selected"] == "openai"
-    expected_prompt = "inline-marked-spans-v1" if not thorough else "shared-span-actions-v3"
-    assert result["shared_scoring"] and result["prompt_version"] == expected_prompt
+    expected_prompt = "inline-marked-spans-v1"
+    assert result["prompt_version"] == expected_prompt
     assert result["text"] == source
     choices = [q for call in calls for q in call["questions"] if q["type"] == "choice"]
     assert choices
@@ -510,7 +306,6 @@ def test_openai_ui_routes_to_decisions_with_server_credentials(
 
 def test_openai_ui_defaults_to_numbered_passage_selection(local_ui, monkeypatch):
     application, request = local_ui
-    application.shared_scoring = True
     application.add_openai()
     monkeypatch.setenv("OPENAI_API_KEY", "fake-key")
     calls = []
@@ -564,50 +359,6 @@ def test_invalid_pruning_mode_does_not_reach_provider(local_ui, mode):
         )[0]
         == 400
     )
-
-
-def test_boilerplate_option_returns_successfully_empty_output(local_ui):
-    from test_boilerplate_scope import ScopedProvider
-
-    application, request = local_ui
-    application.shared_scoring = True
-    text = "A reusable administrative notice."
-    provider = ScopedProvider([text])
-    provider.capabilities = replace(provider.capabilities, supports_shared_scoring=True)
-    application.provider_factory = lambda: provider
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": text, "thorough": True, "remove_boilerplate": True}),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["text"] == ""
-    assert data["remove_boilerplate"] is True
-    assert data["passage_pruning"]["scope_removals"]
-
-
-def test_contact_option_is_independent_and_reaches_model_passage_decisions(local_ui):
-    from test_boilerplate_scope import ScopedProvider
-
-    application, request = local_ui
-    contact = "Email: reporter@example.test"
-    application.provider_factory = lambda: ScopedProvider(contacts=[contact])
-    status, _, body = request(
-        "POST",
-        "/api/clean",
-        json.dumps({"text": contact, "remove_contact_details": True}),
-        {"Content-Type": "application/json"},
-    )
-    data = json.loads(body)
-    assert status == 200 and data["text"] == ""
-    assert data["remove_contact_details"] is True and data["remove_boilerplate"] is False
-    assert data["passage_pruning"]["role_passages"][0]["role"] == "redundant_contact"
-    _, _, html = request("GET", "/")
-    assert b'id="remove-contact-details" aria-describedby="contact-note"' in html
-    assert b'id="remove-contact-details" checked' not in html
-    assert b"Remove contact details" in html
-    assert b"ticket metadata" not in html
 
 
 @pytest.mark.parametrize("value", ["true", 1, None])

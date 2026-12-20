@@ -88,7 +88,7 @@ def test_perplexity_inline_goal_pruning_sync_and_pricing():
         client=client,
     )
     text = "Hope you had a lovely weekend! Server SRV-01 fails nightly at 02:30 UTC."
-    with Pruner(provider, policy=PruningPolicy.for_goal()) as pruner:
+    with Pruner(provider, policy=PruningPolicy()) as pruner:
         result = pruner.prune(text, goal="Preserve only technical failure details.")
 
     assert result.text == "Server SRV-01 fails nightly at 02:30 UTC."
@@ -122,7 +122,7 @@ def test_perplexity_async_concurrent_windows_and_thorough_noul():
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         seen.append(body)
-        drop_first = "<s1>Hope you are doing well today.</s1>" in body["state"]
+        drop_first = "<s1>Hope you are doing well today." in body["state"]
         answers: dict[str, Any] = {}
         for name, spec in body["questions"].items():
             if spec["type"] == "choice":
@@ -156,7 +156,7 @@ def test_perplexity_async_concurrent_windows_and_thorough_noul():
                 api_key="pplx-test-key",
                 async_client=async_client,
             )
-            policy = PruningPolicy.for_goal(granularity="sentence", thorough=True, window_chars=500)
+            policy = PruningPolicy(thorough=True, window_chars=500)
             filler_para = "Hope you are doing well today. " + ("Nice weather outside. " * 20)
             alert_para = "Production database db-prod-01 reached 98% disk usage at 03:15 UTC. " + (
                 "Replication lag exceeded 45 seconds. " * 12
@@ -266,14 +266,10 @@ def test_perplexity_rejects_malformed_responses(bad_body: dict[str, Any]):
         provider.evaluate(request, timeout=5.0, max_response_bytes=100_000)
 
 
-def test_perplexity_env_validation_and_profile_validation(monkeypatch):
+def test_perplexity_env_validation(monkeypatch):
     monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
     with pytest.raises(ConfigurationError, match="PERPLEXITY_API_KEY"):
         PerplexityDecisionsProvider.from_env()
-    provider = PerplexityDecisionsProvider(api_key="pplx-test-key")
-    provider.validate_policy_profile("model-v1")
-    with pytest.raises(ConfigurationError):
-        provider.validate_policy_profile("experimental-v1")
 
 
 def test_perplexity_cli_plan_works_without_api_key(tmp_path, monkeypatch, capsys):
@@ -286,10 +282,6 @@ def test_perplexity_cli_plan_works_without_api_key(tmp_path, monkeypatch, capsys
             str(source),
             "--provider",
             "perplexity",
-            "--policy-profile",
-            "model-v1",
-            "--mode",
-            "task-focused",
             "--goal",
             "Keep failures.",
         ]
@@ -362,8 +354,7 @@ def test_perplexity_api_and_web_wiring(monkeypatch):
         assert cleaned.json()["text"] == "Server SRV-01 failed."
 
 
-@pytest.mark.parametrize("granularity", ["paragraph", "two_stage"])
-def test_thorough_granularity_without_goal_uses_verified_inline(monkeypatch, granularity):
+def test_thorough_without_goal_uses_verified_inline(monkeypatch):
     seen = []
     handler = _make_perplexity_handler(drop_instructions={"Classify <s1>."}, seen=seen)
 
@@ -377,7 +368,6 @@ def test_thorough_granularity_without_goal_uses_verified_inline(monkeypatch, gra
             "/v1/prune",
             json={
                 "text": "Good morning!\n\nServer SRV-01 failed.",
-                "granularity": granularity,
                 "thorough": True,
             },
         )
@@ -408,7 +398,6 @@ def test_service_and_demo_report_the_configured_token_budget(monkeypatch, exact)
     payload = {
         "text": "Recovery steps for storage " + ("SRV-99. " * 28).strip(),
         "goal": "Keep recovery steps",
-        "granularity": "paragraph",
         "max_output_tokens": 64,
     }
     target = TargetProfile(IdentifierCounter()) if exact else None
@@ -428,7 +417,7 @@ def test_service_and_demo_report_the_configured_token_budget(monkeypatch, exact)
     if exact:
         assert budget["budget_status"] == "met"
         assert api_result["stats"]["input_tokens"] == 144
-        assert api_result["stats"]["output_tokens"] == budget["achieved_tokens"] == 0
+        assert 0 < api_result["stats"]["output_tokens"] == budget["achieved_tokens"] <= 64
     else:
         assert budget["budget_status"] == "estimated_fit"
         assert budget["achieved_tokens"] == 63

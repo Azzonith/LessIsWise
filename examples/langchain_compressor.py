@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from lessiswise import Pruner, PruningPolicy
+from lessiswise import Pruner, PruningPolicy, prepare_rag_context
 from lessiswise.providers import PerplexityDecisionsProvider
 
 
@@ -21,20 +21,18 @@ class LessIsWiseCompressor:
     """Drop-in RAG compressor compatible with LangChain's compress_documents() interface.
 
     Joins retrieved chunks into one multi-paragraph context so the Decider sees
-    cross-document multi-hop links in a single pass, then returns only retained verbatim
+    cross-document multi-hop links, then returns only retained verbatim
     slices with provenance metadata.
     """
 
     def __init__(
         self,
         *,
-        granularity: str = "paragraph",
         max_output_tokens: int | None = None,
         provider: Any | None = None,
     ) -> None:
         self._provider = provider or PerplexityDecisionsProvider.from_env()
-        self._policy = PruningPolicy.for_goal(
-            granularity=granularity,  # type: ignore[arg-type]
+        self._policy = PruningPolicy(
             max_output_tokens=max_output_tokens,
         )
 
@@ -46,10 +44,15 @@ class LessIsWiseCompressor:
         """Accepts LangChain `Document` objects (or any object with `.page_content`)."""
         if not documents:
             return []
-        joined = "\n\n".join(doc.page_content.strip() for doc in documents if doc.page_content)
+        joined, ids = prepare_rag_context(
+            (str(i), doc.page_content)
+            for i, doc in enumerate(documents)
+            if doc.page_content.strip()
+        )
         with Pruner(self._provider, policy=self._policy) as pruner:
             result = pruner.prune(
                 joined,
+                source_ids=ids,
                 goal=f"Keep only facts needed to answer: {query}",
             )
         if not result.text.strip():
@@ -74,13 +77,11 @@ class LessIsWiseNodePostprocessor:
     def __init__(
         self,
         *,
-        granularity: str = "paragraph",
         max_output_tokens: int | None = None,
         provider: Any | None = None,
     ) -> None:
         self._provider = provider or PerplexityDecisionsProvider.from_env()
-        self._policy = PruningPolicy.for_goal(
-            granularity=granularity,  # type: ignore[arg-type]
+        self._policy = PruningPolicy(
             max_output_tokens=max_output_tokens,
         )
 
@@ -88,10 +89,13 @@ class LessIsWiseNodePostprocessor:
         """Accepts LlamaIndex `NodeWithScore` objects (with `.node.get_content()`)."""
         if not nodes:
             return []
-        joined = "\n\n".join(n.node.get_content().strip() for n in nodes)
+        joined, ids = prepare_rag_context(
+            (str(i), text) for i, n in enumerate(nodes) if (text := n.node.get_content()).strip()
+        )
         with Pruner(self._provider, policy=self._policy) as pruner:
             result = pruner.prune(
                 joined,
+                source_ids=ids,
                 goal=f"Keep only facts needed to answer: {query_str}",
             )
         if not result.text.strip():

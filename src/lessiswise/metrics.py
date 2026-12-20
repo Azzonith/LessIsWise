@@ -31,7 +31,7 @@ class ServiceMetrics:
             registry=registry,
         )
         for outcome in (*Status, "overloaded", "cancelled", "error", "invalid"):
-            self.requests.labels(backend, "passages", outcome)
+            self.requests.labels(backend, "unified", outcome)
         self.http_requests = Counter(
             "lessiswise_prune_http_requests",
             "HTTP requests to the pruning route by response status code.",

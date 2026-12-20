@@ -11,17 +11,14 @@ from lessiswise.cli import main
 from lessiswise.models import PriceSchedule, text_hash
 from lessiswise.providers import FixtureProvider, OpenAIDecisionsProvider
 from lessiswise.rendering import validate_mapping
-from lessiswise.segmentation import segment
 
 
 def test_indented_code_keeps_indentation_and_newline_when_surroundings_are_deleted():
     text = "Hello!\n\n    print(1)\n\nThanks!"
     provider = FixtureProvider(
         {
-            "s00001.filler": 1,
-            "s00001.information": 0,
-            "s00003.filler": 1,
-            "s00003.information": 0,
+            "u00001.drop": 1,
+            "u00003.drop": 1,
         },
         source_sha256=text_hash(text),
     )
@@ -29,7 +26,7 @@ def test_indented_code_keeps_indentation_and_newline_when_surroundings_are_delet
     assert result.text == "    print(1)\n"
     code = result.decisions[1]
     assert code.keep
-    assert text[code.source.start : code.source.end] == "    print(1)\n"
+    assert text[code.source.start : code.source.end] == "    print(1)"
     validate_mapping(text, result.text, result.source_map, (code.source,))
 
 
@@ -44,7 +41,7 @@ def test_markdown_headings_do_not_protect_all_following_prose(newline, heading):
         "- Version 12.3.2\n- Production server\n\n"
         "Do not restart production.\n\nThank you for your help!"
     ).replace("\n", newline)
-    units = segment(text)
+    units = Pruner(FixtureProvider({}, source_sha256=text_hash(text))).plan(text).units
     social = {"Hello support team!", "Thank you for your help!"}
     candidates = {
         text[unit.source.start : unit.source.end]: unit for unit in units if unit.eligible
@@ -55,7 +52,7 @@ def test_markdown_headings_do_not_protect_all_following_prose(newline, heading):
         f"{unit.id}.{kind}": value
         for passage, unit in candidates.items()
         if passage in social
-        for kind, value in (("filler", 1), ("information", 0))
+        for kind, value in (("drop", 1),)
     }
     provider = FixtureProvider(scores, source_sha256=text_hash(text))
     result = Pruner(provider).prune(text)

@@ -3,7 +3,7 @@
 import asyncio
 import math
 import time
-from collections.abc import Generator, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any, Self
@@ -27,20 +27,18 @@ from .models import (
     text_hash,
 )
 from .passage_selection import PROMPT_VERSION as SELECTION_PROMPT_VERSION
-from .passage_spans import SPAN_SEGMENTER
 from .planning import estimate_request, make_plan
-from .policy import PruningPolicy
+from .policy import PruningPolicy, _Policy
 from .providers.base import AsyncDecisionProvider, DecisionProvider, ProviderInfo
-from .rendering import PassageOutcome, identity_map, render
-from .segmentation import SEGMENTER_VERSION
-from .staged_pruning import STAGED_SEGMENTER
+from .providers.fixture import FixtureProvider
+from .rendering import PassageOutcome, identity_map
 
 
 @dataclass
 class _Run:
     text: str
     goal: str | None
-    policy: PruningPolicy
+    policy: _Policy
     plan: Plan
     started: float
     attempts: int = 0
@@ -63,7 +61,7 @@ class _Engine:
         target: TargetProfile | None = None,
     ) -> None:
         self._info = provider
-        self.policy = policy or PruningPolicy.preserve_facts()
+        self.policy = policy or PruningPolicy()
         self.limits = limits or ExecutionLimits()
         self.target = target
         self._closed = False
@@ -150,7 +148,7 @@ class _Engine:
             protected_ranges=protected_ranges,
             source_ids=source_ids,
         )
-        return _Run(text, goal, selected, plan, started)
+        return _Run(text, goal, selected._resolve(goal), plan, started)
 
     def _remaining(self, run: _Run) -> float:
         remaining = self.limits.deadline_seconds - (time.monotonic() - run.started)
@@ -165,7 +163,7 @@ class _Engine:
     ) -> None:
         if usage is not None:
             run.usage.append(usage)
-        if self._info.pricing is None or not run.policy.uses_passage_roles:
+        if self._info.pricing is None:
             return
         # A deferred stage must pay for prior attempts, never unused reservations.
         # Keep estimates separate from reported usage and the final billing report.
@@ -227,15 +225,9 @@ class _Engine:
         output_mapping: tuple[str, tuple[SourceMapEntry, ...]] | None = None,
     ) -> PruneResult:
         if status == Status.PRUNED and decisions is not None:
-            output, mapping = (
-                output_mapping
-                if output_mapping is not None
-                else render(
-                    run.text,
-                    tuple(d.source for d in decisions if d.keep),
-                    run.plan.protected_ranges,
-                )
-            )
+            if output_mapping is None:
+                raise InvariantError("Missing extraction map.")
+            output, mapping = output_mapping
         else:
             output, mapping = run.text, identity_map(run.text)
             decisions = tuple(
@@ -268,9 +260,7 @@ class _Engine:
             net_saving = (input_tokens - output_tokens) * self.target.input_per_million / Decimal(
                 1_000_000
             ) - total
-        warnings = ["experimental_policy: deletion thresholds have not been calibrated"]
-        if run.policy.profile == "model-v1":
-            warnings[0] = "experimental_policy: model decisions use uncalibrated majority cutoffs"
+        warnings = ["experimental_policy: model decisions use uncalibrated probability cutoffs"]
         if self._info.capabilities.supports_passage_selection:
             warnings[0] = (
                 "experimental_policy: passage selection can retain or remove text incorrectly"
@@ -317,10 +307,10 @@ class _Engine:
                         "retained verbatim"
                     )
         if passage_audit is not None and status == Status.FALLBACK:
-            if isinstance(coverage_info, dict) and "adaptive" in coverage_info:
+            if isinstance(coverage_info, dict) and "selection" in coverage_info:
                 # The attempted selections are no longer the source set of the returned text.
                 coverage_info = dict(coverage_info)
-                coverage_info.pop("adaptive")
+                coverage_info.pop("selection")
                 passage_audit = {**passage_audit, "coverage": coverage_info}
             passage_audit = {
                 **passage_audit,
@@ -360,33 +350,24 @@ class _Engine:
             {
                 "source_sha256": text_hash(run.text),
                 "goal_sha256": text_hash(run.goal) if run.goal else None,
-                "mode": run.policy.mode,
+                "mode": "unified",
+                "goal_directed": run.goal is not None,
                 "policy": {
-                    "profile": run.policy.profile,
+                    "profile": "unified",
                     "calibrated": False,
+                    "thorough": run.policy.thorough,
                     "delete_threshold": run.policy.delete_threshold,
-                    "retain_threshold": run.policy.retain_threshold,
-                    "passage_information_threshold": run.policy.passage_information_threshold,
                     "preserve_tone": run.policy.preserve_tone,
                     "remove_boilerplate": run.policy.remove_boilerplate,
                     "remove_contact_details": run.policy.remove_contact_details,
-                    "shared_scoring": run.policy.shared_scoring,
-                    "passage_strategy": run.policy.passage_strategy,
                 },
                 "prompt_version": (
                     SELECTION_PROMPT_VERSION
                     if self._info.capabilities.supports_passage_selection
                     else run.policy.prompt_version
                 ),
-                "segmenter_version": (
-                    (passage_audit or {}).get("passage_segmenter", INLINE_SEGMENTER)
-                    if run.policy.passage_strategy == "inline"
-                    and not self._info.capabilities.supports_passage_selection
-                    else SPAN_SEGMENTER
-                    if run.policy.shared_scoring
-                    else STAGED_SEGMENTER
-                    if run.policy.uses_passage_roles
-                    else SEGMENTER_VERSION
+                "segmenter_version": (passage_audit or {}).get(
+                    "passage_segmenter", INLINE_SEGMENTER
                 ),
                 **(
                     {"coverage": passage_audit["coverage"]}
@@ -407,8 +388,7 @@ class _Engine:
         if run.passage_outcome is not None:
             decisions, output, _ = run.passage_outcome
             return self._result(run, Status.PRUNED, "validated_passage_edits", decisions, output)
-        decisions = tuple(run.policy.decide(unit, run.answers) for unit in run.plan.units)
-        return self._result(run, Status.PRUNED, "selected_spans", decisions)
+        raise InvariantError("Planner returned no outcome.")
 
     def _check_fine_budget(self, run: _Run, plan: Plan) -> str | None:
         """Recheck the actual retained-text stage before any fine inference."""
@@ -438,17 +418,16 @@ class _Engine:
         return None
 
     def _request_waves(self, run: _Run) -> Iterator[tuple[DecisionRequest, ...]]:
-        if not run.policy.uses_passage_roles:
-            for req in run.plan.requests:
-                yield (req,)
-            return
-        program: Generator[
-            DecisionRequest | tuple[DecisionRequest, ...], Mapping[str, float], PassageOutcome
-        ]
         if (
-            run.policy.passage_strategy == "inline"
-            and not self._info.capabilities.supports_passage_selection
+            isinstance(self._info, FixtureProvider)
+            and text_hash(run.text) != self._info.source_sha256
         ):
+            raise ResponseError("Fixture source hash does not match the document.")
+        if self._info.capabilities.supports_passage_selection:
+            from .selection import selection_program
+
+            program = selection_program(run.text, run.plan, run.policy)
+        else:
             program = inline_program(
                 run.text,
                 run.plan,
@@ -457,17 +436,6 @@ class _Engine:
                 run.goal,
                 check_fine_budget=lambda plan: self._check_fine_budget(run, plan),
                 token_counter=self.target.counter if self.target is not None else None,
-            )
-        else:
-            from .staged_pruning import staged_program
-
-            program = staged_program(
-                run.text,
-                run.plan,
-                self._info,
-                run.policy,
-                run.goal,
-                check_fine_budget=lambda plan: self._check_fine_budget(run, plan),
             )
         try:
             item = next(program)

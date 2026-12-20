@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LessIsWise · Unified benchmark</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 4%;max-width:1320px;font:16px/1.5 system-ui,sans-serif;color:#142e34;background:#f5f7f6}
+h1{font-size:clamp(28px,4vw,48px);font-weight:680;line-height:1.15;letter-spacing:-.04em;margin:12px 0}
+h2{font-size:19px;margin:0 0 6px}p{margin:6px 0 18px;max-width:940px;color:#496167}
+small,.small{font-size:13px;font-weight:600;letter-spacing:.03em;color:#476365}
+b{color:#102a31}header{border-top:5px solid #087063;padding-top:22px}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:22px 0}label{display:grid;gap:5px}
+select{font:inherit;background:white;color:#163a3e;border:1px solid #b2c2c2;border-radius:6px;padding:8px;min-width:190px}
+#count{margin-left:auto;font-size:15px;align-self:center}section{border:1px solid #d5e0dc;border-radius:12px;padding:22px;background:#fff;margin:15px 0;overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid #e1e9e9;padding:11px 8px}th:first-child,td:first-child{text-align:left}
+tbody tr:has(.candidate){background:#e5f4ed}tbody tr:hover{background:#f0f8f6}th{font-size:13px;color:#36565c}tr:last-child td{border-bottom:0}
+.bar{min-width:130px;padding-bottom:5px;text-align:right}.bar:after{content:'';display:block;height:5px;width:100%;margin-top:5px;background:linear-gradient(to right,var(--c) var(--w),#eef2f3 var(--w));border-radius:4px}
+.bad{font-weight:650;color:#a33c23}details{font-size:14px;max-width:900px}summary{cursor:pointer;font-weight:650}
+#foot{font-size:14px;margin:10px 0}.dim{font-weight:400;color:#597477}a{color:#046d65}
+</style>
+<header><small>LESSISWISE &nbsp; / &nbsp; UNIFIED v0.5.0 VS v0.4.0</small>
+<h1>What survives pruning?</h1>
+<p>Explore coverage, token savings and inference work across 11 workloads. Each workload contributes 64 fresh inputs. The short panel compares additional strategies on the four shortest examples in each workload.</p></header>
+<div class="controls">
+<label><small>Workload</small><select id="domain"></select></label>
+<label><small>Budget</small><select id="budget"><option value="unlimited">Unlimited</option><option value="half">Half the input tokens</option><option value="panel">Short panel · unlimited</option></select></label>
+<label><small>Task</small><select id="task"><option value="goal">With a goal</option><option value="clean">Without a goal</option></select></label>
+<div id="count"></div></div>
+<section><h2>Information retained and work performed</h2>
+<p class="small">Bars run from 0 to 100%. Complete + fit counts inputs that keep all reference text and respect any cap.</p>
+<div id="results"></div><p id="foot"></p></section>
+<section id="reader"><h2>Downstream question answering</h2>
+<p class="small" id="qahead"></p><div id="quality"></div></section>
+<details open><summary>How to read these numbers</summary>
+<p>Coverage measures the share of labeled non-space characters preserved at their original offsets. Density measures their share of retained text. These references vary from short answer strings to entire accepted replies. Unmarked material may still be useful. Percentages are means per input.</p>
+<p>The local Flash v1.3 request counts charge each policy for all the work it would need independently. Output tokens use o200k_base. The local Qwen3.5-4B reader uses its own tokenizer. Cleanup scores measure preservation only. The reference spans measure incidental retention of task information.</p>
+<p>These samples are exploratory. Meeting inputs are excerpts, email and log targets are mechanical, and agent actions come from model runs on real repositories. Use the paired study and protocol for details.</p></details>
+<script type="application/json" id="data">REPORT_JSON</script>
+<script>
+const data=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const labels={all:"All workloads",multihop:"Multi-hop QA",single:"Single passage",multilingual:"German and Spanish",support:"Support forum",email:"Email threads",meetings:"Meetings",manuals:"Technical documents",logs:"System logs",agents:"Agent history",web:"Web retrieval",tables:"Financial tables"};
+const titles={unified:"Unified",unified_cleanup:"Unified cleanup",original:"Unpruned",sentence:"Sentence",paragraph:"Paragraph",two_stage:"Two-stage",adaptive:"Adaptive",selective:"Selective",evidence:"Evidence",inline:"Inline",clean_paragraph:"Paragraph cleanup",clean_two_stage:"Two-stage cleanup",task_focused:"Experimental task focused",preserve_facts:"Experimental preserve facts","keep-veto":"Keep-veto",guarded:"Guarded","single-pass":"Single-pass","block-first":"Block-first"};
+const goals=["unified","sentence","paragraph","two_stage","adaptive","selective","evidence","task_focused"];
+function bar(n,c){return '<div class="bar" style="--w:'+Math.max(0,Math.min(100,n))+'%;--c:'+c+'">'+n.toFixed(1)+'%</div>'}
+function cells(a,t){return "<tr>"+a.map(x=>"<"+t+">"+x+"</"+t+">").join("")+"</tr>"}
+function render(head,rows){return "<table><thead>"+cells(head,"th")+"</thead><tbody>"+rows.map(r=>cells(r,"td")).join("")+"</tbody></table>"}
+function mark(n){return n?'<span class="bad">'+n+'</span>':0}
+for(const [k,v] of Object.entries(labels))$("domain").add(new Option(v,k));
+function update(){
+const b=$("budget").value,d=$("domain").value, withGoal=$("task").value==="goal";
+const rows=key=>d==="all"?data[key].overall:data[key].domains[d];
+const arms=rows(b), original=rows(b==="half"?"unlimited":b).original;
+const modes=Object.keys(titles).filter(k=>k!=="original"&&k in arms&&goals.includes(k)===withGoal);
+const pairs=modes.map(k=>[k,arms[k]]);
+if(b!=="half")pairs.unshift(["original",original]);
+$("count").textContent=original.n+" inputs · "+original.input_tokens.toLocaleString("en-US")+" tokens";
+$("results").innerHTML=render(["Policy","Coverage","Tokens cut","Density","Complete + fit","Empty","Over cap","Calls","Calls/input"],
+pairs.map(([k,a])=>[(k.startsWith("unified")?'<b class="candidate">':"<b>")+titles[k]+"</b>",bar(a.recall,"#007c69"),bar(a.cut,"#3868b1"),a.density.toFixed(1)+"%",a.fit_and_complete+" / "+a.n,mark(a.empty),b==="half"?mark(a.over):"—",a.calls,(a.calls/a.n).toFixed(2)]));
+$("foot").textContent=b==="half"?"Every mode gets half the original token count. Over-budget outputs still contribute to coverage.":"Original text sets the coverage ceiling. Use the budget control to test tighter limits.";
+$("reader").hidden=!original.qa;
+if(!$("reader").hidden){
+$("qahead").textContent=original.qa.n+" questions from the QA workloads in this selection. The unpruned context is the reference.";
+$("quality").innerHTML=render(["Policy","Answer F1","Exact match","Prompt tokens","Change in F1"],[["original",original],...pairs.filter(([k])=>k!=="original")].map(([k,a])=>[titles[k],a.qa.f1.toFixed(2),a.qa.em+" / "+a.qa.n,a.qa.prompt_tokens.toLocaleString("en-US"),(a.qa.f1-original.qa.f1).toFixed(2)]))}
+}
+for(const key of ["budget","task","domain"])$(key).onchange=update;update();
+</script></html>

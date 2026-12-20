@@ -2,6 +2,13 @@
 
 All notable changes to LessIsWise are documented in this file.
 
+## [0.5.0] - 2026-12-20
+
+- Unified is the only public pruning engine. This breaking change removes the policy factories, algorithm selectors and CLI profile flags. Pass a goal per call or omit it for cleanup.
+- Rank sources globally, score a single prose block directly, and limit additional sentence checks to mixed prose or budget overflow. Source details move to `coverage.selection`.
+- Preserve a nonempty selection when fitting would otherwise erase all useful text. Report genuine overruns for indivisible records.
+- Add a paired [11-domain study](benchmarks/UNIFIED.md) against the isolated v0.4.0 package and a standalone interactive comparison.
+
 ## [0.4.0] - 2026-12-19
 
 - Keep `two_stage` as the default. The following changes apply only to opt-in Evidence mode.

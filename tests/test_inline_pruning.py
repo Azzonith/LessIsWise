@@ -10,7 +10,6 @@ import pytest
 
 from lessiswise import (
     GOALS,
-    ConfigurationError,
     ExecutionLimits,
     Pruner,
     PruningPolicy,
@@ -162,8 +161,7 @@ def test_inline_preserve_facts_protects_fences_caller_ranges_and_escapes_markers
         drop_phrases=("Hello team!", "Thanks so much!"),
         contact_phrases=("555-0100",),
     )
-    policy = PruningPolicy.cleanup(remove_boilerplate=True, remove_contact_details=False)
-    assert policy.passage_strategy == "inline"
+    policy = PruningPolicy(remove_boilerplate=True, remove_contact_details=False)
     assert policy.delete_threshold == 0.55
 
     with Pruner(provider, policy=policy) as pruner:
@@ -185,7 +183,7 @@ def test_inline_preserve_facts_protects_fences_caller_ranges_and_escapes_markers
     assert result.provenance["coverage"]["windows_total"] == 1
 
     # Now enable contact cleanup and verify 555-0100 is dropped.
-    policy_contacts = PruningPolicy.cleanup(remove_boilerplate=True, remove_contact_details=True)
+    policy_contacts = PruningPolicy(remove_boilerplate=True, remove_contact_details=True)
     with Pruner(provider, policy=policy_contacts) as pruner:
         res2 = pruner.prune(source, protected_ranges=(protected,))
     assert "555-0100" not in res2.text
@@ -205,10 +203,8 @@ def test_inline_thorough_runs_compact_guards_only_on_proposed_deletions():
         info_veto=("moved the rack",),
         intent_veto=("recommend a dock",),
     )
-    policy = PruningPolicy.cleanup(
-        passage_strategy="inline", thorough=True, remove_boilerplate=True
-    )
-    assert policy.verify_removals is True
+    policy = PruningPolicy(thorough=True, remove_boilerplate=True)
+    assert policy.thorough is True
     with Pruner(provider, policy=policy) as pruner:
         result = pruner.prune(source)
 
@@ -235,10 +231,9 @@ def test_task_focused_pruning_drops_unrelated_topics_and_irrelevant_fenced_block
         f"{relevant_code}"
     )
     provider = InlineMockProvider(drop_phrases=("Coffee machine", "lunch_menu"))
-    policy = PruningPolicy.cleanup(mode="task_focused")
+    policy = PruningPolicy()
 
-    with pytest.raises(ConfigurationError, match="requires a goal"):
-        Pruner(provider, policy=policy).prune(source)
+    assert irrelevant_code in Pruner(InlineMockProvider(), policy=policy).prune(source).text
 
     with Pruner(provider, policy=policy) as pruner:
         result = pruner.prune(source, goal="Fix TLS certificate renewal")
@@ -259,7 +254,7 @@ def test_automatic_paragraph_windowing_uses_untagged_overlap_and_exact_global_ma
     ]
     source = "\n\n".join(paras)
     provider = InlineMockProvider(drop_phrases=("Filler greeting here.",))
-    policy = PruningPolicy.cleanup(remove_boilerplate=True, window_chars=260)
+    policy = PruningPolicy(remove_boilerplate=True, window_chars=260)
 
     with Pruner(
         provider, policy=policy, limits=ExecutionLimits(max_provider_requests=32)
@@ -298,7 +293,7 @@ def test_window_document_review_guard_on_window_zero_protects_entire_document():
         for i in range(8)
     )
     provider = InlineMockProvider(drop_phrases=("Filler line",), review_windows={0})
-    policy = PruningPolicy.cleanup(remove_boilerplate=True, window_chars=260)
+    policy = PruningPolicy(remove_boilerplate=True, window_chars=260)
 
     with Pruner(
         provider, policy=policy, limits=ExecutionLimits(max_provider_requests=16)
@@ -326,7 +321,7 @@ def test_budget_pruning_ranks_by_keep_probability_and_honors_safety_floor():
         }
     )
     target = TargetProfile(WordCounter(), Decimal("2.00"))
-    policy = PruningPolicy.cleanup(
+    policy = PruningPolicy(
         remove_boilerplate=True,
         max_output_tokens=11,
         min_keep_probability=0.85,
@@ -364,7 +359,7 @@ def test_budget_pruning_without_target_uses_estimated_counter_with_warning():
     provider = InlineMockProvider(
         keep_scores={"Essential": 0.95, "sentence one": 0.70, "sentence two": 0.55}
     )
-    policy = PruningPolicy.cleanup(remove_boilerplate=True)
+    policy = PruningPolicy(remove_boilerplate=True)
     with Pruner(provider, policy=policy) as pruner:
         result = pruner.prune(source, max_output_tokens=12)
 
@@ -384,7 +379,7 @@ def test_flash_and_openai_decisions_wire_parity_on_inline_requests():
     assert flash.capabilities.max_concurrency == 1
     assert openai.capabilities.max_concurrency == 8
 
-    policy = PruningPolicy.cleanup(mode="task_focused")
+    policy = PruningPolicy()
     source = "Coffee was great.\nTLS cert expires Friday."
     plan_f = Pruner(flash, policy=policy).plan(source, goal="Check TLS expiry")
     plan_o = Pruner(openai, policy=policy).plan(source, goal="Check TLS expiry")
@@ -408,8 +403,6 @@ def test_api_request_schema_accepts_goal_and_max_output_tokens():
         min_keep_probability=0.8,
     )
     policy = req.policy()
-    assert policy.mode == "task_focused"
-    assert policy.passage_strategy == "inline"
     assert policy.max_output_tokens == 128
     assert policy.min_keep_probability == 0.8
 
@@ -417,11 +410,9 @@ def test_api_request_schema_accepts_goal_and_max_output_tokens():
         PruneRequest(text="Hello!", goal="   ")
 
 
-def test_for_goal_factory_and_builtin_goal_presets():
+def test_policy_and_builtin_goal_presets():
     assert set(GOALS) >= {"support_ticket", "facts", "technical"}
-    policy = PruningPolicy.for_goal(max_output_tokens=300, min_keep_probability=0.9)
-    assert policy.mode == "task_focused"
-    assert policy.passage_strategy == "inline"
+    policy = PruningPolicy(max_output_tokens=300, min_keep_probability=0.9)
     assert policy.delete_threshold == 0.55
     assert policy.max_output_tokens == 300
     assert policy.min_keep_probability == 0.9
@@ -445,9 +436,7 @@ def test_paragraph_granularity_scores_whole_blocks_and_defaults_to_large_window(
     articles[5] = "President Nixon\nNixon served from 1969 until 1974. Another extra detail."
     source = "\n\n".join(articles)
 
-    policy = PruningPolicy.for_goal(granularity="paragraph")
-    assert policy.granularity == "paragraph"
-    assert policy.window_chars == 16_000
+    policy = PruningPolicy()
 
     provider = InlineMockProvider(drop_phrases=("Distractor topic",))
     with Pruner(provider, policy=policy) as pruner:
@@ -490,7 +479,7 @@ def test_two_stage_granularity_filters_paragraphs_globally_then_refines_sentence
             "Fluff sentence": 0.01,  # 0.99 drop (> 0.98 Stage 2 floor) -> dropped
         },
     )
-    policy = PruningPolicy.for_goal(granularity="two_stage", window_chars=300)
+    policy = PruningPolicy(window_chars=300, max_output_tokens=73)
 
     with Pruner(provider, policy=policy) as pruner:
         result = pruner.prune(
@@ -518,7 +507,7 @@ def test_two_stage_granularity_filters_paragraphs_globally_then_refines_sentence
 def test_two_stage_short_document_uses_single_sentence_pass():
     source = "Hello! Server SRV-01 failed at 02:30."
     provider = InlineMockProvider(drop_phrases=("Hello!",))
-    policy = PruningPolicy.for_goal(granularity="two_stage")
+    policy = PruningPolicy()
     with Pruner(provider, policy=policy) as pruner:
         result = pruner.prune(source, goal="Keep server failures.")
     assert len(provider.requests) == 1
@@ -536,7 +525,7 @@ def test_oversized_single_paragraph_splits_respecting_window_chars():
     assert len(source) > 3000
 
     provider = InlineMockProvider(drop_phrases=("Sentence 0:",))
-    policy = PruningPolicy.for_goal(window_chars=600)
+    policy = PruningPolicy(window_chars=600)
     with Pruner(
         provider, policy=policy, limits=ExecutionLimits(max_provider_requests=32)
     ) as pruner:
@@ -548,10 +537,3 @@ def test_oversized_single_paragraph_splits_respecting_window_chars():
     assert "Sentence 0:" not in result.text
     assert "Sentence 39:" in result.text
     assert result.provenance["coverage"]["complete"] is True
-
-
-def test_granularity_validation_errors():
-    with pytest.raises(ConfigurationError, match="granularity"):
-        PruningPolicy(granularity="invalid")  # type: ignore[arg-type]
-    with pytest.raises(ConfigurationError, match="inline"):
-        PruningPolicy.cleanup(granularity="paragraph", passage_strategy="guarded")

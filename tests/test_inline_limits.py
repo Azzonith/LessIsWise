@@ -38,7 +38,7 @@ class PricedProvider(InlineMockProvider):
 
 
 def run_long(provider, limits, asynchronous=False, **options):
-    policy = PruningPolicy.for_goal(**options)
+    policy = PruningPolicy(**options)
 
     async def run():
         async with AsyncPruner(provider, policy=policy, limits=limits) as pruner:
@@ -182,7 +182,7 @@ def test_oversized_verification_request_keeps_unverified_proposals():
 
 def test_classifier_does_not_exceed_question_limit_for_one_span():
     provider = PricedProvider(max_questions=3)  # Three choices plus a review check need four.
-    with Pruner(provider, policy=PruningPolicy.cleanup()) as pruner:
+    with Pruner(provider, policy=PruningPolicy()) as pruner:
         result = pruner.prune("Hello!")
     assert result.status == "skipped" and result.reason == "context_limit"
     assert result.text == "Hello!" and not provider.requests
@@ -190,11 +190,9 @@ def test_classifier_does_not_exceed_question_limit_for_one_span():
 
 def test_review_veto_disables_refinement_and_budget_cuts():
     provider = PricedProvider(review_windows={0}, drop_phrases=("Unrelated",))
-    with Pruner(
-        provider, policy=PruningPolicy.cleanup(granularity="two_stage"), target=WORDS
-    ) as pruner:
+    with Pruner(provider, policy=PruningPolicy(), target=TargetProfile(WordCounter())) as pruner:
         result = pruner.prune(LONG, max_output_tokens=1)
-    assert result.text == LONG and result.stats.attempts == 1
+    assert result.text == LONG and result.stats.attempts == len(provider.requests)
     assert all(d.keep and d.reason == "protected_review_task" for d in result.decisions)
     assert result.provenance["budget_pruning"]["budget_status"] == "exceeded"
 
@@ -202,7 +200,7 @@ def test_review_veto_disables_refinement_and_budget_cuts():
 def test_verified_paragraph_veto_is_inherited_by_refinement():
     provider = PricedProvider(drop_phrases=("Unrelated",), info_veto=("Unrelated",))
     with Pruner(
-        provider, policy=PruningPolicy.for_goal(thorough=True), target=TargetProfile(WordCounter())
+        provider, policy=PruningPolicy(thorough=True), target=TargetProfile(WordCounter())
     ) as p:
         result = p.prune(LONG, goal="Keep evidence", max_output_tokens=4)
     assert LONG.split("\n\n")[-1] in result.text
@@ -213,7 +211,7 @@ def test_verified_paragraph_veto_is_inherited_by_refinement():
 
 
 def test_skipped_protected_input_still_reports_exceeded_budget():
-    with Pruner(InlineMockProvider(), policy=PruningPolicy.cleanup(), target=WORDS) as p:
+    with Pruner(InlineMockProvider(), policy=PruningPolicy(), target=WORDS) as p:
         result = p.prune("Must keep.", protected_ranges=(SourceRange(0, 10),), max_output_tokens=1)
     assert result.status == "skipped" and result.stats.attempts == 0
     assert result.provenance["budget_pruning"]["budget_status"] == "exceeded"
@@ -229,7 +227,7 @@ def test_token_expansion_reports_the_rolled_back_text():
 
     with Pruner(
         InlineMockProvider(drop_phrases=("Hello",)),
-        policy=PruningPolicy.cleanup(),
+        policy=PruningPolicy(),
         target=TargetProfile(Counter()),
     ) as p:
         result = p.prune(text, max_output_tokens=2)
@@ -239,19 +237,16 @@ def test_token_expansion_reports_the_rolled_back_text():
     assert budget == result.provenance["passage_pruning"]["budget_pruning"]
 
 
-@pytest.mark.parametrize("granularity", ["sentence", "two_stage"])
 @pytest.mark.parametrize(
     "guard, reason", [("info_veto", "concrete_information"), ("intent_veto", "author_intent")]
 )
-def test_budget_never_reverses_preservation_veto(granularity, guard, reason):
+def test_budget_never_reverses_preservation_veto(guard, reason):
     fact = "We moved the rack yesterday."
     text = "Keep the first sentence. " + fact + "\n\n" + ("Server R6 failed. " * 16) + "\n\nEnd."
     provider = InlineMockProvider(
         keep_scores={"Keep the first": 0.99, "moved the rack": 0.01}, **{guard: ("moved",)}
     )
-    policy = PruningPolicy.cleanup(
-        passage_strategy="inline",
-        granularity=granularity,
+    policy = PruningPolicy(
         thorough=True,
         remove_boilerplate=True,
         window_chars=256,
@@ -276,7 +271,7 @@ def test_backfill_recovers_shorter_spans_without_restoring_semantic_deletions():
         drop_phrases=("Greeting",),
         keep_scores={"Critical": 0.99, "Two": 0.58, "Three": 0.59, "Four": 0.6, "Very": 0.61},
     )
-    with Pruner(provider, policy=PruningPolicy.for_goal(), target=WORDS) as pruner:
+    with Pruner(provider, policy=PruningPolicy(), target=WORDS) as pruner:
         result = pruner.prune(text, goal="Keep evidence", max_output_tokens=8)
     assert result.text.strip() == "Critical record.\nTwo words.\nThree words.\nFour words."
     audit = result.provenance["budget_pruning"]
@@ -292,15 +287,14 @@ def test_default_cleanup_matches_http_and_allows_explicit_opt_out():
     from lessiswise.api import PruneRequest
 
     text = "Hello! Server R6 failed."
-    assert PruningPolicy.cleanup() == PruneRequest(text=text).policy()
-    with Pruner(InlineMockProvider(drop_phrases=("Hello",)), policy=PruningPolicy.cleanup()) as p:
+    assert PruningPolicy() == PruneRequest(text=text).policy()
+    with Pruner(InlineMockProvider(drop_phrases=("Hello",)), policy=PruningPolicy()) as p:
         assert p.prune(text).text == "Server R6 failed."
-        result = p.prune(text, policy=PruningPolicy.cleanup(remove_boilerplate=False))
+        result = p.prune(text, policy=PruningPolicy(remove_boilerplate=False))
         assert result.text == text and result.stats.attempts == 0
 
 
-@pytest.mark.parametrize("granularity", ["paragraph", "sentence", "two_stage"])
-def test_initial_window_layout_is_reused_and_plan_stays_redacted(monkeypatch, granularity):
+def test_initial_window_layout_is_reused_and_plan_stays_redacted(monkeypatch):
     from lessiswise import inline_pruning
 
     original = inline_pruning._build_windows
@@ -313,7 +307,7 @@ def test_initial_window_layout_is_reused_and_plan_stays_redacted(monkeypatch, gr
     monkeypatch.setattr(inline_pruning, "_build_windows", record)
     text = "\r\n\r\n".join(f"Device {i} ok." for i in range(220))
     protected = (SourceRange(1, 5),)
-    with Pruner(InlineMockProvider(), policy=PruningPolicy.for_goal(granularity=granularity)) as p:
+    with Pruner(InlineMockProvider(), policy=PruningPolicy()) as p:
         plan = p.plan(text, goal="Find errors", protected_ranges=protected)
         assert "Device" not in str(plan.to_dict())
         assert "Device" in str(plan.to_dict(include_state=True))
@@ -322,4 +316,4 @@ def test_initial_window_layout_is_reused_and_plan_stays_redacted(monkeypatch, gr
         built.clear()
         result = p.prune(text, goal="Find errors", protected_ranges=protected)
         assert result.text == text and result.provenance["coverage"]["complete"]
-        assert len(built) == (2 if granularity == "two_stage" else 1)
+        assert len(built) == 1

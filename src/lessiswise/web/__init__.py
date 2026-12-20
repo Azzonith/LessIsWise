@@ -20,7 +20,7 @@ from ..api import API_LIMITS, MAX_REQUEST_BYTES, MAX_TEXT_CHARS, BoundedJSONRout
 from ..engine import Pruner
 from ..errors import ConfigurationError, LessIsWiseError, ProviderError, ValidationError
 from ..models import ExecutionLimits, PruneResult, Status
-from ..policy import RAG_MODES, Granularity, PassageStrategy, PruningPolicy
+from ..policy import PruningPolicy
 from ..providers import (
     OpenAIDecisionsProvider,
     OpenAIPassageProvider,
@@ -51,11 +51,6 @@ class TimingProvider(Protocol):
     def timings(self) -> list[dict[str, Any]]: ...
 
 
-@runtime_checkable
-class GuardBatchProvider(Protocol):
-    def set_guard_batch_tokens(self, tokens: int) -> None: ...
-
-
 type ProviderFactory = Callable[[], WebProvider]
 
 
@@ -76,21 +71,14 @@ def _context_limit(provider: WebProvider) -> int:
 
 
 def _limit_notices(
-    result: PruneResult, policy: PruningPolicy, provider: WebProvider, limits: ExecutionLimits
+    result: PruneResult, provider: WebProvider, limits: ExecutionLimits
 ) -> list[dict[str, str | int]]:
     maxima = {
-        "passage_candidate_limit": policy.max_passage_candidates,
+        "passage_candidate_limit": 512,
         "context_limit": _context_limit(provider),
         "request_budget": limits.max_provider_requests,
     }
-    audit = result.provenance.get("passage_pruning") or {}
-    stages = (
-        (("passages", result.reason),)
-        if result.status == Status.SKIPPED
-        else (
-            ("block_refinement", (audit.get("block_pruning") or {}).get("refinement_skip_reason")),
-        )
-    )
+    stages = (("passages", result.reason),) if result.status == Status.SKIPPED else ()
     return [
         {"stage": stage, "reason": reason, "maximum": maxima[reason]}
         for stage, reason in stages
@@ -109,7 +97,6 @@ class WebApplication:
         models: dict[str, tuple[str, ProviderFactory]] | None = None,
         default_model: str = "default",
         limits: ExecutionLimits = API_LIMITS,
-        shared_scoring: bool = True,
         target: TargetProfile | None = None,
     ) -> None:
         self.provider_factory = provider_factory or _openai_provider
@@ -125,7 +112,6 @@ class WebApplication:
             raise ConfigurationError("The default UI model must be registered.")
         self.default_model = default_model
         self.limits = limits
-        self.shared_scoring = shared_scoring
         self.target = target
         self._running = threading.Lock()
 
@@ -167,16 +153,12 @@ class WebApplication:
     def status(self, model: str | None = None) -> dict[str, Any]:
         key, factory = self._select(model)
         provider = factory()
-        supports_fast = self.shared_scoring and provider.capabilities.supports_shared_scoring
         result: dict[str, Any] = {
             "ready": False,
             "model": provider.model,
             "selected": key,
             "budget_counter": self.target.counter.basis if self.target else None,
             "exact_counter": bool(self.target and self.target.counter.exact),
-            "supports_fast_passages": supports_fast,
-            "supports_block_passages": supports_fast
-            and provider.capabilities.supports_choice_readout,
             "limits": {
                 "input_characters": MAX_TEXT_CHARS,
                 "request_bytes": MAX_REQUEST_BYTES,
@@ -201,18 +183,15 @@ class WebApplication:
         self,
         text: str,
         model: str | None = None,
-        mode: str = "sentences",
-        remove_boilerplate: bool = False,
+        *,
+        remove_boilerplate: bool = True,
         remove_contact_details: bool = False,
         passage_threshold: Any = _DEFAULT_THRESHOLD,
-        block_first: bool = False,
         include_timings: bool = False,
-        guard_batch_tokens: int | None = None,
         thorough: bool = False,
         goal: str | None = None,
         max_output_tokens: int | None = None,
         min_keep_probability: float = 1.0,
-        granularity: Granularity | None = None,
         min_sources: int | None = None,
         source_ids: list[str] | None = None,
     ) -> dict[str, Any]:
@@ -224,29 +203,14 @@ class WebApplication:
                 "Use a shorter section."
             )
         text.encode("utf-8")
-        if mode not in ("sentences", "sentences-fast"):
-            raise ValidationError("Choose Passages mode.")
         if type(remove_boilerplate) is not bool:
             raise ValidationError("Boilerplate removal must be enabled or disabled.")
         if type(remove_contact_details) is not bool:
             raise ValidationError("Contact removal must be enabled or disabled.")
         if type(thorough) is not bool:
             raise ValidationError("Thorough checks must be enabled or disabled.")
-        if type(block_first) is not bool:
-            raise ValidationError("Block grouping must be enabled or disabled.")
         if type(include_timings) is not bool:
             raise ValidationError("Timing diagnostics must be enabled or disabled.")
-        if guard_batch_tokens is not None and (
-            type(guard_batch_tokens) is not int
-            or guard_batch_tokens < 1
-            or mode != "sentences"
-            or block_first
-        ):
-            raise ValidationError(
-                "A guard batch limit needs a positive integer in guarded Passages."
-            )
-        if block_first and mode == "sentences-fast":
-            raise ValidationError("Choose Passages for block grouping.")
         if goal is not None and (not isinstance(goal, str) or not goal.strip()):
             raise ValidationError("Goal must be a non-empty string when supplied.")
         if max_output_tokens is not None and (
@@ -255,30 +219,12 @@ class WebApplication:
             raise ValidationError("max_output_tokens must be a positive integer.")
         if type(min_keep_probability) not in (int, float) or not 0 <= min_keep_probability <= 1:
             raise ValidationError("min_keep_probability must be a number from 0 to 1.")
-        if granularity is not None and granularity not in (
-            "sentence",
-            "paragraph",
-            "two_stage",
-            *RAG_MODES,
-        ):
-            raise ValidationError("Unknown pruning granularity.")
-        legacy_strategy = (
-            block_first
-            or mode == "sentences-fast"
-            or guard_batch_tokens is not None
-            or not self.shared_scoring
-        )
-        if granularity in RAG_MODES:
-            if goal is None or legacy_strategy:
-                raise ValidationError("RAG pruning requires a goal and inline scoring.")
-            if min_sources is not None and (type(min_sources) is not int or min_sources < 0):
-                raise ValidationError("min_sources must be a nonnegative integer.")
-        elif min_sources is not None or source_ids is not None:
-            raise ValidationError("Source options require adaptive, selective or evidence pruning.")
+        if min_sources is not None and (type(min_sources) is not int or min_sources < 0):
+            raise ValidationError("min_sources must be a nonnegative integer.")
+        if goal is None and (min_sources is not None or source_ids is not None):
+            raise ValidationError("Source grouping requires a goal.")
         effective_passage_threshold = (
-            (0.7 if legacy_strategy else 0.55)
-            if passage_threshold is _DEFAULT_THRESHOLD
-            else passage_threshold
+            0.55 if passage_threshold is _DEFAULT_THRESHOLD else passage_threshold
         )
         if (
             type(effective_passage_threshold) not in (int, float)
@@ -291,40 +237,14 @@ class WebApplication:
         try:
             if (
                 factory is _openai_provider
-                and self.shared_scoring
-                and mode == "sentences"
                 and goal is None
                 and max_output_tokens is None
-                and granularity in (None, "sentence")
-                and not (thorough or block_first or guard_batch_tokens is not None)
-                and effective_passage_threshold in (0.55, 0.7)
+                and not thorough
+                and effective_passage_threshold == 0.55
             ):
                 provider: WebProvider = OpenAIPassageProvider(api_key=os.getenv("OPENAI_API_KEY"))
             else:
                 provider = factory()
-            fast_passages = mode == "sentences-fast"
-            if block_first and not (
-                self.shared_scoring
-                and provider.capabilities.supports_shared_scoring
-                and provider.capabilities.supports_choice_readout
-            ):
-                provider.close()
-                raise ValidationError("Choose the shared-scoring local model for block grouping.")
-            if fast_passages and not (
-                self.shared_scoring and provider.capabilities.supports_shared_scoring
-            ):
-                provider.close()
-                raise ValidationError("Keep-veto requires a shared-scoring local model.")
-            if guard_batch_tokens is not None:
-                if (
-                    not isinstance(provider, GuardBatchProvider)
-                    or not self.shared_scoring
-                    or not provider.capabilities.supports_shared_scoring
-                    or guard_batch_tokens > provider.capabilities.max_request_tokens
-                ):
-                    provider.close()
-                    raise ValidationError("The selected model cannot use that guard batch limit.")
-                provider.set_guard_batch_tokens(guard_batch_tokens)
             timing_provider = None
             if include_timings:
                 if not isinstance(provider, TimingProvider):
@@ -332,31 +252,13 @@ class WebApplication:
                     raise ValidationError("The selected model does not expose timing diagnostics.")
                 timing_provider = provider
                 timing_provider.enable_timings()
-            if fast_passages:
-                mode = "sentences"
-            strategy_override: PassageStrategy | None = (
-                "block-first"
-                if block_first
-                else "keep-veto"
-                if fast_passages
-                else "guarded"
-                if guard_batch_tokens is not None
-                else "single-pass"
-                if isinstance(provider, OpenAIPassageProvider)
-                and effective_passage_threshold == 0.7
-                else None
-            )
-            policy = PruningPolicy.cleanup(
-                mode="task_focused" if goal is not None else "preserve_facts",
-                thorough=thorough or guard_batch_tokens is not None,
-                granularity=granularity,
+            policy = PruningPolicy(
+                thorough=thorough,
                 min_sources=min_sources,
                 on_provider_error="raise",
                 remove_boilerplate=remove_boilerplate,
                 remove_contact_details=remove_contact_details,
-                shared_scoring=self.shared_scoring,
-                passage_strategy=strategy_override,
-                passage_threshold=effective_passage_threshold,
+                delete_threshold=effective_passage_threshold,
                 max_output_tokens=max_output_tokens,
                 min_keep_probability=min_keep_probability,
             )
@@ -373,19 +275,17 @@ class WebApplication:
                 "source_map": report["source_map"],
                 "status": result.status,
                 "reason": result.reason,
-                "limit_notices": _limit_notices(result, policy, provider, self.limits),
+                "limit_notices": _limit_notices(result, provider, self.limits),
                 "stats": report["stats"],
                 "model": pruner.provider.model,
                 "selected": key,
                 "profile": result.provenance["policy"]["profile"],
                 "prompt_version": result.provenance["prompt_version"],
                 "segmenter_version": result.provenance["segmenter_version"],
-                "mode": mode,
+                "mode": "unified",
                 "remove_boilerplate": remove_boilerplate,
                 "remove_contact_details": remove_contact_details,
-                "shared_scoring": policy.shared_scoring,
-                "passage_strategy": policy.passage_strategy,
-                "granularity": policy.granularity,
+                "unit": (passage_audit or {}).get("granularity", "passage"),
                 "thresholds": {
                     "passage": effective_passage_threshold,
                 },
@@ -419,10 +319,7 @@ class WebApplication:
                             "keep": dict(d.probabilities).get("keep"),
                             "removable": dict(d.probabilities).get("filler"),
                             "information": dict(d.probabilities).get("information"),
-                            "context_required": dict(d.probabilities).get("context_required"),
                             "author_request": dict(d.probabilities).get("author_intent"),
-                            "keep_probability": dict(d.probabilities).get("keep_probability"),
-                            "keep_confirmation": dict(d.probabilities).get("keep_confirmation"),
                         },
                     }
                     for d in result.decisions
@@ -434,8 +331,6 @@ class WebApplication:
                 response["budget_pruning"] = result.provenance["budget_pruning"]
             if timing_provider is not None:
                 response["timings"] = timing_provider.timings()
-            if guard_batch_tokens is not None:
-                response["guard_batch_tokens"] = guard_batch_tokens
             return response
         finally:
             self._running.release()
@@ -539,22 +434,35 @@ def install_routes(app: FastAPI, *, port: int, application: WebApplication | Non
             if not isinstance(payload, dict) or not isinstance(payload.get("text"), str):
                 raise ValidationError("Paste text in the input box.")
             controller = demo(request)
+            if payload.keys() - {
+                "model",
+                "text",
+                "goal",
+                "remove_boilerplate",
+                "remove_contact_details",
+                "passage_threshold",
+                "include_timings",
+                "thorough",
+                "max_output_tokens",
+                "min_keep_probability",
+                "min_sources",
+                "source_ids",
+            }:
+                raise ValidationError(
+                    "Unsupported option. Unified selects pruning units automatically."
+                )
             operation = partial(
                 controller.clean,
                 payload["text"],
                 payload.get("model"),
-                payload.get("mode", "sentences"),
-                payload.get("remove_boilerplate", False),
-                payload.get("remove_contact_details", False),
-                payload.get("passage_threshold", _DEFAULT_THRESHOLD),
-                payload.get("block_first", False),
-                payload.get("include_timings", False),
-                payload.get("guard_batch_tokens"),
+                remove_boilerplate=payload.get("remove_boilerplate", True),
+                remove_contact_details=payload.get("remove_contact_details", False),
+                passage_threshold=payload.get("passage_threshold", _DEFAULT_THRESHOLD),
+                include_timings=payload.get("include_timings", False),
                 thorough=payload.get("thorough", False),
                 goal=payload.get("goal"),
                 max_output_tokens=payload.get("max_output_tokens"),
                 min_keep_probability=payload.get("min_keep_probability", 1.0),
-                granularity=payload.get("granularity"),
                 min_sources=payload.get("min_sources"),
                 source_ids=payload.get("source_ids"),
             )
