@@ -1,0 +1,586 @@
+{
+  "agent10250": {
+    "sha256": "8e9bc6c188fe2a42be21661cf8df7207c71fb36a6f3b207ee8ab773047f9246e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=10250&length=20"
+  },
+  "agent10750": {
+    "sha256": "220fa14ddf9bdde1002b6f6ea3e02976d2047cd057c41e2a6234d52504a2b69e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=10750&length=20"
+  },
+  "agent11250": {
+    "sha256": "a0ea4c550d5d768e4f3f7b0a378036830bffa43b1c1741fd64db5345a1d631c9",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=11250&length=20"
+  },
+  "agent11750": {
+    "sha256": "14c5cd83d525e528b281ff57a9c62b09699459bc87d87da748fda7568b68b471",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=11750&length=20"
+  },
+  "agent12250": {
+    "sha256": "58d99fe0b940d3dcb303bd25b54e81ab93b98a1ee399588621961f147dc5fd41",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=12250&length=20"
+  },
+  "agent1250": {
+    "sha256": "a32f8bfdf4043acf2f2e41c202eb32f9d5801ecc5123efe2d9f2c9eb3d00e745",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=1250&length=20"
+  },
+  "agent12750": {
+    "sha256": "9e150feb2d8abb40a5abccdcb8264d5ffe6f8c3f2b14923da09124c3a9749584",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=12750&length=20"
+  },
+  "agent13250": {
+    "sha256": "1621018025e4b78d1b821032fc2998cb24ccdb59a184932af86ddb077a2b3671",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=13250&length=20"
+  },
+  "agent13750": {
+    "sha256": "c559c3b8e9c9eb39d7c8176b8a043af6fdf832bca5edd3cc118d3f7cbf4dd153",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=13750&length=20"
+  },
+  "agent14250": {
+    "sha256": "e0e25c422b29876c1b42d420c23a93375ba2094ffc9f27dc567d2101c3b09691",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=14250&length=20"
+  },
+  "agent14750": {
+    "sha256": "b4a611262e4ec6a855061d1f22aa06dd2bedc6b0a22517d47e49f8881100f5dd",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=14750&length=20"
+  },
+  "agent15250": {
+    "sha256": "139636d091e6b564fd268e9609c4e575399e8190753bc17d3b7ff793417c9304",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=15250&length=20"
+  },
+  "agent15750": {
+    "sha256": "028acca3deb30c12408b75001d042d8172dcab3803f7cac1a701bea2e8d64f24",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=15750&length=20"
+  },
+  "agent16250": {
+    "sha256": "f50b9b73cc46728a1a925e5de62830b1160660eae8cd168ea3a1867ff51c6e65",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=16250&length=20"
+  },
+  "agent16750": {
+    "sha256": "edae35e584f123770be9897d5f5440bf4a417d1633e12713fa149952050a897b",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=16750&length=20"
+  },
+  "agent17250": {
+    "sha256": "2d3451bc8159d8a41d44e9e4b0addeae6ef0a5dd9a538904a78bfb938061716b",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=17250&length=20"
+  },
+  "agent17750": {
+    "sha256": "d02646ad65032996630e97c91a7ee788f26b79edde60789545729e64f0b3a8f7",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=17750&length=20"
+  },
+  "agent18250": {
+    "sha256": "2a2eabc83e8f3725c6ea1f3aeca8b4a8389a3d974112d0f9b6b191ee9551bf51",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=18250&length=20"
+  },
+  "agent18750": {
+    "sha256": "d0c9193dd0e6212aad8fa72d506aa507bc1259f458e0f2fd9f99c8dd9b8226a8",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=18750&length=20"
+  },
+  "agent19250": {
+    "sha256": "cf2aa1ce5c896bc49798216536af9e1a50521a6571abc330a7ae8e550d0a3a33",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=19250&length=20"
+  },
+  "agent19750": {
+    "sha256": "1af0ae88d054f43cb4cb0577d9003fd0b322aed1e75601119691aaa4f7a77cbe",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=19750&length=20"
+  },
+  "agent20250": {
+    "sha256": "77e9495619e5c8325ee6f7d4c42ec00a3412a3ee0b17a49157f116183a65fa05",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=20250&length=20"
+  },
+  "agent20750": {
+    "sha256": "736b5bb0ba0db39af74b485357fbb8c68f7ec01fc2ed51c0083bf687cd874217",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=20750&length=20"
+  },
+  "agent21250": {
+    "sha256": "32e170f9c2c0a92a6892c258dd3502c8fc9df3b9fdf7c554a11036ece9af1264",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=21250&length=20"
+  },
+  "agent21750": {
+    "sha256": "390381f9d919337b6c16cc2a1a08bc610bf59e0606e8ce489ada033eca491d4f",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=21750&length=20"
+  },
+  "agent22250": {
+    "sha256": "d37b35cf7653253f29532969191037bcd7ccc7b28931a509342e273632602821",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=22250&length=20"
+  },
+  "agent2250": {
+    "sha256": "f7aaa9084933dc340623f6d7b089b079f57f0be4a6108849bc6f2003b89a2b23",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=2250&length=20"
+  },
+  "agent22750": {
+    "sha256": "870e892a3ebb026a569233cc0d4547fc0b4ee378d7adbaacbfd0dff9ccafd798",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=22750&length=20"
+  },
+  "agent23250": {
+    "sha256": "24e04c24f39a0e803235d9e6559d585bbb057e8e564a20af3d87d10155b676c3",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=23250&length=20"
+  },
+  "agent23750": {
+    "sha256": "7db593c7ffa875afd08a8a63ca4492b5c47a6ee8c1385373bf4c94a00bd838a6",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=23750&length=20"
+  },
+  "agent24250": {
+    "sha256": "97744de37cdd5ef12e7def5ec0fe670c25d485db3b5308de86ebb41fe10dc752",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=24250&length=20"
+  },
+  "agent24750": {
+    "sha256": "4917f4ab3e2fcc86be01832f719dffea7941db976dac96e78a989112f302522b",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=24750&length=20"
+  },
+  "agent250": {
+    "sha256": "43b14e89e257a763892257d832eda8252dfc72801c0343afe6dc20d2fced089a",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=250&length=20"
+  },
+  "agent25250": {
+    "sha256": "5f2f4c89db80201377a65dadd8e56aa50c782938c578b9e544d6ce89c3238aaa",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=25250&length=20"
+  },
+  "agent26250": {
+    "sha256": "6d36828f50c2d3a646c33f1dfea5da4c89f23e0e1a836fc2fbf91e1c31b94d0d",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=26250&length=20"
+  },
+  "agent27250": {
+    "sha256": "fc4661d30d1ff76d512f1dbf6ae7b62f81531230e71ea63d8f5ce22fe57f2c22",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=27250&length=20"
+  },
+  "agent28250": {
+    "sha256": "0b1bc413eb25ffeae9274269c7352dbdb2f4f0089ea26bac669b418f72e73d49",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=28250&length=20"
+  },
+  "agent29250": {
+    "sha256": "139f8a4c94d8131f7819df92fddba31ab585a3c78c3a749f037af8a777b1aee4",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=29250&length=20"
+  },
+  "agent30250": {
+    "sha256": "06dc3b5aaaf3195ce72ab719f77a637921fbd38753bb9414eef657d801b88e8a",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=30250&length=20"
+  },
+  "agent31250": {
+    "sha256": "6f01dc387541e7896e8ed660202c6a422e01fc0b1a9f0caa823221553ad615b4",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=31250&length=20"
+  },
+  "agent32250": {
+    "sha256": "16d7aefb06d3743b87a76ede45a437ff7779045dd3bde27468fd98e00aeb94de",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=32250&length=20"
+  },
+  "agent3250": {
+    "sha256": "63e40f8090d67c23bb16b1d3b1c72e1704dbab4f73e3af39b623d6dcc308ec87",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=3250&length=20"
+  },
+  "agent33250": {
+    "sha256": "975b63c20f5c1002071c638b13890efdc59cbbacf2006419b26102c1687e0aec",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=33250&length=20"
+  },
+  "agent34250": {
+    "sha256": "9d502ecd5738cdf4f6b92da07b9d9cbed795a967859a6fc1454db1d899b86158",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=34250&length=20"
+  },
+  "agent35250": {
+    "sha256": "64bbceac2b19cb7b8bee8c2b6b1d50ec3cf4fd3c4606a83a7be0a66dc639f486",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=35250&length=20"
+  },
+  "agent36250": {
+    "sha256": "888f5e6ff59e663d4d2efe2432c25aee07488829883af1850fe88df7bc79f0c3",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=36250&length=20"
+  },
+  "agent37250": {
+    "sha256": "fb6eccaf1d6ca5d3f46c35c5a46aa97ef2df62ad5e4eba09af74bfc6067979f9",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=37250&length=20"
+  },
+  "agent38250": {
+    "sha256": "0dd43210ea88132c0b7515fab53059f181a2c6d5731c50191b670917c1bbd499",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=38250&length=20"
+  },
+  "agent39250": {
+    "sha256": "b0d5e7dcc0ffba516f29fd13b924ca0f764b77dcebcee7dfa1dfd158fb9b81fd",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=39250&length=20"
+  },
+  "agent40250": {
+    "sha256": "7dd386accee5e7d6cb147f92406f60708a0cd717a58afd74e51af8091b7e11a7",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=40250&length=20"
+  },
+  "agent41250": {
+    "sha256": "6e1b867e47440a7f542e62ca17441b29fadc2a99968a856e0cc17dc7e4e11801",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=41250&length=20"
+  },
+  "agent42250": {
+    "sha256": "c0d69b5b02ff52790ede0c5dcfdc98f98f646bd568dac5bdaae7d1a674f35246",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=42250&length=20"
+  },
+  "agent4250": {
+    "sha256": "fd1a5cf9b8ed63046ff24e239551b60035b6bf507d27f7f4defe605fc04b1e6a",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=4250&length=20"
+  },
+  "agent43250": {
+    "sha256": "e261b6b0e970a7f227a4a10b72ab7e8c947c0d5945793640c97a51a1033db86e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=43250&length=20"
+  },
+  "agent44250": {
+    "sha256": "cac17723d4dab227d35694781d15e253eba3f4a188a711bfc864152763ad221a",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=44250&length=20"
+  },
+  "agent45250": {
+    "sha256": "5e02a4242fb269a1c511226b848342b1158e1fbafd0bea920dfea7ffb6534e2a",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=45250&length=20"
+  },
+  "agent46250": {
+    "sha256": "e0987a3bd0e0642bbb4f18db51908d01185e5a229b34a373d3de53b9c893cd53",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=46250&length=20"
+  },
+  "agent47250": {
+    "sha256": "847723044b1eba1789a6e8a03082d596880ffc23ada4be2c7d65122c5dfca935",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=47250&length=20"
+  },
+  "agent48250": {
+    "sha256": "ee03f49da2083fc0b46b2359b0906d8e32907a2bb0fb0378f77a5bf81ce9e76d",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=48250&length=20"
+  },
+  "agent49250": {
+    "sha256": "e76c172b940aba3603ca32c8ad08b5e9c88b711aafba776a72d3824a65800c9f",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=49250&length=20"
+  },
+  "agent50250": {
+    "sha256": "53c4a481f2c3d0e79494b5f9960476ba679d2d2a3b362f579581ccbc969b1a4e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=50250&length=20"
+  },
+  "agent51250": {
+    "sha256": "8afdbbf674bca441c977cb60739267965948464c75786f01559cf2b0d1037e89",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=51250&length=20"
+  },
+  "agent52250": {
+    "sha256": "53009b27d9da5ff00f0f484ef6d2c78ce004dcb64a693c6f9215a31ffa61e7a6",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=52250&length=20"
+  },
+  "agent5250": {
+    "sha256": "9d1207b0e3c18c8e1295b6f29738770eb5a43b53a7e1583845b198a11a138d88",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=5250&length=20"
+  },
+  "agent53250": {
+    "sha256": "550a784eb26814e1487f3f3c209a29238971ebae6c9f11518e4674b37f4c1ad5",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=53250&length=20"
+  },
+  "agent54250": {
+    "sha256": "2fdbf624aefcdc8ee023bd79c745042e6235c5e93e25fc793aee32b57f2198d1",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=54250&length=20"
+  },
+  "agent55250": {
+    "sha256": "fa57a1317f71cd5359cf39a2caa636d3c5989b2a1e7da16ac794d13f0d68ba99",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=55250&length=20"
+  },
+  "agent56250": {
+    "sha256": "ca816bac333c24f461ef29311592c78d4a872b484226bbd7f98bc9195933d467",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=56250&length=20"
+  },
+  "agent57250": {
+    "sha256": "7269414fb6baedb3691857ef6c5f24d76ac3c144f884a1e98695b00a5de881d6",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=57250&length=20"
+  },
+  "agent5750": {
+    "sha256": "335f75cfb6572fafc8c6804c3a8acf3c1561691feab069d8a69240a4b340b693",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=5750&length=20"
+  },
+  "agent58250": {
+    "sha256": "bf15d50e2d8b2a86efb2b349302263caddb1cfec00905b3313ba1a6c866990d6",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=58250&length=20"
+  },
+  "agent59250": {
+    "sha256": "79911e1a1547b4549d39ccf71972b07412e53438bb6384e6ef6ae20571d5ba46",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=59250&length=20"
+  },
+  "agent60250": {
+    "sha256": "6098faffb50519a71be0fa3c0544fe350804eb1f5b810fe39bb57d64f0a19204",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=60250&length=20"
+  },
+  "agent61250": {
+    "sha256": "23e92e83b607a0e69e6ebab0ed6bbd1ab24ece556dd47985a801044be7bdb95d",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=61250&length=20"
+  },
+  "agent62250": {
+    "sha256": "aafc2a0b18e602a5d68cc6a7b722bbc450a46b96e2a6009822bf068655749a70",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=62250&length=20"
+  },
+  "agent6250": {
+    "sha256": "05e7d73513a367ba4dc4935ea20e51a4a273b651a1b2db1cf83bb0348f90ba1c",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=6250&length=20"
+  },
+  "agent63250": {
+    "sha256": "dd0064fc26702489e40df0c7b9373cb8a67bf7a7d9201678992fcc5e17c7e72c",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=63250&length=20"
+  },
+  "agent64250": {
+    "sha256": "9add8e34076b6a2a9fe9547d1ae2b00a5436e969f0c80abf22d57b45b0762ab7",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=64250&length=20"
+  },
+  "agent65250": {
+    "sha256": "1acd9bd9e65bfee62c60bdc08a801ebacd4db056002a886a677228c19670db84",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=65250&length=20"
+  },
+  "agent66250": {
+    "sha256": "c03f41652f13c898ad0eaed71d76333c2f2db6a41451e20ace5601fa5a5e9691",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=66250&length=20"
+  },
+  "agent67250": {
+    "sha256": "ca5dee4039376fc52f940bd1d0857bd8ee110d8954d333166766438e543e1586",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=67250&length=20"
+  },
+  "agent6750": {
+    "sha256": "7c2c6bd8072e185ae82150705027b0d3a1e196484dd27e4088483a73e0a57214",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=6750&length=20"
+  },
+  "agent68250": {
+    "sha256": "cc0cd00c795a05fd80874c13f293b0363c02a5a09b243c6657053285ad1bf06f",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=68250&length=20"
+  },
+  "agent69250": {
+    "sha256": "a1d0ead37be6d3f751a215167e0761f74bea690d46c2d8c7b8deab88d6c8308a",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=69250&length=20"
+  },
+  "agent70250": {
+    "sha256": "26131aec56e678011c3a590d48e317b808252c3789812dbe610df88b2b6ead1f",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=70250&length=20"
+  },
+  "agent71250": {
+    "sha256": "e4cde77351d4aa99a5ddafe1d5079f0727170bf2822bcbce4c12c6aac9587d49",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=71250&length=20"
+  },
+  "agent72250": {
+    "sha256": "be1be3ac781204d01d3432882f42b445075784dc375431f550e6d9a2e58f7927",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=72250&length=20"
+  },
+  "agent7250": {
+    "sha256": "f339da6bb52612351d0323fedbd51674e05ff92f933c02c1610ecdd9d38480ea",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=7250&length=20"
+  },
+  "agent73250": {
+    "sha256": "dfe7c55cb3ce26a28134d292c682cdeddf37062f12643f966610bbddb469f588",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=73250&length=20"
+  },
+  "agent74250": {
+    "sha256": "67eacac6ca47f32f159365f8b729a862875506a4a71bd50e237f9881fa569cbf",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=74250&length=20"
+  },
+  "agent75250": {
+    "sha256": "1f9a81124a2608d1803c1335af27ccac706ce6ac7543aab5f275e7484a77d2d3",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=75250&length=20"
+  },
+  "agent76250": {
+    "sha256": "572eacffdef6e6050717f2e22a8bf6cced8386124f15136adefe3a5a1a37a393",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=76250&length=20"
+  },
+  "agent77250": {
+    "sha256": "5d8c78591e101b1bfd79ded56f938781c8b39e42e3601570717d619fe02b2a46",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=77250&length=20"
+  },
+  "agent7750": {
+    "sha256": "59fb642b9bfe6ac44fad09c0936639894976e1ddce4c8665eae49b8d67646a45",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=7750&length=20"
+  },
+  "agent78250": {
+    "sha256": "da99e33ff013d9132437f1acdc94b9abd018dc30c2d09c73c6bb75516b207f3d",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=78250&length=20"
+  },
+  "agent79250": {
+    "sha256": "ee2d67c92597593a1f7210f54895ac71919c110d44be991174858bda9ce96c89",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=79250&length=20"
+  },
+  "agent8250": {
+    "sha256": "6d5010bd804c4e5e91a3e92f52ad7db9f62aaabe83e592a54d6775920216a168",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=8250&length=20"
+  },
+  "agent8750": {
+    "sha256": "cb4fe59e79e633a7f7423e31ac30872be3775f701d831daafa345b42100b2e5e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=8750&length=20"
+  },
+  "agent9250": {
+    "sha256": "1e56cc5ec2c1b04cdb126bdd16d29295883e56d3054573318a5139c4ab9770d6",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=9250&length=20"
+  },
+  "agent9750": {
+    "sha256": "279be45e9a34b5ff46ecf112874434de225af08f75b586999c03a93a1c949fd4",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=nebius%2FSWE-agent-trajectories&config=default&split=train&offset=9750&length=20"
+  },
+  "email3000": {
+    "sha256": "f799f8d2f1c5a152699471307473ecdbb08f8458909c5c9557bff4efc3ecbfae",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3000&length=100"
+  },
+  "email3100": {
+    "sha256": "a098e9e065d81be366891746c2eee9633e82cc4b2910dcbd1a1bfe5ffc41778d",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3100&length=100"
+  },
+  "email3200": {
+    "sha256": "01a7d4cfde6b002b9468040ea786f67e5e6ea7c254194ecbf12b29dec56afca7",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3200&length=100"
+  },
+  "email3300": {
+    "sha256": "66d501f5caa0db900947dcae5be24f5b7a4ec6563c3da569f9544c55ddb62608",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3300&length=100"
+  },
+  "email3400": {
+    "sha256": "969129767304b490d9d32ce064ffa9873febcb69619eb38f71da68eb6931098e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3400&length=100"
+  },
+  "email3500": {
+    "sha256": "02b8ce60d3c98fa19c55df3640052c7dbaa6621cfba29ddd78b7af617c9cb9ca",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3500&length=100"
+  },
+  "email3600": {
+    "sha256": "2604af7197554a71153e8c20c6475f6760565410ed035bdd51f5fcaf3bad6196",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3600&length=100"
+  },
+  "email3700": {
+    "sha256": "88a7303977a0ada4c1d9cd1fe0e531db15d273999b59dc45b02549f52a4f4bfd",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3700&length=100"
+  },
+  "email3800": {
+    "sha256": "627da1732cb8dcf48d9a5996b9f9fd2305007f312299e687a86aabb055e9c52d",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3800&length=100"
+  },
+  "email3900": {
+    "sha256": "8393b8643e605f68b6f85baace781cc7e4f732ab0851d9929fb0b54e700c2bf4",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=3900&length=100"
+  },
+  "email4000": {
+    "sha256": "6c3dc960e53b246bbd2323f7eef0587c11aced8d9005362d1ffc5321f0408f13",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=4000&length=100"
+  },
+  "email4100": {
+    "sha256": "9f2ac90bdda50b7cd9ed09fe3e8e43ba59e754e66f965b0659bf1f12fd3167b1",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=4100&length=100"
+  },
+  "email4200": {
+    "sha256": "bada74a25ed1b6cbe32d695b9af9bba46f0b60d28319fcb2fdc1d2a0d70a51c1",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=4200&length=100"
+  },
+  "email4300": {
+    "sha256": "d9b033ea786e17ca50202bbf416573279a7197bc531168dc0f047f7c60c6df09",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=MichaelR207%2Fenron_qa_0922&config=default&split=test&offset=4300&length=100"
+  },
+  "logs": {
+    "sha256": "e88e5bf99d7f23f482517cc79290ad75b90d914af5d6114176e8bbf0f8ae0fad",
+    "url": "https://raw.githubusercontent.com/logpai/loghub/dd61d0952749ee7963bde24220d1be5ede023033/Hadoop/Hadoop_2k.log_structured.csv"
+  },
+  "multihop4300": {
+    "sha256": "7ef608507002438da487c4401accf87db5a3037a36f502522c6a7e1e12912678",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=hotpotqa%2Fhotpot_qa&config=distractor&split=validation&offset=4300&length=100"
+  },
+  "multihop4400": {
+    "sha256": "a889c409662ad179dd6f82226878254a7f0a3ea859421d8bcdd86d57d6cc1ca4",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=hotpotqa%2Fhotpot_qa&config=distractor&split=validation&offset=4400&length=100"
+  },
+  "single3300": {
+    "sha256": "ecf15aeaeb1874b97989322d85e6bbf0fa1914d3d69221fe8fbc0292529084d1",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=3300&length=100"
+  },
+  "single3800": {
+    "sha256": "0259e85038552a0ced4d4b06964253d8bc28a73c9f1d8bc19676af6d60bde654",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=3800&length=100"
+  },
+  "single4300": {
+    "sha256": "fbc1c1f5093f8642b723b50d25a2aa3c4fc4d8cbefb631222d10968bf9627d04",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=4300&length=100"
+  },
+  "single4800": {
+    "sha256": "0042a85a5bdc93068fd6e941d63ff734fc9726ea6e250a5e9f267ccf7f7153e4",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=4800&length=100"
+  },
+  "single5300": {
+    "sha256": "dacfc2cb306887fc1b9ada9005963c1ea24c9bf303026911c354527c1ecf9f48",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=5300&length=100"
+  },
+  "single5800": {
+    "sha256": "c7b40d0f54000a79b47bfa8680f579d33b0ecea253797caac1140f8dc56b8a61",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=5800&length=100"
+  },
+  "single6300": {
+    "sha256": "69a2c1680b0e38fd2b78a99d3dca988da85c63e082c596b8c63245877290d9e1",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=6300&length=100"
+  },
+  "single6800": {
+    "sha256": "f0d6e136c8a79097b21eb23173bf213b7273df813b6def3379361c260b120ade",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=6800&length=100"
+  },
+  "single7300": {
+    "sha256": "af596a9209b96d042041acb408cdc8885a3d4246bce0a3a83b132ba30d140c06",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=7300&length=100"
+  },
+  "single7800": {
+    "sha256": "b31eb80ad641076faa69407bc3280011163255d2bc27fc99d911ac05da9ca210",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=7800&length=100"
+  },
+  "single8300": {
+    "sha256": "3b84488d85fb8ee164fedeb683255df8ab4e48de337ac8729c835acb350cea5e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=8300&length=100"
+  },
+  "single8800": {
+    "sha256": "fa6141e14b01acf019295b4d49c521fac76df3ab39fe19f805eb823c1b6706e6",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=rajpurkar%2Fsquad&config=plain_text&split=validation&offset=8800&length=100"
+  },
+  "supporta0": {
+    "sha256": "168ce1702a3b4e9f39323c7a7dd87b3e2c93b95174b6ca59e03dd5f0cf6c52f9",
+    "url": "https://api.stackexchange.com/2.3/questions/1431940;1411104;1398568;1410885;1411834;1420969;1394105;1403705;1411833;1402410;1404888;1437604;1394708;1456460;1404263;1418937;1387141;1414483;1523438;1403688;1405124;1406760;1436601;1512152/answers?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "supporta24": {
+    "sha256": "af13366c7a58cc95f84f975724392f3fe580742f8dc09285b9456fd39afaac77",
+    "url": "https://api.stackexchange.com/2.3/questions/1410205;1431815;1405195;1426335;1513445;1513927;1511584;1469200;1406236;1407774;1457272;1419651;1389904;1406170;1429216;1498649;1512697;1402456;1414757;1417938;1438213;1452519;1386455;1406952/answers?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "supporta72": {
+    "sha256": "3b1a176a9d101d4e22ca08759c24b0bde5253ee266758821573148ad9e2d3026",
+    "url": "https://api.stackexchange.com/2.3/questions/1404299;1415370;1437207;1512005;1513160;1391520;1406999;1418992;1457595;1467602;1406598;1419991;1427043;1490410;1491254;1403900;1406716;1412695;1414220;1423297;1423946;1433821;1443676;1446384/answers?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "supporta96": {
+    "sha256": "27a4c17c1540d9fb9b5737d77be29084faa82b664dbaf92b5213506371c4b045",
+    "url": "https://api.stackexchange.com/2.3/questions/1456014;1469276;1486871;1515996;1385198;1386447;1390784;1398179;1403792;1404049;1406630;1409942;1453767;1513028;1516582;1525477;1393285;1399761;1399778;1402217;1403296;1404445;1406581;1414618/answers?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "supportq0": {
+    "sha256": "4a4f79c154b99dfe9ca2bc47b9ed927fe32bc6cff37683bc8e02fb8bcf5355d4",
+    "url": "https://api.stackexchange.com/2.3/questions/1431940;1411104;1398568;1410885;1411834;1420969;1394105;1403705;1411833;1402410;1404888;1437604;1394708;1456460;1404263;1418937;1387141;1414483;1523438;1403688;1405124;1406760;1436601;1512152?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "supportq24": {
+    "sha256": "871881733c460c307887ed3e6b4d06a56eb81308e14dcd52899bfcaccb13ea0f",
+    "url": "https://api.stackexchange.com/2.3/questions/1410205;1431815;1405195;1426335;1513445;1513927;1511584;1469200;1406236;1407774;1457272;1419651;1389904;1406170;1429216;1498649;1512697;1402456;1414757;1417938;1438213;1452519;1386455;1406952?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "supportq72": {
+    "sha256": "b6b3b2b998f379556bddab6cff92c8582c5ba28668b76c8776a52345b041ac47",
+    "url": "https://api.stackexchange.com/2.3/questions/1404299;1415370;1437207;1512005;1513160;1391520;1406999;1418992;1457595;1467602;1406598;1419991;1427043;1490410;1491254;1403900;1406716;1412695;1414220;1423297;1423946;1433821;1443676;1446384?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "supportq96": {
+    "sha256": "e1875decdf78177196cb1acd74d4ada5d8393f6c72836ce4a2e1c9e7aa9bd2ad",
+    "url": "https://api.stackexchange.com/2.3/questions/1456014;1469276;1486871;1515996;1385198;1386447;1390784;1398179;1403792;1404049;1406630;1409942;1453767;1513028;1516582;1525477;1393285;1399761;1399778;1402217;1403296;1404445;1406581;1414618?site=askubuntu&pagesize=100&filter=withbody"
+  },
+  "tables": {
+    "sha256": "49f237eb9779b569473b26b08048867d04635a7cc39ad6a7a5664c55bb428db6",
+    "url": "https://raw.githubusercontent.com/czyssrs/FinQA/0f16e2867befa6840783e58be38c9efb9229d742/dataset/train.json"
+  },
+  "web1300": {
+    "sha256": "3c8f05c1e0b8dcd4253182dc8d7384b66ce5d1028333eb066ca452f44852960f",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=microsoft%2Fms_marco&config=v2.1&split=validation&offset=1300&length=100"
+  },
+  "web1400": {
+    "sha256": "1015c4dbd432d116290c60f084463f743f37b964da0401db9c275ac6696f1c8d",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=microsoft%2Fms_marco&config=v2.1&split=validation&offset=1400&length=100"
+  },
+  "web1500": {
+    "sha256": "93e53e80f2b49f9c124a3d9eebee7af472d1b6cd905d7a9ac228cd49e062d248",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=microsoft%2Fms_marco&config=v2.1&split=validation&offset=1500&length=100"
+  },
+  "web1600": {
+    "sha256": "dc91d81941951d1017972a9844ad8f78c5968695e33e25de5b208e194945c94f",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=microsoft%2Fms_marco&config=v2.1&split=validation&offset=1600&length=100"
+  },
+  "web1700": {
+    "sha256": "3e33193df4e57fa2f847c36d4529147bdbcd55fcc7b9d05aed07b838e3099ad6",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=microsoft%2Fms_marco&config=v2.1&split=validation&offset=1700&length=100"
+  },
+  "web1800": {
+    "sha256": "012d7bfd12b89d2cad51a23ac3014e6656a965557c92d8c869d6f155250cc7e1",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=microsoft%2Fms_marco&config=v2.1&split=validation&offset=1800&length=100"
+  },
+  "web1900": {
+    "sha256": "b9d5fbb5793feaf831e87faec2bc3e70928ce21f7e7231deb08db7f25b40e35e",
+    "url": "https://datasets-server.huggingface.co/rows?dataset=microsoft%2Fms_marco&config=v2.1&split=validation&offset=1900&length=100"
+  },
+  "zk": {
+    "sha256": "e4a450c67595828103cfab049d971f54eee778fdded061222ba6581bed2a210a",
+    "url": "https://raw.githubusercontent.com/logpai/loghub/dd61d0952749ee7963bde24220d1be5ede023033/Zookeeper/Zookeeper_2k.log_structured.csv"
+  }
+}

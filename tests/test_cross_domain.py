@@ -43,6 +43,31 @@ def test_labeled_rows_keep_the_correct_text_after_table_insertion():
     assert "Later." not in case.goal
 
 
+@pytest.mark.parametrize("index", ["text_-1", "text_2", "table_1", "table_-1"])
+def test_invalid_financial_labels_never_select_a_different_row(index):
+    table = dict(
+        id="bad",
+        pre_text=["Before"],
+        post_text=["After"],
+        table=[["Heading"]],
+        qa=dict(gold_inds={"table_0": "", index: ""}, question="Which row?"),
+    )
+    assert not list(cases.documents(lambda page: [table] if page == "tables" else []))
+
+
+def test_meeting_holdout_rejects_repeated_long_turns(monkeypatch):
+    from benchmarks.cross_domain import holdout
+
+    def meeting(key, statement):
+        return cases.blocks("meetings", key, [statement, key], {0}, "query")
+
+    shared = "A repeated turn from an earlier development study."
+    new = "A different discussion that is available for this study."
+    stream = [meeting("1", shared.upper()), meeting("2", new), meeting("3", new)]
+    monkeypatch.setattr(cases, "meetings", lambda *args, **kwargs: iter(stream))
+    assert list(holdout.meeting_cases([meeting("0", shared)])) == [stream[1]]
+
+
 def test_agent_labels_are_the_last_action_and_observation():
     def turn(role, text):
         return {"role": role, "text": text}
@@ -199,3 +224,114 @@ def test_dashboard_escapes_embedded_report(tmp_path):
     assert "REPORT_JSON" not in html
     assert "</script><script>unexpected()" not in html
     assert 'unified_cleanup:"Unified cleanup"' in html
+
+
+def test_transfer_budgets_round_down_without_a_zero_cap():
+    from benchmarks.cross_domain.transfer_run import BUDGETS, cap_for
+
+    assert [cap_for(11, b) for b in BUDGETS] == [None, 8, 5, 2]
+    assert cap_for(1, "25") == 1
+
+
+def test_holdout_requires_exactly_two_versions_and_rejects_cached_development_data(tmp_path):
+    from types import SimpleNamespace
+
+    from benchmarks.cross_domain import transfer_report as tr
+
+    case = cases.Case("tiny", "sample", "a", "task", ((0, 1),))
+    study = SimpleNamespace(ROOT=tmp_path, EXPECTED="fresh")
+    for arm, version in (("baseline", "0.5.0"), ("candidate", "0.6.0")):
+        rows = [
+            dict(
+                mode=m,
+                budget=b,
+                cap=tr.cap_for(1, b),
+                status="unchanged",
+                assessed=True,
+                tokens=1,
+                text="a",
+                copied=[[0, 1]],
+            )
+            for m in ("goal", "cleanup")
+            for b in tr.BUDGETS
+        ]
+        data = dict(
+            version=version,
+            domain="tiny",
+            input_tokens=1,
+            case=case.fingerprint,
+            arm=arm,
+            suite=study.EXPECTED,
+            results=rows,
+        )
+        path = tmp_path / arm / (case.fingerprint + ".json")
+        path.parent.mkdir()
+        path.write_text(json.dumps(data), "utf8")
+        assert len(tr.records(case, arm, len, study=study)[1]) == 8
+        path.write_text(json.dumps(dict(data, suite="development")), "utf8")
+        with pytest.raises(ValueError, match="wrong case, sample or arm"):
+            tr.records(case, arm, len, study=study)
+        data["controls"] = [dict(rows[0], variant="gate")]
+        path.write_text(json.dumps(data), "utf8")
+        with pytest.raises(ValueError, match="unknown or repeated"):
+            tr.records(case, arm, len, study=study)
+
+
+@pytest.mark.parametrize("error", ["repeat", "coordinates", "budget", "version", "partial"])
+def test_transfer_matrix_rejects_bad_pairs(monkeypatch, error):
+    from benchmarks.cross_domain import transfer_report as tr
+
+    case = cases.Case("tiny", "id", "aaaba", "goal", ((0, 1),))
+    data = dict(version="0.6.0", domain="tiny", input_tokens=5, results=[], controls=[])
+    for mode in ("goal", "cleanup"):
+        for budget in tr.BUDGETS:
+            row = dict(
+                mode=mode,
+                budget=budget,
+                cap=tr.cap_for(5, budget),
+                assessed=True,
+                status="pruned",
+                tokens=2,
+                text="aa",
+                copied=[[0, 1], [1, 2]],
+            )
+            data["results"].append(row)
+            if mode == "goal":
+                data["controls"].extend(dict(row, variant=v) for v in tr.VARIANTS)
+    monkeypatch.setattr(tr, "read_case", lambda *_, **kw: data)
+    _, checked = tr.records(case, "candidate", len)
+    assert len(checked) == 24
+    if error == "repeat":
+        data["controls"][-1] = data["controls"][0]
+    elif error == "coordinates":
+        data["results"][0]["copied"] = [[0, 1], [0, 1]]
+    elif error == "budget":
+        data["results"][0]["cap"] = 5
+    elif error == "version":
+        data["version"] = "0.5.0"
+    elif error == "partial":
+        data["results"][0]["assessed"] = False
+    with pytest.raises(ValueError):
+        tr.records(case, "candidate", len)
+
+
+def test_individual_controls_restore_production_hooks_on_failure(monkeypatch):
+    from types import SimpleNamespace
+
+    from benchmarks.cross_domain import transfer_controls as tc
+
+    original = tc.current._with_dependencies
+    plan = tc.engine.inline_program
+    standin = SimpleNamespace(
+        inline_program=object(), _adaptive_selection=object(), _targets=object()
+    )
+    monkeypatch.setattr(tc, "historical", lambda: standin)
+    for name in ("gate", "packing"):
+        with pytest.raises(RuntimeError), tc.control(name):
+            assert (
+                tc.engine.inline_program is not plan
+                or tc.current._with_dependencies is not original
+            )
+            raise RuntimeError("interrupted")
+        assert tc.current._with_dependencies is original
+        assert tc.engine.inline_program is plan

@@ -67,7 +67,9 @@ def blocks(domain, key, parts, required, goal, *, multiple=False):
     return Case(domain, str(key), "\n\n".join(parts), goal, tuple(refs), sources=ids)
 
 
-def question_cases(rows, *, pages=PAGES, translations=("de200", "es700"), per_page=8):
+def question_cases(
+    rows, *, pages=PAGES, translations=("de200", "es700"), per_page=8, translation_limit=N // 2
+):
     for row in rows("multihop"):
         text, goal, index = hotpot(row)
         gold = row["supporting_facts"]
@@ -81,7 +83,7 @@ def question_cases(rows, *, pages=PAGES, translations=("de200", "es700"), per_pa
     # Disjoint question IDs, including across XQuAD translations and English SQuAD.
     held = {r["id"] for page in translations for r in rows(page)}
     for page in (*translations, *(p for p in pages if p.startswith("single"))):
-        limit = N // 2 if page in translations else per_page
+        limit = translation_limit if page in translations else per_page
         used = 0
         for row in rows(page):
             text = row["context"]
@@ -164,7 +166,7 @@ def emails(rows, pages=PAGES):
                 )
 
 
-def meetings(root):
+def meetings(root, *, all_queries=False, max_evidence=2400):
     for i, line in enumerate((root / "meetings").read_bytes().splitlines()):
         row = json.loads(line)
         turns = [u["speaker"] + ": " + u["content"].strip() for u in row["meeting_transcripts"]]
@@ -172,12 +174,13 @@ def meetings(root):
             if len(q["relevant_text_span"]) != 1:
                 continue
             a, b = map(int, q["relevant_text_span"][0])
-            if len("\n\n".join(turns[a : b + 1])) > 2400:
+            length = len("\n\n".join(turns[a : b + 1]))
+            if length > max_evidence:
                 continue
             lo, hi = a, b + 1
             # Include intact neighbouring turns. Vary the position of the relevant segment.
             for left in [i % 3 != 0, i % 3 == 0]:
-                limit = 3400 if (lo, hi) == (a, b + 1) else 4900
+                limit = max(2400, length) + (1000 if (lo, hi) == (a, b + 1) else 2500)
                 while lo > 0 if left else hi < len(turns):
                     x, y = (lo - 1, hi) if left else (lo, hi + 1)
                     if len("\n\n".join(turns[x:y])) > limit:
@@ -190,17 +193,21 @@ def meetings(root):
                 set(range(a - lo, b - lo + 1)),
                 "Preserve the discussion needed for this meeting request: " + q["query"],
             )
-            break
+            if not all_queries:
+                break
 
 
-def logs(root, size=20):
-    with (root / "logs").open(encoding="utf8", newline="") as src:
+def logs(
+    root,
+    size=20,
+    *,
+    fields=("Date", "Time", "Pid", "Level", "Component", "Content"),
+    filename="logs",
+):
+    with (root / filename).open(encoding="utf8", newline="") as src:
         lines = list(csv.DictReader(src))
     for start in range(0, len(lines) - size + 1, size):
-        parts = [
-            " ".join(r[k] for k in ("Date", "Time", "Pid", "Level", "Component", "Content"))
-            for r in lines[start : start + size]
-        ]
+        parts = [" ".join(r[k] for k in fields) for r in lines[start : start + size]]
         ids = [r["Component"] for r in lines[start : start + size]]
         key = next((k for k, v in Counter(ids).items() if 2 <= v <= 8), None)
         if key:
@@ -251,14 +258,14 @@ def agents(rows, pages=PAGES):
                 break
 
 
-def documents(rows):
+def documents(rows, *, max_manual=5200):
     for row in rows("manuals"):
         answer = row["answer"].strip()
         if row["is_impossible"] or not answer or len(row["question"]) > 700:
             continue
         for item in row["contexts"]:
             text = item["text"]
-            if 350 <= len(text) <= 5200 and text.count(answer) == 1:
+            if 350 <= len(text) <= max_manual and text.count(answer) == 1:
                 a = text.index(answer)
                 yield Case(
                     "manuals",
@@ -292,6 +299,9 @@ def documents(rows):
         for k in qa["gold_inds"]:
             kind, num = k.split("_")
             pos = int(num)
+            if pos < 0 or pos >= (len(table) if kind == "table" else len(parts) - len(table)):
+                refs.clear()
+                break
             if kind == "table":
                 refs.add(before + pos)
             elif kind == "text":

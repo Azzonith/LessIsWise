@@ -2,7 +2,7 @@
 
 LessIsWise shortens text by copying selected passages from the original. Every result includes a source map so you can check what survived and where it came from. Use it for documents, support threads, logs, retrieved passages or other text destined for a model.
 
-**v0.5.0 has one pruning engine, Unified.** Provide a goal to select relevant content. Leave it out to clean up routine boilerplate while keeping substantive information. A token target is optional in either case. The planner picks the scoring units automatically.
+**LessIsWise has one pruning engine, Unified.** Provide a goal to select relevant content. Leave it out to clean up routine boilerplate while keeping substantive information. A token target is optional in either case. The planner picks the scoring units automatically.
 
 ## Python API
 
@@ -51,15 +51,17 @@ Group chunks with the same ID when they come from one document. Each paragraph o
 ### What Unified does
 
 - A single prose block with a goal goes straight to sentence scoring. Across blocks, the engine ranks whole paragraphs, preserves source identity and restores representatives of highly ranked sources when necessary.
-- When the first pass already fits, Unified checks only long or uncertain mixed prose and skips extra work if at least half the input characters have already been filtered. It keeps an uncertain paragraph intact when no sentence earns a confident keep score. English reference cues can retain a preceding sentence for context.
-- When the selection exceeds the requested target, Unified tries finer cuts in retained prose, then ranks remaining units by keep score. Goal-directed pruning treats fenced code and pipe-delimited blocks as whole units. A useful indivisible passage can exceed the target. Check `budget_met`.
+- With a goal, a confident selection can restore nearby context from the same source. Explicit pairs such as an action and its result stay together. Headings, questions and references are weaker clues, so the planner can separate them under budget pressure.
+- Uncapped and already fitting selections skip sentence refinement. On overflow, Unified ranks whole passages by relevance. It may score sentences in competing blocks if a whole-block cut would lose important context.
+- When no complete passage fits, Unified can extract a single clause from high-confidence prose without another model call. It needs a distinctive match to the goal. Cleanup skips this step. If a safe cut is unavailable, the result can exceed the target. Check `budget_met`.
+- Goal-directed pruning treats fenced code and pipe-delimited blocks as whole units.
 - Without a goal, scoring providers check sentences for routine filler. Fenced code is protected during cleanup. Explicit `protected_ranges=(SourceRange(start, end),)` protect the specified text in either use case. Offsets are half-open Unicode code point indices in the input.
 
-See the [implementation notes](https://github.com/Azzonith/LessIsWise/blob/main/docs/CURRENT_STATE.md) and [11-domain comparison](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/UNIFIED.md).
+See the [implementation notes](https://github.com/Azzonith/LessIsWise/blob/main/docs/CURRENT_STATE.md), [v0.6.0 comparison on 1,760 fresh inputs](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/HOLDOUT.md) and [earlier 11-domain comparison](https://github.com/Azzonith/LessIsWise/blob/main/benchmarks/UNIFIED.md).
 
 ### Moving from v0.4.0
 
-This release intentionally breaks the previous API. Replace policy factories with `PruningPolicy(...)` for constraints or omit the policy. Supply `goal` per call. Remove `mode`, `granularity`, `passage_strategy`, profile flags and shared-scoring switches. Use `coverage.selection` for source details. The benchmark suite loads the pinned v0.4.0 package separately for historical comparisons.
+The API changed in v0.5.0. Replace policy factories with `PruningPolicy(...)` for constraints or omit the policy. Supply `goal` per call. Remove `mode`, `granularity`, `passage_strategy`, profile flags and shared-scoring switches. Use `coverage.selection` for source details. The benchmark suite loads the pinned v0.4.0 package separately for historical comparisons.
 
 ## Integrate over HTTP
 
@@ -207,7 +209,7 @@ liw prune input.txt --provider openai --thorough
 
 Without a target tokenizer, token counts in `stats` stay unavailable. Budget fitting then estimates one token per four UTF-8 bytes, rounded up. This can undercount identifiers and other dense text. With `max_output_tokens`, inspect `result.provenance["budget_pruning"]` in Python or `budget_pruning` in the API response. The `budget_status` field reports `met` or `exceeded` for exact counters and `estimated_fit` or `estimated_over` otherwise. Check both `exact_counter` and `budget_met` before relying on a fit. The target covers only the returned text.
 
-Budget fitting normally tries up to 64 restorations in descending keep-score order and recounts the rendered text for each trial. Only passages removed for budget reasons may return. Protected or unassessed content, verified retention and the keep-probability floor can leave the result above the target.
+Budget fitting ranks distinct passages by keep probability. Source diversity, goal matches and nearby context break ties. Repeated copies come last. The planner checks the rendered token count, including separators, and tries up to 64 additions in the remaining space. Protected or unassessed content, verified retention and the keep-probability floor can leave the result above the target.
 
 If the remaining request, time or estimated cost allowance cannot cover a deferred stage, `coverage.complete` is false. Check `coverage.refinement_skip_reason` or `coverage.verification_skip_reason` and the warnings. The engine retains the paragraph result when refinement cannot start and retains passages whose removal could not be verified.
 

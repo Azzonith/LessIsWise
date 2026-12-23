@@ -307,10 +307,11 @@ class _Engine:
                         "retained verbatim"
                     )
         if passage_audit is not None and status == Status.FALLBACK:
-            if isinstance(coverage_info, dict) and "selection" in coverage_info:
-                # The attempted selections are no longer the source set of the returned text.
+            if isinstance(coverage_info, dict):
+                # The attempted selections and budget rescues no longer describe the output.
                 coverage_info = dict(coverage_info)
-                coverage_info.pop("selection")
+                for key in ("selection", "budget_constraint", "clause_parent", "budget_rescue"):
+                    coverage_info.pop(key, None)
                 passage_audit = {**passage_audit, "coverage": coverage_info}
             passage_audit = {
                 **passage_audit,

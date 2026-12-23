@@ -38,15 +38,22 @@ class PricedProvider(InlineMockProvider):
 
 
 def run_long(provider, limits, asynchronous=False, **options):
+    # Two surviving 169-word paragraphs exceed this target. Uncapped calls
+    # finish after the first pass, so exercise actual deferred work here.
+    options.setdefault("max_output_tokens", 300)
     policy = PruningPolicy(**options)
 
     async def run():
-        async with AsyncPruner(provider, policy=policy, limits=limits) as pruner:
+        async with AsyncPruner(
+            provider, policy=policy, limits=limits, target=TargetProfile(WordCounter())
+        ) as pruner:
             return await pruner.prune(LONG, goal="Keep Alpha and Beta")
 
     if asynchronous:
         return asyncio.run(run())
-    with Pruner(provider, policy=policy, limits=limits) as pruner:
+    with Pruner(
+        provider, policy=policy, limits=limits, target=TargetProfile(WordCounter())
+    ) as pruner:
         return pruner.prune(LONG, goal="Keep Alpha and Beta")
 
 
@@ -66,7 +73,8 @@ def test_deferred_wave_is_checked_as_a_whole(asynchronous, limit, reason):
     assert result.stats.attempts == len(provider.requests) == 1
     assert result.cost.pruning_usd == Decimal("0.0001")
     assert result.status == "pruned"
-    assert "Alpha" in result.text and "Beta" in result.text and "Unrelated" not in result.text
+    assert result.text.strip() == LONG.split("\n\n")[0]
+    assert result.provenance["budget_pruning"]["budget_met"]
     assert result.provenance["coverage"]["refinement_skip_reason"] == reason
     assert result.provenance["coverage"]["complete"] is False
     assert any(reason in w for w in result.warnings)
@@ -83,7 +91,8 @@ def test_refinement_accounts_for_verification_and_updates_cost_estimate():
     result = run_long(provider, ExecutionLimits(max_provider_requests=4), thorough=True)
     assert result.stats.attempts == 1
     assert result.provenance["coverage"]["refinement_skip_reason"] == "request_budget"
-    assert result.text == LONG
+    assert result.text.strip() == LONG.split("\n\n")[0]
+    assert result.provenance["budget_pruning"]["budget_met"]
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])
@@ -202,10 +211,10 @@ def test_verified_paragraph_veto_is_inherited_by_refinement():
     with Pruner(
         provider, policy=PruningPolicy(thorough=True), target=TargetProfile(WordCounter())
     ) as p:
-        result = p.prune(LONG, goal="Keep evidence", max_output_tokens=4)
+        result = p.prune(LONG, goal="Keep evidence", max_output_tokens=180)
     assert LONG.split("\n\n")[-1] in result.text
     assert result.decisions[-1].reason == "concrete_information"
-    assert result.provenance["budget_pruning"]["budget_status"] == "exceeded"
+    assert result.provenance["budget_pruning"]["budget_status"] == "met"
     assert result.provenance["coverage"]["stage2_windows"] > 0
     validate_mapping(LONG, result.text, result.source_map)
 

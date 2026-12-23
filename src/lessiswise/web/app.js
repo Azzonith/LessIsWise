@@ -286,11 +286,8 @@ function renderDecisions(data, source) {
       details.push(`The first pass removed ${coverage.stage1_paragraphs_dropped} blocks.`);
     }
     if (sources?.refined) {
-      const why = sources.refinement_trigger === "overflow" ? "meet the target" : "trim mixed prose";
-      details.push(`Unified checked sentences in ${sources.target_paragraph_ids.length} blocks to ${why}.`);
-      if (sources.refinement_rollback_reason === "token_expansion") {
-        details.push("Sentence cuts increased the token count, so Unified kept the original blocks.");
-      } else if (sources.refinement_rollback_reason === "empty_selection") {
+      details.push(`Unified checked sentences in ${sources.target_paragraph_ids.length} blocks to meet the target.`);
+      if (sources.refinement_rollback_reason === "empty_selection") {
         details.push("Sentence cuts would have removed all selected text. Unified restored the blocks before fitting the budget.");
       }
     }
@@ -299,7 +296,15 @@ function renderDecisions(data, source) {
       details.push(`The source minimum restored ${count} source${count === 1 ? "" : "s"}.`);
     }
     if (verified) details.push("Only proposed content removals receive extra checks.");
-    if (coverage?.budget_rescue) details.push("Unified kept a complete passage to avoid an empty result.");
+    if (coverage?.clause_parent) {
+      details.push("Unified kept part of an oversized passage using its original score and a local punctuation boundary.");
+    } else if (coverage?.budget_constraint === "fixed_content") {
+      details.push("Required content alone exceeds the target.");
+    } else if (coverage?.budget_constraint === "no_fitting_unit") {
+      details.push("No complete passage or safe shorter extract fit the target. Unified kept the strongest passage.");
+    } else if (coverage?.budget_rescue) {
+      details.push("Unified kept a complete passage to avoid an empty result.");
+    }
     if (data.budget_pruning) details.push(describeBudget(data.budget_pruning) + ".");
   }
   details.push("Check important facts against the original.");
@@ -341,7 +346,9 @@ function renderDecisions(data, source) {
       const details = [];
       if (row.stage) details.push(row.stage.replaceAll("_", " "));
       if (row.rescued) details.push("restored for source minimum");
-      if (row.budget_removed) details.push("ranked for token budget");
+      if (row.depends_on) details.push("linked to preceding context");
+      if (row.inherited_from) details.push("score inherited from the whole passage");
+      if (row.budget_removed) details.push("removed to fit the token budget");
       if (row.retention_reason) details.push(row.retention_reason.replaceAll("_", " "));
       if (row.information_probability != null) details.push(`useful info: ${(row.information_probability * 100).toFixed(1)}%`);
       if (row.author_intent_probability != null) details.push(`author request: ${(row.author_intent_probability * 100).toFixed(1)}%`);

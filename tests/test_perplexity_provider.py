@@ -156,7 +156,7 @@ def test_perplexity_async_concurrent_windows_and_thorough_noul():
                 api_key="pplx-test-key",
                 async_client=async_client,
             )
-            policy = PruningPolicy(thorough=True, window_chars=500)
+            policy = PruningPolicy(thorough=True, window_chars=500, max_output_tokens=120)
             filler_para = "Hope you are doing well today. " + ("Nice weather outside. " * 20)
             alert_para = "Production database db-prod-01 reached 98% disk usage at 03:15 UTC. " + (
                 "Replication lag exceeded 45 seconds. " * 12

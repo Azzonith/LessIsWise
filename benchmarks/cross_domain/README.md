@@ -1,5 +1,7 @@
 # Cross-domain evaluation protocol
 
+The [v0.6.0 transfer study](#unified-v060) compares Unified with the v0.5.0 release and checks the four changes separately.
+
 The [Unified follow-up](#unified-v050) evaluates v0.5.0 on fresh inputs. The original v0.4.0 baseline contains 32 inputs per workload, 352 in total. The [source lock](sources.json) records the retrieval URLs and SHA-256 digests. The [adapters](cases.py) take the first eligible distinct texts in a deterministic order, never using model performance for selection. The resulting input fingerprint is `b6051f966d4b546c9703c0a827660cebbc2c727536d530f1af0f7c637a06cf97`.
 
 ## What is measured
@@ -98,3 +100,101 @@ try {
 The run writes to `benchmark-results/unified-v050`. The report produces `summary.json` (or `--output PATH`) and a standalone `Compare.html`. The dashboard contains only the aggregate. Resume only an unchanged run. Use a fresh results directory when changing algorithms, checkpoints or prompts. `--retry-deadlines` is for documented interruptions. Identical request reuse requires a matching case fingerprint, model name and SHA-256 of the entire serialized request. Every arm still reports the full number of calls and input tokens it would use independently. Scores, raw inputs, per-input extracts and answers stay in the ignored directory.
 
 In the JSON, `vs_unified` contains differences in percentage points for each named arm minus Unified. `vs_two_stage` uses the same convention against the previous default. Each bootstrap resamples paired inputs within domains. `common_fit` uses the exact same subset for all seven main goal-directed configurations.
+
+## Revised v0.6.0 holdout
+
+[Results](../HOLDOUT.md) · [Frozen source manifest](holdout.json) · [Selection](holdout.py)
+
+This comparison uses 160 new inputs per workload, including 480 questions for the downstream reader. It tests the released v0.5.0 and the frozen revised v0.6.0 engine with and without a goal. Both receive the same original input under four budgets. The target is unset or 75%, 50% or 25% of the original `o200k_base` count rounded down to at least one token. The same scoring, source mapping, reader, call accounting and paired resampling rules apply as in the transfer study below. The holdout excludes experimental controls.
+
+The ordered case fingerprints have SHA-256 `66fcc2649c53b61cb9a3edf71e8857720961a48b4537b887fc5609f89ee65ee9`. The selection excludes case and whitespace normalized inputs, task IDs and QA IDs from all 2,464 inputs in the earlier cross-domain studies. It also excludes repeated normalized QA questions and financial report pages. The loader verifies all four manifests. Some inputs come from previously downloaded pages that had unused rows.
+
+- Multi-hop QA uses HotpotQA validation rows starting at 4300. The multilingual sample includes 80 German and 80 Spanish XQuAD questions. A translated question cannot reuse an ID from English SQuAD or another selected translation.
+- QMSum supplies one contiguous labeled interval per task from the test, validation and training splits. The loader excludes repeated turns of at least 30 characters including the speaker prefix, comparing normalized case and whitespace. Short turns and meeting identities can recur. The interval limit increases from 2,400 to 6,000 characters, with up to 2,500 characters of adjacent discussion. The sample contains 89 meetings, including 69 represented by different excerpts in earlier studies.
+- The maximum TechQA document length increases from 5,200 to 7,000 characters. FinQA uses training report pages. Invalid negative or out-of-range evidence indices disqualify an example.
+- Logs consist of 80 Hadoop and 80 ZooKeeper windows, each with 15 consecutive records. The remaining workloads keep their earlier labeling rules.
+
+Use the Flash and reader prerequisites below. Build the revised wheel from the frozen source, point `PYTHONPATH` at each wheel in turn and run the following in a fresh checkout. The runner resumes completed cases in `benchmark-results/unified-v060-holdout`. Keep that directory separate from the earlier transfer study. If the code or models change, use a fresh results directory.
+
+~~~powershell
+uv build --wheel --out-dir .tools/holdout
+$prior = $env:PYTHONPATH
+try {
+    $wheel = Resolve-Path benchmark-results/unified-v050/dist/lessiswise-0.5.0-py3-none-any.whl
+    $env:PYTHONPATH = "$wheel;$(Resolve-Path .tools/cross-tokenizer)"
+    .tools/pplx-v13-compiled/Scripts/python.exe -m benchmarks.cross_domain.transfer_run baseline --holdout
+    if ($LASTEXITCODE -ne 0) { throw "Baseline interrupted" }
+    $wheel = Resolve-Path .tools/holdout/lessiswise-0.6.0-py3-none-any.whl
+    $env:PYTHONPATH = "$wheel;$(Resolve-Path .tools/cross-tokenizer)"
+    .tools/pplx-v13-compiled/Scripts/python.exe -m benchmarks.cross_domain.transfer_run candidate --holdout
+    if ($LASTEXITCODE -ne 0) { throw "Candidate interrupted" }
+} finally {
+    $env:PYTHONPATH = $prior
+}
+$status = powershell.exe -NoProfile -File scripts/local-server.ps1 -Action Status
+if ($LASTEXITCODE -ne 0) { throw "Reader status check failed" }
+powershell.exe -NoProfile -File scripts/local-server.ps1 -Action Start
+if ($LASTEXITCODE -ne 0) { throw "Reader startup failed" }
+try {
+    .venv/Scripts/python.exe -m benchmarks.cross_domain.transfer_report reader --holdout
+    if ($LASTEXITCODE -ne 0) { throw "Reader interrupted" }
+} finally {
+    if ("$status" -match "is not running") { powershell.exe -NoProfile -File scripts/local-server.ps1 -Action Stop }
+}
+.venv/Scripts/python.exe -m benchmarks.cross_domain.transfer_report report --holdout --out benchmarks/results/unified-v0.6.0-holdout.json
+~~~
+
+## Unified v0.6.0
+
+[Results](../TRANSFER.md) · [Frozen source manifest](transfer.json) · [Selection](transfer.py) · [Individual controls](transfer_controls.py)
+
+The [revision check](../TRANSFER.md#revised-planner) used the same sample and the updated planner. The original aggregate JSON and diagnostics describe the earlier joint selection experiment. The commands below run the planner in the current checkout. Start in a separate worktree with an empty results directory when changing the planner, since both builds identify as 0.6.0 and the runner resumes existing cases.
+
+The sample has 128 inputs per workload. The adapters reject text repeated after case and whitespace normalization and task IDs from the 352-input and 704-input studies. QA IDs are disjoint across the three QA workloads. Each financial report contributes at most one question. The SHA-256 of the ordered case fingerprints is `5560d8bf0429d089ed75970938f66243e56593a863b00c0351574ba3c76fd111`.
+
+The sample uses more rows from the sources above. New log windows use 15 consecutive records from the [Spark sample](https://github.com/logpai/loghub/tree/dd61d0952749ee7963bde24220d1be5ede023033/Spark) because too few HDFS records were left. QMSum supplies 128 distinct queries from 72 meetings. No meeting turn of at least 30 characters repeats after normalization. Short turns and meeting identities can recur. The query sample includes 33 additional excerpts from 19 meetings also used in v0.5.0. Several families share source collections with earlier studies. The case-level bootstrap treats distinct queries as independent, so the intervals are approximate.
+
+Each version gets the original text, natural source IDs and task, or just text for cleanup. The cap is absent or 75%, 50% or 25% of the original `o200k_base` count, rounded down with a one-token minimum. No labels are sent to Flash. The extra controls are goal-directed and run only in the benchmark process. Each starts from v0.5.0.
+
+| Control | Intervention |
+|---|---|
+| Early exit | Skip optional refinement on an already fitting selection. |
+| Context recovery | Restore adjacent local context during selection and merging. Keep the historical budget ranker. Only the complete engine enforces hard links during fitting. |
+| Budget planner | On overflow, fit whole blocks, choose competing blocks to rescore and fit the result. Retain the old antecedent and fitting-input behavior. This control used joint selection in the original study. |
+| Clause cuts | Only for a nonempty rescue that exceeded its target, check contiguous punctuation boundaries locally. |
+
+Use the Flash and reader prerequisites above, a checkout with the v0.5.0 tag, the release wheel and the same v0.6.0 code for both preparation and candidate execution. The original source caches are verified or downloaded automatically. The local wheel used here is `lessiswise-0.5.0-py3-none-any.whl`, SHA-256 `a9cc952ae123633264e45dc27aec040c908fa917c681e187074bd188205cdead`. All 29 Python modules match the tag. A local checkout of the tagged planner is required for the controls, and its content hash is verified separately.
+
+~~~powershell
+uv sync --locked --all-extras
+uv pip install --target .tools/cross-tokenizer --no-deps "tiktoken==0.14.0"
+.venv/Scripts/python.exe -c "from benchmarks.cross_domain.transfer import suite; print(len(suite()))"
+$prior = $env:PYTHONPATH
+try {
+    $wheel = Resolve-Path benchmark-results/unified-v050/dist/lessiswise-0.5.0-py3-none-any.whl
+    $env:PYTHONPATH = "$wheel;$(Resolve-Path .tools/cross-tokenizer)"
+    .tools/pplx-v13-compiled/Scripts/python.exe -m benchmarks.cross_domain.transfer_run baseline
+    if ($LASTEXITCODE -ne 0) { throw "Baseline interrupted" }
+    $env:PYTHONPATH = "$(Resolve-Path src);$(Resolve-Path .tools/cross-tokenizer)"
+    .tools/pplx-v13-compiled/Scripts/python.exe -m benchmarks.cross_domain.transfer_run candidate
+    if ($LASTEXITCODE -ne 0) { throw "Candidate interrupted" }
+} finally {
+    $env:PYTHONPATH = $prior
+}
+powershell.exe -NoProfile -File scripts/local-server.ps1 -Action Start
+if ($LASTEXITCODE -ne 0) { throw "Reader startup failed" }
+try {
+    .venv/Scripts/python.exe -m benchmarks.cross_domain.transfer_report reader
+    if ($LASTEXITCODE -ne 0) { throw "Reader interrupted" }
+} finally {
+    powershell.exe -NoProfile -File scripts/local-server.ps1 -Action Stop
+}
+.venv/Scripts/python.exe -m benchmarks.cross_domain.transfer_report report --out benchmark-results/unified-v060/revised.json
+.venv/Scripts/python.exe -m benchmarks.cross_domain.transfer_diagnostics
+~~~
+
+The runner saves a case only after all of its checks succeed. Rerunning the same command resumes after completed cases. Use an empty results directory when changing algorithms, prompts or models. All raw texts, request scores and predictions stay in the ignored `benchmark-results/unified-v060` directory. Only aggregate values go into the JSON and standalone `Comparison.html`. The `pruning` step can produce an interim report without reader outputs.
+
+The baseline replay must reproduce each goal-directed extract, source spans, status, token counts, provider input tokens and call count before any individual results are accepted. Flash responses are reused only on an identical case, model and complete serialized request. The reader reuses identical question/context pairs with the pinned model. Provider durations are sums of recorded request times, so they are diagnostic. `candidate_minus_baseline` reports paired differences, with 2,000 within-domain bootstrap resamples for recall, density, tokens cut, complete rate and QA F1. `common_fit` excludes every input where either full engine exceeded the cap.
+
+The optional [final-selection diagnostic](transfer_diagnostics.py) uses cached requests only. It reproduces all 4,224 capped goal-directed v0.6.0 outputs before comparing alternatives at the last budget decision. `rank` uses the older score order on the same candidate groups, `separate` allows linked units to compete independently, and `whole` disables the last clause cut. The diagnostic keeps the original scores and refinement requests fixed. Its results in `diagnostic.json` are exploratory and do not include answer F1.

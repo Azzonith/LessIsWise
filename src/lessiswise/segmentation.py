@@ -100,6 +100,58 @@ def sentence_ranges(text: str, source: SourceRange, *, evidence: bool = False) -
     return spans
 
 
+_CLAUSE_BREAK = re.compile(r"[;:،؛,](?=\s)|[，；：]|(?<=\s)[—–-](?=\s)")
+_SCOPE = re.compile(
+    r"\b(?:not|never|unless|except|provided|without|only|if|until|neither|nor|"
+    r"but|however|although|otherwise|instead|despite|rather than|subject to|"
+    r"nicht|kein|wenn|außer|no|sin|salvo|excepto|si)\b|n['’]t\b",
+    re.I,
+)
+_QUOTES = {'"': '"', "'": "'", "“": "”", "„": "“", "«": "»", "「": "」", "『": "』"}
+
+
+def clause_ranges(text: str, source: SourceRange) -> list[SourceRange]:
+    """Last-resort prose boundaries, always in original coordinates.
+
+    Split outer quotations only between sentences. Leave scoped statements,
+    nested quotations and records intact.
+    """
+    a, b = source.start, source.end
+    quoted = b - a > 2 and _QUOTES.get(text[a]) == text[b - 1]
+    if quoted:
+        a, b = a + 1, b - 1
+    body = text[a:b]
+    if _SCOPE.search(body) or re.search(r"[\n\r|{}\[\]\x60]|^\s*(?:#|>|<|~~~)", body):
+        return []
+    sentences = sentence_ranges(text, SourceRange(a, b), evidence=True)
+    if quoted:
+        return sentences if 2 <= len(sentences) <= 32 else []
+    pieces: list[SourceRange] = []
+    for sentence in sentences:
+        value = text[sentence.start : sentence.end]
+        if re.search(r"[()]", value):
+            pieces.append(sentence)
+            continue
+        inline = inline_ranges(text, sentence)
+        start = sentence.start
+        for boundary in _CLAUSE_BREAK.finditer(text, sentence.start, sentence.end):
+            if any(r.start < boundary.end() < r.end for r in inline):
+                continue
+            # Do not sever dates, measurements or grouped numbers.
+            if text[boundary.start() - 1].isdigit() and boundary.group() in ",،，:":
+                continue
+            left = _trim(text, start, boundary.end())
+            if left and any(c.isalnum() for c in text[left.start : left.end]):
+                pieces.append(left)
+                start = boundary.end()
+            if len(pieces) > 32:
+                return []
+        last = _trim(text, start, sentence.end)
+        if last:
+            pieces.append(last)
+    return pieces if 2 <= len(pieces) <= 32 else []
+
+
 def _blocks(text: str) -> list[tuple[SourceRange, bool]]:
     lines = list(re.finditer(r"[^\r\n]+(?:\r\n|\r|\n)?|(?:\r\n|\r|\n)", text))
     blocks: list[tuple[SourceRange, bool]] = []

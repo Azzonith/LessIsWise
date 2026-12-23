@@ -2,6 +2,14 @@
 
 All notable changes to LessIsWise are documented in this file.
 
+## [0.6.0] - 2026-12-23
+
+- Stop after first-pass selection when the result fits or the target is unset. Preserve direct sentence scoring for single prose blocks.
+- Recover related context within a source. Keep explicit dependencies together and let weaker links split under budget pressure. Report `dependency_kind` for linked units.
+- Rank distinct passages by keep probability, break ties using source and goal coverage, and refill space after checking the rendered token count. Request finer scores only for competing prose on overflow.
+- Limit clause extraction to confident prose with a clear goal match. Preserve ambiguous passages, report overruns and retain original offsets and score provenance.
+- Add an [independent comparison with v0.5.0](benchmarks/HOLDOUT.md) across 1,760 fresh inputs in 11 domains. Goal-directed pruning used 6.0% to 29.5% fewer inference calls. At a 25% token budget it lost all labeled evidence on 134 inputs, up from 120.
+
 ## [0.5.0] - 2026-12-20
 
 - Unified is the only public pruning engine. This breaking change removes the policy factories, algorithm selectors and CLI profile flags. Pass a goal per call or omit it for cleanup.

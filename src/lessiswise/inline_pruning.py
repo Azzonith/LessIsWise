@@ -7,8 +7,9 @@ import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Literal
 
+from . import _budget
 from .accounting import TokenCounter, count_tokens
 from .errors import ConfigurationError, ResponseError, ValidationError
 from .models import (
@@ -33,19 +34,17 @@ from .rendering import (
     render_deletions,
     validate_mapping,
 )
-from .segmentation import fenced_ranges, sentence_ranges
+from .segmentation import clause_ranges, fenced_ranges, sentence_ranges
 
 INLINE_SEGMENTER = "inline-sentence-windows-v1"
 INLINE_TWO_STAGE_SEGMENTER = "inline-two-stage-windows-v1"
-UNIFIED_EXECUTION = "unified-v1"
+UNIFIED_EXECUTION = "unified-v2"
 CONFIDENT_KEEP = 0.80
 PRESERVE_OPTIONS = ("keep", "drop", "contact")
 TASK_OPTIONS = ("keep", "drop")
 DEFAULT_OVERLAP_PARAGRAPHS = 1
 MAX_OVERLAP_CHARS = 1000
 STAGE2_MIN_DELETE_THRESHOLD = 0.98
-# Each trial renders and tokenizes the full result. Bound work on dense documents.
-MAX_REFILL_TRIALS = 64
 _LITERAL_MARKER = re.compile(r"<(?=/?s[0-9]+>)")
 _PARAGRAPH_BREAK = re.compile(r"\r?\n[ \t]*\r?\n")
 
@@ -654,9 +653,10 @@ def make_inline_plan(
         return Plan(units, protected, (), (), "empty_input")
     if not policy.passage_cleanup or not any(u.eligible for u in units):
         return Plan(units, protected, (), (), "no_candidates")
-    minimum_sentences = 2 if policy.max_output_tokens is not None else 3
-    may_refine = goal is not None and any(
-        _prose(text, u) and _sentences(text, u) >= minimum_sentences for u in units
+    may_refine = (
+        goal is not None
+        and policy.max_output_tokens is not None
+        and any(_prose(text, u) and _sentences(text, u) >= 2 for u in units)
     )
     return _window_plan(
         text, units, protected, provider, plan_policy, goal, may_refine, tuple(source_ids or ())
@@ -691,77 +691,6 @@ def _window_plan(
         windows_total=attempted,
         source_ids=source_ids,
     )
-
-
-def _apply_budget_pruning(
-    text: str,
-    units: tuple[Unit, ...],
-    base_dropped: set[str],
-    keep_probs: Mapping[str, float],
-    effective_protected: tuple[SourceRange, ...],
-    max_output_tokens: int,
-    min_keep_probability: float,
-    counter: TokenCounter,
-) -> set[str]:
-    """Drop lowest keep-probability eligible spans until output fits max_output_tokens."""
-
-    def render_tokens(drop_ids: set[str]) -> int:
-        sources = tuple(u.source for u in units if u.id in drop_ids)
-        removed = passage_removals(text, sources, effective_protected)
-        out, _ = render_deletions(text, removed, effective_protected)
-        return count_tokens(counter, out)
-
-    initial_tokens = render_tokens(base_dropped)
-    if initial_tokens <= max_output_tokens:
-        return set()
-
-    candidates = [
-        (keep_probs[u.id], idx, u.id)
-        for idx, u in enumerate(units)
-        if u.eligible
-        and u.id not in base_dropped
-        and u.id in keep_probs
-        and keep_probs[u.id] < min_keep_probability
-    ]
-    candidates.sort(key=lambda item: (item[0], item[1]))
-    if not candidates:
-        return set()
-
-    # Binary search for the smallest prefix of candidates that meets max_output_tokens.
-    lo, hi = 1, len(candidates)
-    best_k: int | None = None
-    best_tokens = initial_tokens
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        trial = base_dropped | {item[2] for item in candidates[:mid]}
-        toks = render_tokens(trial)
-        if toks <= max_output_tokens:
-            best_k = mid
-            best_tokens = toks
-            hi = mid - 1
-        else:
-            lo = mid + 1
-
-    if best_k is None:
-        # Even dropping all candidates below min_keep_probability didn't reach target;
-        # still drop them (maximizing progress while honoring the safety floor).
-        best_k = len(candidates)
-        best_tokens = render_tokens(base_dropped | {item[2] for item in candidates})
-
-    extra_dropped = {item[2] for item in candidates[:best_k]}
-    final_dropped = base_dropped | extra_dropped
-    # A long span at the cutoff can leave enough space for several shorter ones.
-    # Only reconsider budget cuts. Whitespace joins and subword tokenization make
-    # the cost of restoring a span dependent on its neighbours.
-    for _, _, unit_id in reversed(candidates[max(0, best_k - MAX_REFILL_TRIALS) : best_k]):
-        if best_tokens >= max_output_tokens:
-            break
-        trial_tokens = render_tokens(final_dropped - {unit_id})
-        if trial_tokens <= max_output_tokens:
-            extra_dropped.remove(unit_id)
-            final_dropped.remove(unit_id)
-            best_tokens = trial_tokens
-    return extra_dropped
 
 
 def budget_report(
@@ -819,12 +748,17 @@ class _ScoredSpan:
     removed: bool = False
     source_id: str | None = None
     rescued: bool = False
+    depends_on: str | None = None
+    dependency_kind: Literal["hard", "soft"] | None = None
+    parent_id: str | None = None
 
     def decision(self, mode: str, budget_removed: bool) -> SpanDecision:
-        if self.retained_by:
-            reason = self.retained_by
-        elif budget_removed:
+        if budget_removed:
             reason = "budget_ranked_removal"
+        elif self.parent_id:
+            reason = "budget_clause"
+        elif self.retained_by:
+            reason = self.retained_by
         elif self.rescued:
             reason = "source_minimum"
         elif not self.removed:
@@ -877,6 +811,12 @@ class _ScoredSpan:
             **({"budget_removed": True} if decision.reason == "budget_ranked_removal" else {}),
             **({"source_id": self.source_id} if self.source_id is not None else {}),
             **({"rescued": True} if self.rescued else {}),
+            **(
+                {"depends_on": self.depends_on, "dependency_kind": self.dependency_kind}
+                if self.depends_on
+                else {}
+            ),
+            **({"inherited_from": self.parent_id} if self.parent_id else {}),
             **({"stage": self.stage} if self.stage else {}),
         }
 
@@ -1051,8 +991,7 @@ def _adaptive_selection(
             # A rescue is deliberately eligible for sentence and budget pruning.
             spans[i] = replace(spans[i], removed=False, rescued=True)
 
-    if all(u.kind == "sentence" for u in plan.units):
-        spans = list(_with_dependencies(text, spans))
+    spans = list(_with_dependencies(text, spans))
     protected = _protections(text, plan, plan.units)
     dropped = {span.unit.id for span in spans if span.removed}
     paragraphs, _, _ = _render_selection(text, plan.units, dropped, protected)
@@ -1088,122 +1027,336 @@ def _sentences(text: str, unit: Unit) -> int:
     return len(inline_units(text[unit.source.start : unit.source.end], (), evidence_mode=True))
 
 
-def _with_dependencies(text: str, spans: Sequence[_ScoredSpan]) -> tuple[_ScoredSpan, ...]:
-    """Keep local antecedents during optional pruning. Never link across source boundaries."""
+_ACTION = re.compile(r"^(?:action|tool(?: call)?|command|request)\s*:", re.I)
+_RESULT = re.compile(r"^(?:observation|tool result|response|result|output)\s*:", re.I)
+_CONDITION = re.compile(r"^(?:if|unless|provided that|when|only if|condition)\b", re.I)
+_ERROR = re.compile(r"\b(?:error|exception|failure|failed)\b", re.I)
+_IDENTIFIER = re.compile(r"\b(?:[a-z]+[-_]\d+|[a-z]+\d{2,})\b", re.I)
+
+
+def _dependency_kind(left: str, right: str) -> Literal["hard", "soft"] | None:
+    """Reserve indivisible pairs for explicit structural relationships."""
+    if _ACTION.match(left) and _RESULT.match(right):
+        return "hard"
+    if _CONDITION.match(left) and re.match(
+        r"^(?:then|otherwise|consequence|result)\b", right, re.I
+    ):
+        return "hard"
+    if "|" in left and "|" in right and left.count("|") == right.count("|"):
+        if not any(ch.isdigit() for ch in left) and any(ch.isdigit() for ch in right):
+            return "hard"
+    if _ERROR.search(left):
+        if re.match(r"^(?:cause|reason|fix|resolution|because|caused by)\b", right, re.I):
+            return "hard"
+        if set(_IDENTIFIER.findall(left.casefold())).intersection(
+            _IDENTIFIER.findall(right.casefold())
+        ):
+            return "soft"
+    if _REFERENCE.search(right) or re.match(r"^#{1,6}\s", left):
+        return "soft"
+    if left.endswith(("?", "？", "؟")) and not right.endswith(("?", "？", "؟")):
+        return "soft"
+    return None
+
+
+def _with_dependencies(
+    text: str, spans: Sequence[_ScoredSpan], *, restore: bool = True
+) -> tuple[_ScoredSpan, ...]:
+    """Build disjoint, one-hop links within a source and recover missing context."""
     result = list(spans)
+    linked = {s.depends_on for s in spans if s.depends_on}
     for i in range(len(result) - 1, 0, -1):
         previous, current = result[i - 1 : i + 1]
-        if current.removed or not previous.removed or previous.source_id != current.source_id:
+        if (
+            current.removed
+            or current.depends_on
+            or previous.depends_on
+            or current.unit.id in linked
+            or previous.source_id != current.source_id
+            or previous.unit.kind == "fenced_block"
+            or current.unit.kind == "fenced_block"
+            or (previous.removed and not restore)
+            or not current.probabilities
+        ):
             continue
-        a, b = current.unit.source.start, current.unit.source.end
-        if _REFERENCE.search(text[a:b]) and not text[previous.unit.source.end : a].strip():
+        a, b = previous.unit.source, current.unit.source
+        if text[a.end : b.start].strip():
+            continue
+        kind = _dependency_kind(text[a.start : a.end], text[b.start : b.end])
+        if kind is None:
+            continue
+        if previous.removed:
+            if current.rescued or current.probabilities["keep"] < CONFIDENT_KEEP:
+                continue
             result[i - 1] = replace(previous, removed=False, retained_by="local_dependency")
+        result[i] = replace(current, depends_on=previous.unit.id, dependency_kind=kind)
+        linked.add(previous.unit.id)
     return tuple(result)
 
 
-def _targets(text: str, first: _ScoringPass, fit: bool) -> set[str]:
-    """Avoid rescoring intact records or revisiting an already selective first pass."""
-    eligible = [s for s in first.spans if not s.removed]
-    if fit and sum(s.unit.source.end - s.unit.source.start for s in eligible) * 2 <= len(text):
-        return set()
-    targets = set()
-    for span in eligible:
-        if span.retained_by or not _prose(text, span.unit) or (fit and span.rescued):
+def _flexible(span: _ScoredSpan, floor: float) -> bool:
+    return (
+        not span.removed
+        and span.unit.eligible
+        and span.retained_by in (None, "local_dependency")
+        and bool(span.probabilities)
+        and span.probabilities["keep"] < floor
+    )
+
+
+def _fit_selection(
+    text: str,
+    plan: Plan,
+    spans: tuple[_ScoredSpan, ...],
+    policy: PruningPolicy,
+    counter: TokenCounter,
+    goal: str | None,
+) -> _budget.Fit:
+    assert policy.max_output_tokens is not None
+    units = tuple(s.unit for s in spans)
+    protected = _protections(text, plan, units)
+    removed = {s.unit.id for s in spans if s.removed}
+
+    def recount(cuts: set[str]) -> int:
+        output, _, _ = _render_selection(text, units, removed | cuts, protected)
+        return count_tokens(counter, output)
+
+    fixed: list[_budget.Candidate] = []
+    items: list[_budget.Candidate] = []
+    soft_links = {
+        s.depends_on: s.unit.id for s in spans if s.dependency_kind == "soft" and s.depends_on
+    }
+    for i, span in enumerate(spans):
+        if span.removed:
             continue
-        n = _sentences(text, span.unit)
-        if n >= 2 and (
-            not fit or n >= 5 or (n >= 3 and span.probabilities["keep"] < CONFIDENT_KEEP)
-        ):
+        source = span.unit.source
+        ids: tuple[str, ...] = (span.unit.id,)
+        score = span.probabilities.get("keep", 1.0)
+        if span.dependency_kind == "hard" and items and items[-1].ids == (span.depends_on,):
+            # A fixed predecessor is already safe. A fixed dependent also
+            # needs its predecessor, so move the whole pair to fixed below.
+            parent = items.pop()
+            ids = parent.ids + ids
+            source = SourceRange(spans[i - 1].unit.source.start, source.end)
+            score = max(score, parent.score)
+        group = _budget.Candidate(
+            ids,
+            text[source.start : source.end],
+            score,
+            span.source_id,
+            prefers=span.depends_on if span.dependency_kind == "soft" else None,
+            context_for=soft_links.get(span.unit.id)
+            if span.retained_by == "local_dependency"
+            else None,
+        )
+        (items if _flexible(span, policy.min_keep_probability) else fixed).append(group)
+    return _budget.fit(items, fixed, policy.max_output_tokens, goal or "", counter, recount)
+
+
+def _targets(
+    text: str,
+    first: _ScoringPass,
+    fit: _budget.Fit,
+    policy: PruningPolicy,
+    goal: str,
+    minimum: int,
+    counter: TokenCounter,
+) -> set[str]:
+    """Refine only when a whole-block fit sacrifices important information."""
+    cap = policy.max_output_tokens
+    assert cap is not None
+    if fit.fixed_tokens >= cap:
+        return set()
+    retained = [s for s in first.spans if not s.removed]
+    kept = [s for s in retained if s.unit.id not in fit.dropped]
+    lost = [s for s in retained if s.unit.id in fit.dropped]
+    kept_sources = {s.source_id for s in kept}
+    missing = len(kept_sources) < min(minimum, len({s.source_id for s in retained}))
+    linked = {s.depends_on for s in retained if s.depends_on}
+    query = _budget.terms(goal)
+
+    def content(span: _ScoredSpan) -> str:
+        src = span.unit.source
+        return text[src.start : src.end]
+
+    def splittable(span: _ScoredSpan) -> bool:
+        return (
+            not span.depends_on
+            and span.unit.id not in linked
+            and _flexible(span, policy.min_keep_probability)
+            and _prose(text, span.unit)
+            and _sentences(text, span.unit) >= 2
+        )
+
+    covered = {_budget.normalized(content(s)) for s in kept}
+    for passage in covered:
+        query.difference_update(_budget.terms(passage))
+    targets = set()
+    deficit = fit.tokens - cap
+    for span in lost:
+        value = content(span)
+        if not (missing and span.source_id not in kept_sources):
+            if _budget.normalized(value) in covered:
+                continue
+            if span.probabilities["keep"] < CONFIDENT_KEEP and not query & _budget.terms(value):
+                continue
+        cost = count_tokens(counter, value)
+        if splittable(span):
             targets.add(span.unit.id)
+        elif cost > cap - fit.fixed_tokens:
+            # Even removing every other candidate could not accommodate it.
+            continue
+        deficit += cost
+
+    # Only open as many retained blocks as could release the required space.
+    # Start with the least confident, then the longest at equal confidence.
+    if deficit > 0:
+        competing = [(s, count_tokens(counter, content(s))) for s in kept if splittable(s)]
+        competing.sort(key=lambda pair: (pair[0].probabilities["keep"], -pair[1]))
+        for span, cost in competing:
+            targets.add(span.unit.id)
+            deficit -= max(0, cost - 1)
+            if deficit <= 0:
+                break
     return targets
 
 
 def _refinement_plan(
     text: str,
-    plan: _InlinePlan,
     first: _ScoringPass,
     provider: ProviderInfo,
     policy: PruningPolicy,
     goal: str | None,
-    targets: set[str] | None = None,
+    targets: set[str],
 ) -> tuple[_InlinePlan, list[tuple[int, int, int]]]:
-    """Keep retained paragraphs as context and project protected ranges into that text."""
+    """Send only competing, splittable blocks. Preserve offsets through the projection."""
     parts: list[str] = []
     segments: list[tuple[int, int, int]] = []
-    protected: list[SourceRange] = []
     cursor = 0
     for span in first.spans:
-        if span.removed:
-            continue
-        if parts:
-            parts.append("\n\n")
-            cursor += 2
-        source = span.unit.source
-        part = text[source.start : source.end]
-        segments.append((cursor, source.start, len(part)))
-        parts.append(part)
-        if (targets is not None and span.unit.id not in targets) or (
-            span.retained_by and span.unit.eligible
-        ):
-            # Keep excluded paragraphs as read-only context for the assessed sentences.
-            protected.append(SourceRange(cursor, cursor + len(part)))
-        elif "caller_protected" in span.unit.protections:
-            for item in plan.protected_ranges:
-                start, end = max(item.start, source.start), min(item.end, source.end)
-                if start < end:
-                    protected.append(
-                        SourceRange(cursor + start - source.start, cursor + end - source.start)
-                    )
-        cursor += len(part)
-    retained = "".join(parts)
-    local_ranges = merge_ranges(tuple(protected), len(retained))
-    units = inline_units(
-        retained,
-        local_ranges,
-        protect_fences=policy.mode == "preserve_facts",
-        evidence_mode=True,
-    )
-    return _window_plan(retained, units, local_ranges, provider, policy, goal), segments
+        if span.unit.id in targets:
+            source = span.unit.source
+            part = text[source.start : source.end]
+            segments.append((cursor, source.start, len(part)))
+            parts.append(part)
+            cursor += len(part) + 2
+    retained = "\n\n".join(parts)
+    units = inline_units(retained, (), evidence_mode=True)
+    return _window_plan(retained, units, (), provider, policy, goal), segments
 
 
 def _merge_stages(
     first: _ScoringPass,
     second: _ScoringPass,
     segments: list[tuple[int, int, int]],
-    targets: set[str] | None = None,
-    *,
     text: str,
-    paragraph_fit: bool,
 ) -> tuple[_ScoredSpan, ...]:
     parent_starts = [s.unit.source.start for s in first.spans]
     children: dict[str, list[_ScoredSpan]] = {}
     for span in second.spans:
         source = _map_to_original(span.unit.source, segments)
         parent = first.spans[bisect_right(parent_starts, source.start) - 1]
-        if targets is not None and parent.unit.id not in targets:
-            continue
         children.setdefault(parent.unit.id, []).append(
             replace(span, unit=replace(span.unit, source=source), source_id=parent.source_id)
         )
-    merged = []
-    for parent in first.spans:
-        parts = children.get(parent.unit.id)
-        if not parts or (parent.retained_by and parent.unit.eligible):
-            merged.append(parent)
+    merged = [part for s in first.spans for part in children.get(s.unit.id, [s])]
+    return _with_dependencies(text, merged)
+
+
+# Common instructions and function words are weak evidence on their own.
+_GENERIC_TERMS = frozenset(
+    "the and for are was were has have had can will could would should with from into than "
+    "this that those these their they its all any about how what when where which who why "
+    "find give show tell keep return answer question please relevant information text "
+    "der die das den dem und von ist sind mit für ein eine wie wer was wann welche "
+    "que qué los las del una con por para como cómo cuándo dónde".split()
+)
+
+
+def _anchored_clause(text: str, pieces: list[SourceRange], query: set[str]) -> SourceRange | None:
+    """Require one unambiguous match with information beyond the query itself."""
+    hit = None
+    for piece in pieces:
+        value = text[piece.start : piece.end]
+        words = _budget.terms(value) - _GENERIC_TERMS
+        matches = words & query
+        if not matches:
+            # Dates, quantities and identifiers can answer the question even
+            # when they share no words with it.
+            if any(c.isdigit() for c in value):
+                return None
             continue
+        # A second match could be an alternative, correction or qualification.
+        # A bare number or a repetition of the prompt is insufficient.
         if (
-            targets is not None
-            and paragraph_fit
-            and not any(
-                not s.removed and s.probabilities.get("keep", 0) >= CONFIDENT_KEEP for s in parts
-            )
+            hit is not None
+            or not any(c.isalpha() for word in matches for c in word)
+            or not words - query
+            or _REFERENCE.search(value)
+            or value.endswith((",", "،", "，", ":", "：", "?", "？", "؟", "—", "–", "-"))
         ):
-            # When already within budget, require positive relevance evidence as well
-            # as a high drop score. Never erase a selected paragraph on this path.
-            merged.append(replace(parent, retained_by="no_confident_sentence"))
-        else:
-            merged.extend(_with_dependencies(text, parts) if paragraph_fit else parts)
-    return tuple(merged)
+            return None
+        hit = piece
+    return hit
+
+
+def _fit_clauses(
+    text: str,
+    plan: Plan,
+    spans: tuple[_ScoredSpan, ...],
+    cap: int,
+    counter: TokenCounter,
+    goal: str | None,
+) -> tuple[tuple[_ScoredSpan, ...], set[str], str] | None:
+    """Only clip the strongest eligible prose passage, or accept an overrun."""
+    query = _budget.terms(goal or "") - _GENERIC_TERMS
+    if not query:
+        return None
+    # A rescue occurs only when all survivors are eligible for budget cuts.
+    # Never split either half of a dependency or revive a semantic removal.
+    linked = {s.depends_on for s in spans if s.depends_on}
+    candidates = (
+        i
+        for i, s in enumerate(spans)
+        if not s.removed
+        and not s.depends_on
+        and s.unit.id not in linked
+        and (s.unit.kind == "sentence" or _prose(text, s.unit))
+    )
+    index = max(candidates, key=lambda i: spans[i].probabilities["keep"], default=None)
+    if index is None or spans[index].probabilities["keep"] < CONFIDENT_KEEP:
+        return None
+    unit = spans[index].unit
+    if unit.kind == "paragraph" and _sentences(text, unit) != 1:
+        return None
+    choice = _anchored_clause(text, clause_ranges(text, unit.source), query)
+    if choice is None:
+        return None
+    trial, dropped = _clip_selection(spans, index, choice)
+    units = tuple(s.unit for s in trial)
+    cuts = dropped | {s.unit.id for s in trial if s.removed}
+    output, _, _ = _render_selection(text, units, cuts, _protections(text, plan, units))
+    if not output.strip() or count_tokens(counter, output) > cap:
+        return None
+    return trial, dropped, unit.id
+
+
+def _clip_selection(
+    spans: tuple[_ScoredSpan, ...], index: int, choice: SourceRange
+) -> tuple[tuple[_ScoredSpan, ...], set[str]]:
+    parent = spans[index]
+    unit = parent.unit
+    edges = [unit.source.start, choice.start, choice.end, unit.source.end]
+    children = []
+    dropped = {s.unit.id for s in spans if not s.removed and s is not parent}
+    for j, (a, b) in enumerate(zip(edges, edges[1:], strict=False)):
+        if a == b:
+            continue
+        child = replace(unit, id=f"{unit.id}.{j}", source=SourceRange(a, b), kind="clause")
+        children.append(replace(parent, unit=child, parent_id=unit.id))
+        if child.source != choice:
+            dropped.add(child.id)
+    return spans[:index] + tuple(children) + spans[index + 1 :], dropped
 
 
 def inline_program(
@@ -1224,18 +1377,19 @@ def inline_program(
     adaptive = None
     counter = token_counter or _FALLBACK_COUNTER
     targets: set[str] = set()
-    paragraph_fit = False
+    coarse: _budget.Fit | None = None
     if goal is not None:
         first, adaptive = _adaptive_selection(text, plan, first, policy, counter)
-        paragraph_fit = adaptive["paragraph_fit"]
-        if two_stage and not first.verification_skip_reason:
-            targets = _targets(text, first, paragraph_fit)
+        if two_stage and not adaptive["paragraph_fit"] and not first.verification_skip_reason:
+            coarse = _fit_selection(text, plan, first.spans, policy, counter, goal)
+            targets = _targets(text, first, coarse, policy, goal, adaptive["min_sources"], counter)
+            adaptive["whole_block_tokens"] = coarse.tokens
         adaptive.update(
             target_paragraph_ids=sorted(targets),
-            refinement_trigger=("overflow" if not paragraph_fit else "mixed_prose")
-            if targets
-            else "none",
+            refinement_trigger="overflow" if targets else "none",
         )
+    elif policy.max_output_tokens is not None:
+        first = replace(first, spans=_with_dependencies(text, first.spans, restore=False))
 
     spans = first.spans
     stages = [first.stage_audit]
@@ -1256,16 +1410,9 @@ def inline_program(
             stage1_paragraphs_kept=len(spans) - dropped_count,
             stage1_paragraphs_dropped=dropped_count,
         )
-        refine = bool(targets)
-        if (
-            refine
-            and not verification_skip
-            and not (first.review and first.review["protected_document"])
-        ):
+        if targets:
             fine_policy = replace(policy, min_sources=None, delete_threshold=threshold)
-            fine, segments = _refinement_plan(
-                text, plan, first, provider, fine_policy, goal, targets
-            )
+            fine, segments = _refinement_plan(text, first, provider, fine_policy, goal, targets)
             coverage["windows_total"] += fine.windows_total
             if fine.windows:
                 refinement_skip = check_fine_budget(fine)
@@ -1277,14 +1424,7 @@ def inline_program(
                     verification_skip = second.verification_skip_reason
                     coverage["stage2_windows"] = len(fine.windows)
                     coverage["windows_assessed"] += len(fine.windows)
-                    spans = _merge_stages(
-                        first,
-                        second,
-                        segments,
-                        targets,
-                        text=text,
-                        paragraph_fit=paragraph_fit,
-                    )
+                    spans = _merge_stages(first, second, segments, text)
 
     if (
         adaptive
@@ -1305,67 +1445,29 @@ def inline_program(
         and not verification_skip
         and not refinement_skip
     )
-    units = tuple(s.unit for s in spans)
-    effective_protected = _protections(text, plan, units)
-    dropped = {s.unit.id for s in spans if s.removed}
     budget_dropped: set[str] = set()
-    if policy.max_output_tokens is not None and not paragraph_fit:
-        # A preservation veto is binding, even under pressure to meet the budget.
-        # If verification could not run, do not introduce new, unchecked removals.
-        keep_probs = {
-            s.unit.id: s.probabilities["keep"]
-            for s in spans
-            if s.probabilities and not s.retained_by and not verification_skip
-        }
-        budget_dropped = _apply_budget_pruning(
-            text,
-            units,
-            dropped,
-            keep_probs,
-            effective_protected,
-            policy.max_output_tokens,
-            policy.min_keep_probability,
-            counter,
-        )
-        dropped.update(budget_dropped)
-    output, mapping, removed = _render_selection(text, units, dropped, effective_protected)
-    if (
-        policy.max_output_tokens is not None
-        and paragraph_fit
-        and targets
-        and coverage["stage2_windows"]
-        and adaptive is not None
-        and count_tokens(counter, output) > adaptive["paragraph_tokens"]
-    ):
-        # A tokenizer can split the new boundary into more tokens after a deletion.
-        # Restore the known fitting paragraphs, including their decisions and source map.
-        adaptive["refinement_rollback_reason"] = "token_expansion"
-        spans = first.spans
-        units = plan.units
-        dropped = {s.unit.id for s in spans if s.removed}
-        output, mapping, removed = _render_selection(
-            text, units, dropped, _protections(text, plan, units)
-        )
-    if budget_dropped and not output.strip():
-        # Never turn a useful selection into whitespace just to claim a budget fit.
-        # Try the highest scoring individual units first, then report an indivisible overrun.
-        ranked = sorted(
-            (s for s in spans if s.unit.id in budget_dropped),
-            key=lambda s: -s.probabilities["keep"],
-        )
-        best = ranked[0]
-        assert policy.max_output_tokens is not None
-        for candidate in ranked[:MAX_REFILL_TRIALS]:
-            trial = _render_selection(
-                text, units, dropped - {candidate.unit.id}, effective_protected
-            )
-            if count_tokens(counter, trial[0]) <= policy.max_output_tokens:
-                best = candidate
-                break
-        budget_dropped.remove(best.unit.id)
-        dropped.remove(best.unit.id)
-        output, mapping, removed = _render_selection(text, units, dropped, effective_protected)
-        coverage["budget_rescue"] = best.unit.id
+    cap = policy.max_output_tokens
+    if cap is not None and not verification_skip and not (adaptive and adaptive["paragraph_fit"]):
+        fit = coarse if spans is first.spans else None
+        if fit is None:
+            fit = _fit_selection(text, plan, spans, policy, counter, goal)
+        budget_dropped = fit.dropped
+        if fit.rescue:
+            coverage["budget_rescue"] = fit.rescue
+            if fit.tokens > cap:
+                clipped = _fit_clauses(text, plan, spans, cap, counter, goal)
+                if clipped:
+                    spans, budget_dropped, parent_id = clipped
+                    coverage["clause_parent"] = coverage["budget_rescue"] = parent_id
+                else:
+                    coverage["budget_constraint"] = "no_fitting_unit"
+        elif fit.fixed_tokens > cap:
+            coverage["budget_constraint"] = "fixed_content"
+    units = tuple(s.unit for s in spans)
+    dropped = {s.unit.id for s in spans if s.removed} | budget_dropped
+    output, mapping, removed = _render_selection(
+        text, units, dropped, _protections(text, plan, units)
+    )
 
     validate_mapping(text, output, mapping, plan.protected_ranges)
     decisions = tuple(s.decision(policy.mode, s.unit.id in budget_dropped) for s in spans)

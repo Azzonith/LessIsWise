@@ -87,23 +87,31 @@ def test_refinement_is_local_and_keeps_context_read_only():
     # First pass scores the whole block, then only its sentences.
     provider.keep_scores = {"Ada designed it. She": 0.96, **provider.keep_scores}
     result = Pruner(provider, target=TARGET).prune(
-        text, goal=GOAL, source_ids=["a", "b"], policy=PruningPolicy(min_sources=1)
+        text,
+        goal=GOAL,
+        source_ids=["a", "b"],
+        policy=PruningPolicy(min_sources=1),
+        max_output_tokens=8,
     )
     info = result.provenance["coverage"]["selection"]
-    assert info["refinement_trigger"] == "mixed_prose" and result.stats.attempts == 2
+    assert info["refinement_trigger"] == "overflow" and result.stats.attempts == 2
     assert result.text == "Ada designed it. She filed it. Facts. More."
     assert "Archive" not in provider.requests[1].state
     validate_mapping(text, result.text, result.source_map)
 
 
-def test_mixed_block_without_confident_positive_is_kept_whole():
+@pytest.mark.parametrize("cap", [None, 4, 20])
+def test_mixed_block_already_fitting_is_kept_whole_without_refinement(cap):
     text = "Keep. Noise. More.\n\nSecond."
     provider = PricedProvider(
         keep_scores={"Keep. Noise": 0.62, "Keep": 0.65, "Noise": 0.01, "More": 0.42}
     )
-    result = Pruner(provider).prune(text, goal=GOAL)
-    assert result.stats.attempts == 2 and result.text == text
-    assert result.decisions[0].reason == "no_confident_sentence"
+    with Pruner(provider, target=TARGET) as p:
+        if cap is None:
+            assert not p.plan(text, goal=GOAL).deferred_stages
+        result = p.prune(text, goal=GOAL, max_output_tokens=cap)
+    assert result.stats.attempts == 1 and result.text == text
+    assert result.provenance["coverage"]["selection"]["refinement_trigger"] == "none"
 
 
 def test_skip_extra_work_after_a_selective_first_pass():

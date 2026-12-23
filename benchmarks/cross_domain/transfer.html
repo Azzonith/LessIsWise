@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unified · v0.6.0 comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:36px 4%;max-width:1390px;background:#f3f5f2;color:#182f33;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{border-top:5px solid #087063;padding:22px 0 12px}h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.04em;margin:9px 0;line-height:1.13}
+h2{font-size:20px;margin:0 0 6px;letter-spacing:-.02em}p{color:#415e61;line-height:1.55;max-width:980px;margin:0 0 16px}
+small,label{font-weight:640;font-size:13px;color:#425f63}label{display:grid;gap:6px}select,button{font:500 15px system-ui;background:white;border:1px solid #b9cbc6;color:inherit;border-radius:6px;cursor:pointer;padding:9px 13px}
+button[aria-pressed=true]{color:white;background:#075e56;border-color:#075e56}
+#controls,#budget{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#controls{gap:22px;margin-bottom:18px}
+#budget{gap:5px}#budget button{min-width:57px}
+section,.metric{background:white;border:1px solid #d5dfdc;border-radius:11px;padding:20px}
+section{margin:16px 0;overflow:auto}.metric{display:flex;flex-direction:column;justify-content:space-between}
+#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric b{font-size:30px;font-weight:650;letter-spacing:-.035em;margin-top:3px}
+.metric span{font-size:14px}.good{color:#067161}.bad{color:#a03923}.flat{color:#547073}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}td,th{padding:10px 8px;text-align:right;border-bottom:1px solid #e8eeed}
+th{font-size:12px;letter-spacing:.01em;color:#3f5e62}td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:0}tbody tr:hover{background:#f5f8f6}.focus{background:#ecf6f1;font-weight:650}
+.plot{display:grid;grid-template-columns:minmax(160px,1fr) repeat(3,minmax(78px,.45fr)) minmax(140px,1.9fr);min-width:620px;align-items:center;font-size:14px;gap:6px;padding:7px 0;border-bottom:1px solid #edf1ef}
+.plot span{text-align:right}.bar{position:relative;background:linear-gradient(to right,transparent 49.8%,#98aca7 49.8%,#98aca7 50.2%,transparent 50.2%);height:22px;margin-left:14px}
+.bar i{position:absolute;height:12px;top:5px;border-radius:2px}.bar .good{background:#168375}.bar .bad{background:#c1684d}
+.tail{font-size:13px;margin:18px 0 0}#note{margin:12px 0 0}
+@media(max-width:820px){#metrics{grid-template-columns:1fr 1fr}.metric{padding:12px}.metric b{font-size:24px}body{padding:14px}section{padding:12px}}
+@media print{body{padding:0;font-size:12px}section{break-inside:avoid}td,th{padding:4px;font-size:10px}#controls{display:none}}
+</style></head>
+<body>
+<header><small>LESSISWISE &nbsp; / &nbsp; UNIFIED &nbsp; / &nbsp; CROSS-DOMAIN STUDY</small>
+<h1>What changed in v0.6.0?</h1>
+<p id="sample"></p></header>
+<div id="controls">
+<label>Task<select id="task"><option value="goal">Goal-directed</option><option value="cleanup">Cleanup without a goal</option></select></label>
+<div><small>Token target</small><div id="budget" role="group" aria-label="Token target">
+<button data-key="unlimited">Unlimited</button><button data-key="75">75%</button><button data-key="50">50%</button><button data-key="25">25%</button></div></div>
+<label>Compare with v0.5.0<select id="arm"></select></label>
+<label>Break down by<select id="metric"></select></label>
+</div>
+<main id="view" aria-live="polite">
+<div id="metrics"></div>
+<section><h2 id="domain-title"></h2><p id="subtitle"></p><div id="plot"></div><p class="tail" id="interval"></p></section>
+<section><h2 id="matrix-title"></h2><p id="matrix-note"></p><div id="matrix"></div></section>
+<section><h2>Budget sensitivity</h2><p id="change"></p><div id="sensitivity"></div></section>
+<section><h2>When both versions fit</h2><p id="fits"></p><div id="paired"></div></section>
+</main>
+<footer><p class="tail">Recall measures retained labeled non-space characters at original offsets. Density measures their share of retained text. Unlabeled context can still be useful. Complete + fit requires every labeled character and a met token target. A miss means losing all labeled text. The reader scores only the three QA workloads.</p>
+<p class="tail">Calls and Flash input tokens are charged independently to each configuration. Matching requests were evaluated once. Provider times reuse recorded request durations and are diagnostic. Labels vary by workload. Repeated meetings make intervals approximate. All data here are aggregates.</p></footer>
+<script>
+const data=REPORT_JSON;
+const holdout=data.study==="unified-v060-holdout";
+if(holdout){
+ document.title="Unified · Independent v0.6.0 comparison";
+ document.querySelector("h1").textContent="Revised v0.6.0 compared with v0.5.0";
+}
+const byId=id=>document.getElementById(id);
+const fmt=x=>x.toLocaleString("en-US");
+const arms={candidate:"v0.6.0",baseline:"v0.5.0",gate:"Early exit only",context:"Context recovery only",packing:"Budget planner only",clauses:"Clause cuts only"};
+const domains={multihop:"Multi-hop QA",single:"Single-passage QA",multilingual:"Multilingual QA",support:"Support forum",email:"Email threads",meetings:"Meetings",manuals:"Technical documents",logs:holdout?"System logs":"Spark logs",agents:"Agent history",web:"Web retrieval",tables:"Financial tables"};
+const metrics={recall:"Recall",density:"Density",cut:"Tokens cut",fit_and_complete:"Complete + fit",miss:"Misses",over:"Overruns",empty:"Empty",calls:"Calls",provider_tokens:"Flash input tokens",f1:"Answer F1",tokens:"Extract tokens",median_provider_ms:"Median Flash ms",p95_provider_ms:"P95 Flash ms",extra_tokens:"Excess tokens",clauses:"Clause extracts",dependencies:"Restored context"};
+const pct=new Set(["recall","density","cut","f1"]), lower=new Set(["miss","over","empty","calls","provider_tokens","median_provider_ms","p95_provider_ms","extra_tokens","tokens"]);
+const neutral=new Set(["clauses","dependencies","cut"]);
+const budgets=["unlimited","75","50","25"];
+const caption=k=>k==="unlimited"?"Unlimited":k+"%";
+const get=(o,k)=>k==="f1"?o.qa?.f1:o[k];
+const display=(x,k)=>x==null?"—":pct.has(k)?x.toFixed(2)+(k==="f1"?"":"%"):fmt(x);
+const signed=(x,k)=>(x>0?"+":"")+(pct.has(k)?x.toFixed(2)+(k==="f1"?"":" pp"):fmt(+x.toFixed(2)));
+const tone=(delta,k)=>!delta||neutral.has(k)?"flat":(delta>0)!==lower.has(k)?"good":"bad";
+const option=(k,v)=>'<option value="'+k+'">'+v+'</option>';
+let budget="50";
+byId("sample").textContent=fmt(data.n)+" new inputs across 11 domains · "+fmt(data.n/11)+" per domain · "+fmt(data.original_qa.n)+" QA questions · "+fmt(data.outputs)+" verified extracts";
+byId("metric").innerHTML=Object.entries(metrics).map(([k,v])=>option(k,v)).join("");
+function choices(){
+ const keys=["candidate","gate","context","packing","clauses"].filter(k=>data[byId("task").value][budget].overall[k]);
+ byId("arm").innerHTML=keys.map(k=>option(k,arms[k])).join("");
+ byId("arm").disabled=keys.length===1;
+ draw();
+}
+function table(rows,fields){
+ return '<table><thead><tr><th>Configuration</th>'+fields.map(k=>'<th>'+metrics[k]+'</th>').join("")+'</tr></thead><tbody>'+rows.map(([label,r,on])=>'<tr class="'+(on?"focus":"")+'"><td>'+label+'</td>'+fields.map(k=>'<td>'+display(get(r,k),k)+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
+}
+function draw(){
+ const task=byId("task").value, arm=byId("arm").value, key=byId("metric").value;
+ const all=data[task], group=all[budget], a=group.overall.baseline, b=group.overall[arm];
+ document.querySelectorAll("button[data-key]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.key===budget)));
+ byId("metrics").innerHTML=["recall","fit_and_complete","calls","over"].map(k=>{
+   const diff=b[k]-a[k];return '<div class="metric"><small>'+metrics[k]+'</small><b>'+display(b[k],k)+'</b><span class="'+tone(diff,k)+'">'+signed(diff,k)+' vs '+display(a[k],k)+'</span></div>';
+ }).join("");
+ byId("domain-title").textContent=metrics[key]+" by domain · "+caption(budget);
+ byId("subtitle").textContent=task==="cleanup"?"Cleanup has no task instructions. Reference scores measure incidental retention.":"Changes are relative to v0.5.0 on the same inputs. Bars share one scale.";
+ const rows=Object.entries(domains).map(([k,v])=>[v,get(group.domains[k].baseline,key),get(group.domains[k][arm],key)]).filter(r=>r[1]!=null);
+ const bound=Math.max(.001,...rows.map(([,x,y])=>Math.abs(y-x)));
+ byId("plot").innerHTML='<div class="plot"><small>Workload</small><span>v0.5.0</span><span>Selected</span><span>Change</span><span>← lower &nbsp; · &nbsp; higher →</span></div>'+rows.map(([domain,x,y])=>{
+   const d=+(y-x).toFixed(2), css=tone(d,key);
+   return '<div class="plot"><div>'+domain+'</div><span>'+display(x,key)+'</span><span>'+display(y,key)+'</span><span class="'+css+'">'+signed(d,key)+'</span><div class="bar"><i class="'+(css==="flat"?"":css)+'" style="'+(css==="flat"?"background:#6b8387;":"")+(d>=0?"left":"right")+':50%;width:'+Math.abs(d)*49/bound+'%"></i></div></div>';
+ }).join("");
+ const ci=group.candidate_minus_baseline[key]?.interval;
+ byId("interval").textContent=arm==="candidate"&&ci?"Paired 95% interval for the overall change in "+metrics[key].toLowerCase()+" runs from "+signed(ci[0],key)+" to "+signed(ci[1],key)+".":"";
+ byId("matrix-title").textContent=task==="goal"?(holdout?"Goal-directed pruning":"Each change in isolation"):"Cleanup without a goal";
+ byId("matrix-note").textContent=task==="goal"&&!holdout?"Each individual change starts from v0.5.0. Their effects can interact in the combined engine.":"Both versions use the same reference labels. Stronger compression may remove task evidence.";
+ const fields=["recall","density","cut","fit_and_complete","miss","over","empty","calls","provider_tokens","f1"];
+ byId("matrix").innerHTML=table(["baseline","gate","context","packing","clauses","candidate"].filter(k=>group.overall[k]).map(k=>[arms[k],group.overall[k],k===arm]),fields);
+ byId("change").textContent=arms[arm]+" compared with the released baseline across all token targets.";
+ byId("sensitivity").innerHTML=table(budgets.flatMap(t=>["baseline",arm].map(k=>[caption(t)+" · "+arms[k],all[t].overall[k],t===budget&&k===arm])),fields);
+ const common=group.common_fit;
+ byId("fits").textContent=fmt(common.baseline.n)+" inputs met the target with both complete versions. This subset includes "+common.baseline.qa.n+" QA questions.";
+ byId("paired").innerHTML=table(["baseline","candidate"].map(k=>[arms[k],common[k],k==="candidate"]),["recall","density","cut","fit_and_complete","miss","calls","f1"]);
+}
+byId("task").addEventListener("change",choices);
+for (const name of ["arm","metric"]) byId(name).addEventListener("change",draw);
+document.querySelectorAll("button[data-key]").forEach(el=>el.addEventListener("click",()=>{budget=el.dataset.key;draw()}));
+choices();
+</script></body></html>
